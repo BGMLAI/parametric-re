@@ -346,7 +346,8 @@ function shapedWall(s,start,span) {
   if(!s.wallMode || !(s.tiltX || s.tiltY || s.twist || s.yaw || s.x || s.y) ||
     Math.abs(guideAspect-baseAspect)>1e-9 || s.ringRadius!==s.baseRadius ||
     s.overhang!==0 || s.stockLength!==0)return null;
-  const flat={...s,originX:0,originY:0,x:0,y:0,tiltX:0,tiltY:0,twist:0,yaw:0};
+  const flat={...s,ringShape:s.baseShape,ringAspect:s.baseAspect,
+    originX:0,originY:0,x:0,y:0,tiltX:0,tiltY:0,twist:0,yaw:0};
   const circle=touchingCircleRows(flat,span), oval=circle?null:touchingOvalRows(flat,start,span);
   const packing=circle||oval;
   if(!packing)return null;
@@ -354,9 +355,13 @@ function shapedWall(s,start,span) {
   const [ux,uy]=ringAxes(0,s.tiltX,s.tiltY),uz=cross3(ux,uy);
   const rotate=(x,y,z)=>ux.map((v,i)=>x*v+y*uy[i]+z*uz[i]);
   const center=rotate(s.x,s.y,s.z);
-  const strain=Math.abs(Math.sin((phase+turn)/2))+Math.hypot(s.x,s.y)/Math.max(s.z,1);
+  // Phase and rotation cancel on a circle. On an oval they act differently:
+  // the first advances a station along the perimeter, the second rotates it.
+  const angularShift=baseAspect===1?Math.abs(Math.sin((phase+turn)/2)):
+    Math.abs(Math.sin(phase/2))+Math.abs(Math.sin(turn/2));
+  const strain=angularShift+Math.hypot(s.x,s.y)/Math.max(s.z,1);
   const extra=s.diameter*strain*1.3;
-  const rigid=!strain && !phase && !turn;
+  const rigid=strain<1e-12;
   return {intervals:packing.intervals,center,normal:uz,extra,rigid,
     railRadius:circle?Math.min(32,s.diameter*.22,(circle.minStep-s.diameter/2)*.88):Math.min(32,s.diameter*.13),
     contour(row) {
