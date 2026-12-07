@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Generator brył · Parametric.re</title>
+  <link rel="stylesheet" href="/slomki.css?v=sciany3">
+  <style>
+    .cad-workshop{padding-block:18px 24px}
+    .cad-workshop h1{margin:0 0 12px;font-size:clamp(1.6rem,3vw,2.4rem);letter-spacing:-.045em}
+    .cad-workshop iframe{display:block;width:100%;height:clamp(420px,69dvh,900px);border:1px solid var(--st-line);border-radius:8px;background:#f5f8fa}
+    .cad-workshop form{display:flex;align-items:end;flex-wrap:wrap;gap:8px 15px;margin:14px 0}
+    .cad-workshop label{display:grid;gap:3px;color:var(--st-muted);font-size:.85rem}
+    .cad-workshop :is(input,button,select){font:inherit;border:1px solid var(--st-line);border-radius:5px;padding:.48rem .65rem;background:white;color:var(--st-ink)}
+    .cad-workshop button{cursor:pointer}
+    .cad-workshop [type=submit]{background:var(--st-accent);color:white}
+    .cad-workshop [role=status]{font-size:.9rem;margin:4px 0}
+    .cad-workshop footer{margin-top:18px;font-size:.78rem}.cad-workshop footer a{color:var(--st-muted)}
+    @media(max-width:600px){.cad-workshop iframe{height:63dvh;min-height:340px}.cad-workshop label{min-width:0}.cad-workshop select{max-width:75vw}}
+  </style>
+</head>
+<body class="straw-public">
+  <header class="straw-mast"><div><a href="/">Parametric.re</a><a class="straw-main-editor" href="/slomki/">Generator słomkowy</a></div></header>
+  <main class="cad-workshop">
+    <h1>Generator brył</h1>
+    <iframe title="Edycja bryły i ścian z tub" allowfullscreen></iframe>
+    <form id="save"><label>Nazwa projektu<input name="name" maxlength="80" value="Moja bryła" required></label><button type="submit" disabled>Zapisz projekt</button></form>
+    <form id="open"><label>Zapisane na tym urządzeniu<select name="revision"></select></label><button type="submit" disabled>Otwórz wersję</button></form>
+    <p role="status" aria-live="polite"></p>
+    <footer><a href="./licencje/THIRD_PARTY_NOTICES.md">Licencje komponentów edytora</a></footer>
+  </main>
+  <script type="module" src="./pracownia.mjs"></script>
+</body>
+</html>

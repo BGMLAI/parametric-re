@@ -62,6 +62,8 @@
 .straw-help,.straw-storage{margin:5px 0 8px;color:var(--st-muted);font-size:.83rem;line-height:1.45}
 .straw-public{margin:0;background:#faf9f5}
 .straw-public header.straw-mast{border-bottom:1px solid var(--st-line)}
+.straw-mast>div{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.straw-mast a.straw-main-editor{font-size:.95rem;letter-spacing:normal;text-decoration:underline;text-underline-offset:3px}
 .straw-public .straw-mast div,.straw-public main{width:min(1280px,100%);margin:auto;padding-inline:clamp(16px,4vw,68px)}
 .straw-mast a{display:inline-block;font-size:clamp(28px,3vw,38px);letter-spacing:-.085em;font-weight:700;color:var(--st-ink);text-decoration:none;padding:13px 0}
 @media(max-width:760px){

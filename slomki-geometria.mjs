@@ -126,7 +126,19 @@ function ringSettings(input) {
   ring.wallMode=input?.wallMode===true;
   ring.wallRows=Math.round(bounded(input?.wallRows,2,LIMITS.wallRows));
   if (ring.wallMode) ring.profile='round';
+  if (ring.wallMode && input?.uprightWall) {
+    Object.assign(ring,{uprightWall:true,ringRadius:ring.baseRadius,ringShape:ring.baseShape,
+      ringAspect:ring.baseAspect,x:0,y:0,yaw:0,tiltX:0,tiltY:0,twist:0,stockLength:0,overhang:0});
+    if (input.fanBeforeWall) ring.fanBeforeWall=ringSettings({...input.fanBeforeWall,wallMode:false});
+  }
   return ring;
+}
+
+export function setTubeRows(input,rows) {
+  const ring=ringSettings(input);
+  if(rows===1) return ring.fanBeforeWall || ringSettings({...ring,wallMode:false});
+  return ringSettings({...ring,wallRows:rows,uprightWall:true,wallMode:true,
+    fanBeforeWall:ring.wallMode?ring.fanBeforeWall:ring});
 }
 export function normalizeAssembly(input={}) {
   const list=Array.isArray(input?.rings) && input.rings.length ? input.rings.slice(0,MAX_RINGS) : [input];
@@ -167,13 +179,17 @@ function wallStations(contour, start, span, diameter) {
     lastB=b;lastG=g;
   }
   const intervals=Math.max(3,Math.ceil(cumulative.at(-1)/(diameter*1.55)));
+  function lengthAt(f) {
+    const x=Math.max(0,Math.min(samples,f*samples)),i=Math.min(samples-1,Math.floor(x));
+    return cumulative[i]+(cumulative[i+1]-cumulative[i])*(x-i);
+  }
   function angle(f) {
     const distance=cumulative.at(-1)*f;
     let lo=0,hi=samples;
     while (hi-lo>1) {const mid=(lo+hi)>>1;if(cumulative[mid]<=distance)lo=mid;else hi=mid;}
     return start+span*(lo+(distance-cumulative[lo])/(cumulative[hi]-cumulative[lo]||1))/samples;
   }
-  return {intervals,angle};
+  return {intervals,angle,lengthAt};
 }
 
 function emptyBounds() {return {min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]};}
@@ -213,6 +229,34 @@ function touchingCircleRows(s,span) {
       best={intervals,radii,minStep,score};
   }
   return best;
+}
+
+// Start with equally spaced feet along the oval. In each successive row a new
+// centre sits on the outward intersection of the two neighbours' contact circles.
+// Extending the parameter beyond an open sector keeps the stagger at both ends.
+function touchingOvalRows(s,start,span) {
+  if(!s.wallMode || s.baseShape!=='oval' || s.ringShape!=='oval' || s.baseAspect===1 ||
+     s.ringAspect!==s.baseAspect || s.ringRadius!==s.baseRadius ||
+     s.x || s.y || s.yaw || s.tiltX || s.tiltY || s.twist)return null;
+  const source=contours(s);
+  const map=wallStations(source,start,TAU,s.diameter);
+  const perimeter=map.lengthAt(1), arcLength=map.lengthAt(span/TAU);
+  const intervals=Math.max(3,Math.round(arcLength/(1.30*s.diameter)));
+  if(intervals>MAX_WALL_INTERVALS)return null;
+  const halfPitch=span/(2*intervals);
+  function foot(row,t) {
+    if(row===0) {
+      const fraction=(t-start)/span*arcLength/perimeter;
+      return source.base(map.angle(fraction-Math.floor(fraction)));
+    }
+    const a=foot(row-1,t-halfPitch),b=foot(row-1,t+halfPitch);
+    const dx=b[0]-a[0],dy=b[1]-a[1], chord=Math.hypot(dx,dy);
+    const h=Math.sqrt(Math.max(0,s.diameter**2-chord**2/4))/(chord||1);
+    return [(a[0]+b[0])/2+h*dy,(a[1]+b[1])/2-h*dx,0];
+  }
+  return {intervals,contour(row) {
+    return {base:t=>foot(row,t),guide(t){const [x,y]=foot(row,t);return [x,y,s.z];}};
+  }};
 }
 
 // A slat is broad along u; v points through its narrow thickness. Use the same
@@ -265,17 +309,19 @@ function buildLayer(s,index) {
   const rows=s.wallMode?s.wallRows:1;
   const start=radians(s.arcStart),span=radians(s.arcSpan),closed=s.arcSpan===360;
   const pack=touchingCircleRows(s,span);
+  const oval=touchingOvalRows(s,start,span);
   const offsets=Array.from({length:rows},(_,i)=>pack?pack.radii[i]-s.baseRadius:i*s.diameter*ROW_PITCH);
   const railRadius=pack ? Math.min(32,s.diameter*.22,(pack.minStep-s.diameter/2)*.88) :
-    Math.min(32,Math.max(3,s.diameter*.30));
-  const stations=pack?{intervals:pack.intervals,angle:f=>start+span*f}:
+    oval ? Math.min(32,s.diameter*.13) : Math.min(32,Math.max(3,s.diameter*.30));
+  const packed=pack||oval;
+  const stations=packed?{intervals:packed.intervals,angle:f=>start+span*f}:
     s.wallMode?wallStations(contours(s,offsets.at(-1)),start,span,s.diameter):null;
   const intervals=stations?Math.min(MAX_WALL_INTERVALS,stations.intervals):s.count-(closed?0:1);
   const issues=[],bounds=emptyBounds(),straws=[],ringLoops=[],baseLoops=[],fasteners=[];
   if(stations?.intervals>MAX_WALL_INTERVALS) issues.push('Obwód wymaga więcej niż '+MAX_WALL_INTERVALS+' tub w rzędzie. Zwiększ średnicę tub albo zmniejsz obwód.');
   let tooLow=false,shortCount=0,degenerate=0;
   for (let row=0;row<rows;row++) {
-    const contour=contours(s,offsets[row]);
+    const contour=oval?oval.contour(row):contours(s,offsets[row]);
     const shift=row%2/2;
     const count=intervals+(closed||shift?0:1);
     const stationsOnRow=[];
@@ -326,14 +372,15 @@ function buildLayer(s,index) {
   const layer={settings:s,railClosed:closed,fasteners,ringLoops,baseLoops,ringLoop:ringLoops[0],baseLoop:baseLoops[0],straws,bounds,railRadius,issues};
   if(s.wallMode) {
     layer.wallCoverage=wallCoverage(layer);
-    Object.assign(layer.wallCoverage,pack?contactChain(layer,closed):{solidBarrier:false});
+    Object.assign(layer.wallCoverage,packed?contactChain(layer,closed):{solidBarrier:false});
     if(layer.wallCoverage.solidBarrier) {
       // The analytic circles touch between mesh samples. All radial lines
       // must cross the chain; an inscribed polygon can leave a sub-mm sliver.
       layer.wallCoverage.continuous=true;
       layer.wallCoverage.maxGapMM=0;
     }
-    if(!layer.wallCoverage.continuous)issues.push('Między rzędami tub zostaje prześwit. Zmień skręt, kształt lub średnicę.');
+    if(!layer.wallCoverage.continuous || (s.uprightWall && !layer.wallCoverage.solidBarrier))
+      issues.push('Między rzędami tub zostaje prześwit. Zmień kształt lub średnicę tub.');
   }
   return layer;
 }

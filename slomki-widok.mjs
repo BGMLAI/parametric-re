@@ -527,6 +527,7 @@ export function createStrawView(canvas) {
       queue();
     },
     resetView:fit,focusConnection,
+    topView(){focusedJoint=null;yaw=0;pitch=Math.PI/2;zoom=1;adjustFrame();queue();},
     setShowConnections(value){highlightConnections=Boolean(value);queue();},
     dispose() {
       disposed=true;observer.disconnect();abort.abort();cancelAnimationFrame(raf);active.clear();

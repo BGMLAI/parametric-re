@@ -1,4 +1,4 @@
-import {DEFAULTS, LIMITS, normalizeAssembly, nestedRing, photoAssembly, wallAssembly, checkedAssembly} from './slomki-geometria.mjs';
+import {DEFAULTS, LIMITS, normalizeAssembly, nestedRing, photoAssembly, wallAssembly, setTubeRows, checkedAssembly} from './slomki-geometria.mjs';
 import {createStrawView} from './slomki-widok.mjs';
 
 const draftKey = 'parametric.straws.v2.draft';
@@ -53,7 +53,7 @@ export function mountStraws(main) {
     <div class="straw-layout"><div class="straw-stage">
       <div class="straw-scene"><canvas tabindex="0" aria-label="Model 3D ze słomek. Obrót strzałkami lub przeciągnięciem, zbliżenie klawiszami plus i minus.">Podgląd bryły ze słomek</canvas>
         <p class="straw-empty" hidden>Popraw ustawienia, aby wyświetlić bryłę.</p>
-        <div class="straw-camera-tools"><button type="button" data-detail>Zbliż mocowanie</button>
+        <div class="straw-camera-tools"><button type="button" data-top hidden>Widok z góry</button><button type="button" data-detail>Zbliż mocowanie</button>
           <button type="button" data-camera>Dopasuj widok</button></div>
       </div>
       <div class="straw-readout"><span data-stats></span><label class="straw-connections"><input type="checkbox" data-connections checked>Wyróżnij mocowania</label>
@@ -64,7 +64,10 @@ export function mountStraws(main) {
         <div class="straw-ring-buttons" role="group" aria-label="Wybierz pierścień do edycji"></div>
         <button type="button" data-add>+ Dodaj wewnętrzny pierścień</button>
       </section>
-      <div class="straw-primary">${slider('twist')}</div>
+      <div class="straw-primary">
+        ${choice('wallRows','Rzędy na wybranym pierścieniu',[['1','1 rząd'],['2','2 rzędy'],['3','3 rzędy'],['4','4 rzędy']])}
+        <p class="straw-help" data-row-help></p>${slider('twist')}
+      </div>
       <div class="straw-tabs" role="tablist" aria-label="Ustawienia wybranego pierścienia">${tabs.map(([id,name]) =>
         `<button type="button" role="tab" id="tab-${id}" aria-controls="panel-${id}" data-tab="${id}">${name}</button>`).join('')}</div>
       <section class="straw-pane" id="panel-ring" role="tabpanel" aria-labelledby="tab-ring">
@@ -77,8 +80,6 @@ export function mountStraws(main) {
         ${choice('baseShape','Kształt podstawy',shapes)}${slider('baseRadius')}${slider('baseAspect')}
       </section>
       <section class="straw-pane" id="panel-rods" role="tabpanel" aria-labelledby="tab-rods" hidden>
-        ${choice('wallMode','Układ', [['off','Jeden rząd'],['on','Ściana z tub']])}
-        ${choice('wallRows','Liczba rzędów', [['2','2 rzędy'],['3','3 rzędy'],['4','4 rzędy']])}
         <p class="straw-help" data-wall-summary hidden></p>
         ${choice('profile','Przekrój',[['round','Okrągła tuba'],['slat','Płaska listwa']])}
         ${slider('count')}${slider('diameter')}
@@ -121,6 +122,7 @@ export function mountStraws(main) {
       if(number!==editing) number.value=value;
       el.hidden=(key==='baseAspect' && ring.baseShape==='circle') || (key==='ringAspect' && ring.ringShape==='circle')
         || (key==='stockLength' && !ring.stockLength) || (key==='overhang' && !!ring.stockLength) || (key==='count' && ring.wallMode);
+      if(ring.uprightWall && ['x','y','twist','yaw','tiltX','tiltY','ringAspect','ringRadius','overhang','stockLength'].includes(key)) el.hidden=true;
       if (key==='diameter') {
         const label=ring.profile==='slat' && !ring.wallMode ? 'Szerokość listwy' : 'Średnica tuby';
         el.querySelector('label').textContent=label; number.setAttribute('aria-label',label+' — wartość');
@@ -129,10 +131,16 @@ export function mountStraws(main) {
     for(const radio of root.querySelectorAll('[type=radio]')) {
       let value=ring[radio.name];
       if(radio.name==='lengthMode') value=ring.stockLength?'fixed':'auto';
-      if(radio.name==='wallMode') value=ring.wallMode?'on':'off';
+      if(radio.name==='wallRows') value=ring.wallMode?ring.wallRows:1;
       radio.checked=radio.value===String(value);
     }
-    root.querySelector('[data-choice=wallRows]').hidden=!ring.wallMode;
+    root.querySelector('[data-choice=lengthMode]').hidden=!!ring.uprightWall;
+    root.querySelector('[data-choice=ringShape]').closest('details').hidden=!!ring.uprightWall;
+    controls.get('yaw').el.closest('details').hidden=!!ring.uprightWall;
+    const rowHelp=root.querySelector('[data-row-help]');
+    rowHelp.textContent=ring.wallMode ? 'Rzędy tub są przesunięte względem siebie o pół rozstawu.' :
+      'Wybierz 2–4 rzędy, aby postawić pionową ścianę na obrysie tego pierścienia.';
+    if(ring.fanBeforeWall)rowHelp.textContent+=' Wybór 1 rzędu przywraca poprzedni wachlarz.';
     root.querySelector('[data-choice=profile]').hidden=ring.wallMode;
     const info=root.querySelector('[data-wall-summary]');
     info.hidden=!ring.wallMode;
@@ -157,13 +165,16 @@ export function mountStraws(main) {
     }
     root.querySelector('.straw-empty').hidden=!!displayed;
     root.querySelector('.straw-camera-tools').hidden=!displayed;
+    const visible=displayed?.layers[displayed.settings.selected];
+    root.querySelector('[data-top]').hidden=!visible?.settings.wallMode;
     root.querySelector('.straw-connections').hidden=!displayed;
     root.querySelector('.straw-legend').hidden=!displayed;
     if (displayed) {
       const count=displayed.layers.reduce((sum,l)=>sum+l.straws.length,0);
       const highestTip=displayed.layers.reduce((max,layer)=>layer.straws.reduce((z,rod)=>Math.max(z,rod.tip[2]),max),0);
       root.querySelector('[data-stats]').textContent=`${pl.format(count)} szt. · najwyższy koniec ${pl.format(highestTip/10)} cm`;
-      root.querySelector('[data-selection]').textContent=ringName(displayed.settings.selected);
+      root.querySelector('[data-selection]').textContent=ringName(displayed.settings.selected)+
+        (visible.settings.wallMode?' · '+visible.settings.wallRows+' rzędy · '+visible.straws.length+' tub':'');
     } else root.querySelector('[data-stats]').textContent='';
   }
   function apply(editing=null,save=true,fit=false) {
@@ -214,14 +225,18 @@ export function mountStraws(main) {
     if(el.name==='lengthMode'){
       const longest=candidate.layers[state.selected]?.straws.reduce((max,r)=>Math.max(max,r.length),10) ?? 10;
       changes={stockLength:el.value==='auto'?0:10*Math.ceil(longest/10)};
-    }else if(el.name==='wallMode') changes={wallMode:el.value==='on'};
-    else if(el.name==='wallRows') changes={wallRows:Number(el.value)};
+    }else if(el.name==='wallRows') {
+      const next=setTubeRows(state.rings[state.selected],Number(el.value));
+      state={...state,rings:state.rings.map((r,i)=>i===state.selected?next:r)};
+      apply();return;
+    }
     else changes={[el.name]:el.value};
     setRing(changes); apply();
   });
   on(root,'click',e=>{
     const b=e.target.closest('button');
     if(!b)return;
+    if(b.hasAttribute('data-top')) {view.topView();return;}
     if(b.hasAttribute('data-detail')) {view.focusConnection();return;}
     if(b.hasAttribute('data-camera')) {view.resetView();return;}
     if(b.dataset.tab){activate(b.dataset.tab);return;}
@@ -242,7 +257,7 @@ export function mountStraws(main) {
     if(b.hasAttribute('data-restore') && displayed){state=displayed.settings;apply();return;}
     if(b.dataset.example) {
       if(!priorExample){priorExample=displayed?.settings || state;write(backupKey,priorExample);}
-      const start= b.dataset.example==='photo'?photoAssembly():b.dataset.example==='wall'?wallAssembly():DEFAULTS;
+      const start= b.dataset.example==='photo'?photoAssembly():b.dataset.example==='wall'?setTubeRows(wallAssembly().rings[0],2):DEFAULTS;
       state=normalizeAssembly(start); activate(b.dataset.example==='wall'?'rods':'ring'); apply(null,true,true);return;
     }
     if(b.hasAttribute('data-undo-example') && priorExample){
