@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <base href="/">
+  <title>Generator słomkowy · Parametric.re</title>
+  <meta name="description" content="Ułóż bryłę z prostych słomek. Obracaj, przesuwaj i pochylaj pierścień w interaktywnym generatorze 3D.">
+  <link rel="stylesheet" href="slomki.css">
+</head>
+<body class="straw-public">
+  <header class="straw-mast"><div><a href="/" aria-label="Parametric.re — strona główna">Parametric.re</a></div></header>
+  <main><h1>Generator słomkowy</h1><noscript>Włącz JavaScript, aby zmieniać położenie pierścienia w podglądzie 3D.</noscript></main>
+  <script type="module">
+    import {mountStraws} from './slomki-panel.mjs';
+    mountStraws(document.querySelector('main'));
+  </script>
+</body>
+</html>
