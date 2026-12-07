@@ -183,29 +183,40 @@ function contactKey(rod){
   return rod.contacts?.map(a=>Math.round(a*1e7)).sort((a,b)=>a-b).join(',')||'';
 }
 
+function indexedProfile(slat,contacts){
+  const data=profileMesh(slat,contacts),points=[],indices=[],ids=new Map();
+  for(let i=0;i<data.length;i+=7){
+    const point=data.subarray(i,i+7),key=point.join(',');
+    if(!ids.has(key)){ids.set(key,points.length);points.push(point);}
+    indices.push(ids.get(key));
+  }
+  return {points,indices};
+}
+
 function softwareMesh(layer) {
   const vertices=[],faces=[],profiles=new Map(),rail=railMesh(layer);
   function light(normal){return .73+.21*dot(normal,LIGHT)+.06*Math.max(normal[2],0);}
   for(const rod of layer.rods){
     const key=contactKey(rod);
-    if(!profiles.has(key))profiles.set(key,profileMesh(layer.slat,rod.contacts));
+    if(!profiles.has(key))profiles.set(key,indexedProfile(layer.slat,rod.contacts));
     const profile=profiles.get(key);
     const first=vertices.length;
-    for(let i=0;i<profile.length;i+=7){
-      const [x,y,t,nx,ny,nz,cap]=profile.subarray(i,i+7);
+    for(const [x,y,t,nx,ny,nz,cap] of profile.points){
       const offset=rod.width.map((v,k)=>v*x+rod.depth[k]*y);
       const pos=(t?rod.tip:rod.base).map((v,k)=>v+offset[k]-(t?0:rod.axis[k]*offset[2]/rod.axis[2]));
       const n=cap&&!t?[0,0,-1]:unit(rod.u.map((v,k)=>nx*v+ny*rod.v[k]+nz*rod.axis[k]));
       vertices.push([pos,light(n)*rod.tint*(1-.13*cap)]);
     }
-    for(let j=first;j<vertices.length;j+=3)faces.push([j,j+1,j+2]);
+    for(let i=0;i<profile.indices.length;i+=3){
+      faces.push([first+profile.indices[i],first+profile.indices[i+1],first+profile.indices[i+2]]);
+    }
   }
   const railStart=faces.length,offset=vertices.length;
   for(let i=0;i<rail.vertices.length;i+=7)
     vertices.push([rail.vertices.subarray(i,i+3),light(rail.vertices.subarray(i+3,i+6))]);
   for(let i=0;i<rail.indices.length;i+=3)
     faces.push([offset+rail.indices[i],offset+rail.indices[i+1],offset+rail.indices[i+2]]);
-  return {vertices,faces,railStart};
+  return {vertices,faces,railStart,projected:vertices.map(([,light])=>[0,0,0,light])};
 }
 
 // A depth value at every sample keeps crossing rods and both halves of the ring
@@ -348,7 +359,14 @@ export function createStrawView(canvas) {
       depth.fill(-Infinity);
       const wood=WOOD.map(n=>255*n);
       assets.forEach((mesh,k)=>{
-        const points=mesh.vertices.map(([p,shade])=>[...project(p),shade]);
+        const points=mesh.projected;
+        for(let i=0;i<points.length;i++){
+          const p=mesh.vertices[i][0],q=points[i];
+          const x=p[0]-frame.center[0],y=p[1]-frame.center[1],z=p[2]-frame.center[2];
+          q[0]=w*.5+scale*(x*basis[0][0]+y*basis[0][1]);
+          q[1]=h*.5+scale*(x*basis[1][0]+y*basis[1][1]+z*basis[1][2]);
+          q[2]=x*basis[2][0]+y*basis[2][1]+z*basis[2][2];
+        }
         const metal=(k===selected?ACTIVE_RAIL:RAIL).map(n=>255*n);
         mesh.faces.forEach(([a,b,c],j)=>drawFace(points[a],points[b],points[c],j<mesh.railStart?wood:metal,w,h,depth,pixels.data));
       });
