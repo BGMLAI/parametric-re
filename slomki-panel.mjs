@@ -77,6 +77,11 @@ export function mountStraws(main) {
       section.querySelector('[type=range]').value = value;
       const number = section.querySelector('[type=number]');
       if (number !== editing) number.value = value;
+      if (key === 'diameter') {
+        const label = settings.profile === 'slat' ? 'Szerokość listwy' : 'Średnica słomki';
+        section.querySelector('label').textContent = label;
+        number.setAttribute('aria-label', label + ' — wartość');
+      }
       section.hidden = (key === 'baseAspect' && settings.baseShape === 'circle') ||
         (key === 'ringAspect' && settings.ringShape === 'circle') ||
         (key === 'stockLength' && !settings.stockLength) || (key === 'overhang' && !!settings.stockLength);

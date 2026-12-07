@@ -2,8 +2,8 @@
 export const DEFAULTS = Object.freeze({
   baseShape: 'oval', baseRadius: 1250, baseAspect: 0.78,
   ringShape: 'oval', ringRadius: 1090, ringAspect: 0.74,
-  x: 120, y: 0, z: 2450, yaw: 12, tiltX: -17, tiltY: 12, twist: 38,
-  count: 48, profile: 'round', diameter: 35, overhang: 650, stockLength: 0,
+  x: 120, y: 0, z: 2450, yaw: 12, tiltX: 19, tiltY: 23, twist: 38,
+  count: 48, profile: 'slat', diameter: 44, overhang: 650, stockLength: 0,
 });
 
 export const LIMITS = Object.freeze({
