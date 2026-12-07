@@ -12,6 +12,7 @@ export const LIMITS = Object.freeze({
   x: [-4000, 4000], y: [-4000, 4000], z: [0, 6000],
   yaw: [-180, 180], tiltX: [-85, 85], tiltY: [-85, 85], twist: [-180, 180],
   count: [3, 180], diameter: [3, 150], overhang: [0, 3000], stockLength: [0, 12000],
+  arcStart: [-180, 180], arcSpan: [10, 360], wallRows: [2, 4],
 });
 
 export function normalizeSettings(input = {}) {
@@ -22,6 +23,7 @@ export function normalizeSettings(input = {}) {
     if (choices.includes(input?.[key])) settings[key] = input[key];
   }
   for (const [key, [min, max]] of Object.entries(LIMITS)) {
+    if (!(key in settings)) continue;
     const raw = input?.[key];
     if (typeof raw !== 'number' && (typeof raw !== 'string' || !raw.trim())) continue;
     const value = Number(raw);
@@ -42,17 +44,40 @@ function ringAxes(yaw, tiltX, tiltY) {
   return [[cc * cb, sc * cb, -sb], [cc * sb * sa - sc * ca, sc * sb * sa + cc * ca, cb * sa]];
 }
 
+function contours(s, offset=0) {
+  const b = s.baseRadius * (s.baseShape === 'circle' ? 1 : s.baseAspect);
+  const r = s.ringRadius * (s.ringShape === 'circle' ? 1 : s.ringAspect);
+  const [ux,uy] = ringAxes(s.yaw,s.tiltX,s.tiltY);
+  const phase=radians(s.twist);
+  function ellipse(a,b,t) {
+    const c=Math.cos(t), h=Math.sin(t);
+    if (!offset) return [a*c,b*h];
+    // A parallel curve keeps a fixed normal distance even near an oval's tips.
+    const nc=c/a, nh=h/b, n=Math.hypot(nc,nh);
+    return [a*c+offset*nc/n,b*h+offset*nh/n];
+  }
+  function base(t) { const [x,y]=ellipse(s.baseRadius,b,t); return [x,y,0]; }
+  function guide(t) {
+    const [x,y]=ellipse(s.ringRadius,r,t+phase);
+    return [s.x,s.y,s.z].map((p,k)=>p+ux[k]*x+uy[k]*y);
+  }
+  return {base,guide};
+}
+
+function rodBetween(base,guide,s) {
+  const direction=guide.map((p,k)=>p-base[k]), reach=Math.hypot(...direction);
+  const axisDefined=reach>1e-8, length=axisDefined?(s.stockLength || reach+s.overhang):0;
+  const tip=axisDefined?base.map((p,k)=>p+direction[k]*length/reach):[...base];
+  return {base,guide,tip,length,reach,axisDefined,fits:axisDefined && length+1e-8>=reach};
+}
+
 /** Straight rods between two corresponding anchors, optionally extended beyond the guide.
  * With a fixed stockLength, guide is the desired contact and tip is the actual endpoint.
  */
 export function buildStraws(input = {}) {
   const settings = normalizeSettings(input);
   const s = settings;
-  const baseY = s.baseRadius * (s.baseShape === 'circle' ? 1 : s.baseAspect);
-  const ringY = s.ringRadius * (s.ringShape === 'circle' ? 1 : s.ringAspect);
-  const center = [s.x, s.y, s.z];
-  const [axisX, axisY] = ringAxes(s.yaw, s.tiltX, s.tiltY);
-  const phase = radians(s.twist);
+  const contour = contours(s);
   const straws = [], baseLoop = [], ringLoop = [];
   const bounds = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
   function include(point) {
@@ -66,22 +91,470 @@ export function buildStraws(input = {}) {
   const sections = stride * s.count;
   for (let i = 0; i < sections; i++) {
     const t = TAU * i / sections;
-    const base = [s.baseRadius * Math.cos(t), baseY * Math.sin(t), 0];
-    const u = s.ringRadius * Math.cos(t + phase), v = ringY * Math.sin(t + phase);
-    const guide = center.map((coord, d) => coord + axisX[d] * u + axisY[d] * v);
+    const base = contour.base(t), guide=contour.guide(t);
     baseLoop.push(base);
     ringLoop.push(guide);
     include(base);
     include(guide);
     if (i % stride !== 0) continue;
 
-    const direction = guide.map((coord, d) => coord - base[d]);
-    const reach = Math.hypot(...direction);
-    const axisDefined = reach > 1e-8;
-    const length = axisDefined ? (s.stockLength || reach + s.overhang) : 0;
-    const tip = axisDefined ? base.map((coord, d) => coord + direction[d] * length / reach) : [...base];
-    include(tip);
-    straws.push({ base, guide, tip, length, reach, fits: axisDefined && length + 1e-8 >= reach, axisDefined });
+    const rod=rodBetween(base,guide,s);
+    include(rod.tip);
+    straws.push(rod);
   }
   return { settings, baseLoop, ringLoop, straws, bounds };
 }
+
+// Each independently moving guide has its own grounded array of straight rods.
+export const MAX_RINGS = 6;
+const ROW_PITCH=1.15;
+const MAX_WALL_INTERVALS=210;
+const length3=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);
+const subtract=(p,q)=>p.map((v,k)=>v-q[k]);
+const dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const unit3=a=>a.map(v=>v/(Math.hypot(...a)||1));
+
+function bounded(value,fallback,[min,max]) {
+  return (typeof value==='number' || (typeof value==='string' && value.trim())) && Number.isFinite(Number(value))
+    ? Math.min(max,Math.max(min,Number(value))) : fallback;
+}
+function ringSettings(input) {
+  const ring=normalizeSettings(input);
+  ring.arcStart=bounded(input?.arcStart,0,LIMITS.arcStart);
+  ring.arcSpan=bounded(input?.arcSpan,360,LIMITS.arcSpan);
+  ring.wallMode=input?.wallMode===true;
+  ring.wallRows=Math.round(bounded(input?.wallRows,2,LIMITS.wallRows));
+  if (ring.wallMode) ring.profile='round';
+  return ring;
+}
+export function normalizeAssembly(input={}) {
+  const list=Array.isArray(input?.rings) && input.rings.length ? input.rings.slice(0,MAX_RINGS) : [input];
+  return {rings:list.map(ringSettings), selected:Math.round(bounded(input?.selected,0,[0,list.length-1]))};
+}
+export function nestedRing(existingRings) {
+  const rings=Array.isArray(existingRings)?existingRings:[];
+  if (!rings.length) return ringSettings(DEFAULTS);
+  const smallest=rings.reduce((a,b)=>a.baseRadius<b.baseRadius?a:b);
+  const s=ringSettings(smallest);
+  return ringSettings({...s, baseRadius:s.baseRadius*.70, ringRadius:s.ringRadius*.70,
+    x:s.x*.70,y:s.y*.70,z:s.z*.86,diameter:s.diameter*.78,overhang:s.overhang*.70,
+    wallMode:false, count:Math.max(6,Math.round(s.count*.78))});
+}
+export function photoAssembly() {
+  return normalizeAssembly({rings:[
+    {baseRadius:1950,baseAspect:.88,ringRadius:1800,ringAspect:.84,x:80,y:35,z:3500,
+      yaw:9,tiltX:-25,tiltY:-25,twist:24,count:31,diameter:66,overhang:790,arcStart:100,arcSpan:150},
+    {baseRadius:1330,baseAspect:.91,ringRadius:1170,ringAspect:.86,x:-60,y:50,z:2890,
+      yaw:-6,tiltX:19,tiltY:-12,twist:-45,count:25,diameter:52,overhang:540,arcStart:-79,arcSpan:120},
+    {baseRadius:870,baseAspect:.95,ringRadius:740,ringAspect:.90,x:28,y:-25,z:2020,
+      yaw:12,tiltX:-14,tiltY:22,twist:22,count:15,diameter:47,overhang:460,arcStart:123,arcSpan:92}
+  ]});
+}
+export function wallAssembly() {
+  return normalizeAssembly({rings:[{...DEFAULTS,baseShape:'circle',ringShape:'circle',
+    baseRadius:1020,ringRadius:1020,x:0,y:0,z:2250,tiltX:0,tiltY:0,yaw:0,twist:0,
+    profile:'round',diameter:76,overhang:0,wallMode:true,wallRows:2,arcStart:0,arcSpan:360}]});
+}
+
+function wallStations(contour, start, span, diameter) {
+  const samples=Math.max(60,Math.ceil(360*span/TAU));
+  const cumulative=[0];
+  let lastB=contour.base(start),lastG=contour.guide(start);
+  for (let i=1;i<=samples;i++) {
+    const t=start+span*i/samples, b=contour.base(t),g=contour.guide(t);
+    cumulative.push(cumulative[i-1]+Math.max(length3(lastB,b),length3(lastG,g)));
+    lastB=b;lastG=g;
+  }
+  const intervals=Math.max(3,Math.ceil(cumulative.at(-1)/(diameter*1.55)));
+  function angle(f) {
+    const distance=cumulative.at(-1)*f;
+    let lo=0,hi=samples;
+    while (hi-lo>1) {const mid=(lo+hi)>>1;if(cumulative[mid]<=distance)lo=mid;else hi=mid;}
+    return start+span*(lo+(distance-cumulative[lo])/(cumulative[hi]-cumulative[lo]||1))/samples;
+  }
+  return {intervals,angle};
+}
+
+function emptyBounds() {return {min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]};}
+function extend(bounds,p,radius=0) {
+  for (let k=0;k<3;k++) {
+    bounds.min[k]=Math.min(bounds.min[k],p[k]-radius);
+    bounds.max[k]=Math.max(bounds.max[k],p[k]+radius);
+  }
+}
+
+// With alternating half-steps the centre on the next circle is one tube
+// diameter away from both neighbouring centres. The resulting zigzag of
+// real tangencies is a closed barrier (or an endpoint-to-endpoint wall).
+function touchingCircleRows(s,span) {
+  if (!s.wallMode || (s.baseShape!=='circle' && s.baseAspect!==1) ||
+      (s.ringShape!=='circle' && s.ringAspect!==1) ||
+      Math.abs(s.baseRadius-s.ringRadius)>1e-8 || s.x!==0 || s.y!==0 ||
+      s.tiltX!==0 || s.tiltY!==0 || (s.twist+s.yaw)%360!==0) return null;
+  const d=s.diameter;
+  let best=null;
+  for(let intervals=3;intervals<=MAX_WALL_INTERVALS;intervals++) {
+    const half=span/(2*intervals),sin=Math.sin(half),cos=Math.cos(half);
+    const chord=2*s.baseRadius*sin;
+    if(chord<d-1e-8 || chord>=2*d)continue;
+    const radii=[s.baseRadius]; let minStep=Infinity;
+    for(let j=1;j<s.wallRows;j++) {
+      const r=radii[j-1],h2=d*d-(r*sin)**2;
+      if(h2<=0)break;
+      const next=r*cos+Math.sqrt(h2),step=next-r;
+      // The outer guide must clear the material of the neighbouring row.
+      if(step<=.53*d || (j>=2 && next-radii[j-2]<d-1e-8))break;
+      minStep=Math.min(minStep,step);
+      radii.push(next);
+    }
+    const score=Math.abs(chord/d-1.30);
+    if(radii.length===s.wallRows && (!best||score<best.score))
+      best={intervals,radii,minStep,score};
+  }
+  return best;
+}
+
+function buildLayer(s,index) {
+  const rows=s.wallMode?s.wallRows:1;
+  const start=radians(s.arcStart),span=radians(s.arcSpan),closed=s.arcSpan===360;
+  const pack=touchingCircleRows(s,span);
+  const offsets=Array.from({length:rows},(_,i)=>pack?pack.radii[i]-s.baseRadius:i*s.diameter*ROW_PITCH);
+  const railRadius=pack ? Math.min(32,s.diameter*.22,(pack.minStep-s.diameter/2)*.88) :
+    Math.min(32,Math.max(3,s.diameter*.30));
+  const stations=pack?{intervals:pack.intervals,angle:f=>start+span*f}:
+    s.wallMode?wallStations(contours(s,offsets.at(-1)),start,span,s.diameter):null;
+  const intervals=stations?Math.min(MAX_WALL_INTERVALS,stations.intervals):s.count-(closed?0:1);
+  const issues=[],bounds=emptyBounds(),straws=[],ringLoops=[],baseLoops=[];
+  if(stations?.intervals>MAX_WALL_INTERVALS) issues.push('Obwód wymaga więcej niż '+MAX_WALL_INTERVALS+' tub w rzędzie. Zwiększ średnicę tub albo zmniejsz obwód.');
+  const [ux,uy]=ringAxes(s.yaw,s.tiltX,s.tiltY);
+  const radiusY=s.ringRadius*(s.ringShape==='oval'?s.ringAspect:1);
+  // The support function of an outward-offset ellipse is the support of
+  // the ellipse plus the offset distance. Its lowest point need not be a mark.
+  const minRailZ=s.z-Math.hypot(s.ringRadius*ux[2],radiusY*uy[2])
+    -offsets.at(-1)*Math.hypot(ux[2],uy[2])-railRadius;
+  let tooLow=minRailZ < -1e-7,shortCount=0,degenerate=0;
+  for (let row=0;row<rows;row++) {
+    const contour=contours(s,offsets[row]);
+    const shift=row%2/2;
+    const count=intervals+(closed||shift?0:1);
+    const marks=new Map();
+    // A rod and a regular display sample can coincide to roundoff. Keep one
+    // vertex there, with the exact position used by the rod.
+    const markKey=t=>Math.round((t%TAU+TAU)%TAU*1e10)%Math.round(TAU*1e10);
+    for(let j=0;j<count;j++) {
+      const fraction=(j+shift)/intervals;
+      const angle=stations?stations.angle(fraction):start+fraction*span;
+      const rod=rodBetween(contour.base(angle),contour.guide(angle),s);
+      if(!rod.axisDefined)degenerate++; else if(!rod.fits)shortCount++;
+      if(rod.tip[2]<-1e-8)tooLow=true;
+      marks.set(markKey(angle),{base:rod.base,guide:rod.guide});
+      straws.push({...rod,angle,row,ringIndex:index});
+      extend(bounds,rod.base,s.diameter/2);extend(bounds,rod.tip,s.diameter/2);
+    }
+    // Include every exact attachment in the displayed guide. Sparse sectors
+    // still get a full closed ring; no path closes across a gap with a chord.
+    for(let j=0;j<120;j++) {
+      const t=TAU*j/120;
+      const key=markKey(t);
+      if(!marks.has(key))marks.set(key,{base:contour.base(t),guide:contour.guide(t)});
+    }
+    const sorted=[...marks].sort((a,b)=>a[0]-b[0]).map(v=>v[1]);
+    const ring=sorted.map(p=>p.guide),base=sorted.map(p=>p.base);
+    for(const p of ring) {extend(bounds,p,railRadius); if(p[2]<railRadius)tooLow=true;}
+    for(const p of base)extend(bounds,p);
+    ringLoops.push(ring);baseLoops.push(base);
+  }
+  if(tooLow)issues.push('Obręcz lub koniec tuby schodzi poniżej podłoża. Podnieś pierścień lub zmniejsz pochylenie.');
+  if(shortCount)issues.push('Za krótki materiał. Do obręczy nie sięga '+shortCount+' elementów.');
+  if(degenerate)issues.push('Punkt podstawy pokrywa się z mocowaniem obręczy. Podnieś lub przesuń pierścień.');
+  const layer={settings:s,ringLoops,baseLoops,ringLoop:ringLoops[0],baseLoop:baseLoops[0],straws,bounds,railRadius,issues};
+  if(s.wallMode) {
+    layer.wallCoverage=wallCoverage(layer);
+    Object.assign(layer.wallCoverage,pack?contactChain(layer,closed):{solidBarrier:false});
+    if(layer.wallCoverage.solidBarrier) {
+      // The analytic circles touch between mesh samples. All radial lines
+      // must cross the chain; an inscribed polygon can leave a sub-mm sliver.
+      layer.wallCoverage.continuous=true;
+      layer.wallCoverage.maxGapMM=0;
+    }
+    if(!layer.wallCoverage.continuous)issues.push('Między rzędami tub zostaje prześwit. Zmień skręt, kształt lub średnicę.');
+  }
+  return layer;
+}
+
+function contactChain(layer,closed) {
+  const {settings:s,straws}=layer;
+  const rows=Array.from({length:s.wallRows},()=>[]);
+  for(const rod of straws){rod.contactAngles=[];rows[rod.row].push(rod);}
+  let maxContactErrorMM=0,contacts=0;
+  const record=(a,b)=>{
+    const dir=unit3(subtract(b.base,a.base)),u=unit3([-a.base[1],a.base[0],0]),v=[-u[1],u[0],0];
+    a.contactAngles.push(Math.atan2(dot3(dir,v),dot3(dir,u)));
+  };
+  for(let i=1;i<rows.length;i++) {
+    const even=i%2?rows[i-1]:rows[i],odd=i%2?rows[i]:rows[i-1];
+    for(let j=0;j<odd.length;j++) {
+      const neighbors=[even[j],even[closed?(j+1)%even.length:j+1]];
+      for(const other of neighbors) {
+        if(!other)return {solidBarrier:false};
+        const r=odd[j];
+        maxContactErrorMM=Math.max(maxContactErrorMM,Math.abs(length3(r.base,other.base)-s.diameter),
+          Math.abs(length3(r.guide,other.guide)-s.diameter));
+        record(r,other);record(other,r);contacts++;
+      }
+    }
+  }
+  return {solidBarrier:contacts>0 && maxContactErrorMM<1e-6 && straws.every(r=>r.fits),contacts,maxContactErrorMM};
+}
+
+export function buildAssembly(input={}) {
+  const settings=normalizeAssembly(input);
+  const layers=settings.rings.map(buildLayer),bounds=emptyBounds(),issues=[];
+  layers.forEach((layer,i)=>{
+    extend(bounds,layer.bounds.min);extend(bounds,layer.bounds.max);
+    for (const message of layer.issues) issues.push('Pierścień '+(i+1)+'. '+message);
+  });
+  return {settings,layers,bounds,issues,valid:issues.length===0};
+}
+
+// Look radially through each wall section. Intersect the actual finite tube
+// (inscribed 16-sided prism, as drawn) with the section plane, then union its
+// occupied angular intervals. This catches holes hidden in a side view.
+function rodPrism(rod,radius) {
+  const axis=unit3(subtract(rod.tip,rod.base));
+  if(axis[2]<=1e-8)return null;
+  let tangent=[-rod.base[1],rod.base[0],0];
+  const overlap=dot3(tangent,axis);
+  tangent=tangent.map((v,k)=>v-axis[k]*overlap);
+  if(Math.hypot(...tangent)<1e-5) tangent=cross3(axis,Math.abs(axis[2])<.8?[0,0,1]:[0,1,0]);
+  const u=unit3(tangent),v=cross3(axis,u);
+  const vertices=[];
+  for(const anchor of [rod.base,rod.tip])for(let i=0;i<16;i++) {
+    const t=TAU*i/16;
+    const rim=u.map((c,k)=>radius*(c*Math.cos(t)+v[k]*Math.sin(t)));
+    const shift=anchor===rod.base?rim[2]/axis[2]:0;
+    vertices.push(anchor.map((x,k)=>x+rim[k]-axis[k]*shift));
+  }
+  return vertices;
+}
+
+function angularGap(prisms,center,ux,uy,start,span) {
+  const originX=dot3(center,ux), originY=dot3(center,uy), normal=cross3(ux,uy);
+  const originZ=dot3(center,normal),end=start+span,intervals=[];
+  let maxRadius=0;
+  for(const prism of prisms) {
+    const depths=prism.map(p=>dot3(p,normal)-originZ);
+    let anchor,lo=Infinity,hi=-Infinity;
+    function project(p) {
+      const x=dot3(p,ux)-originX,y=dot3(p,uy)-originY;
+      const polar=Math.atan2(y,x);
+      if(anchor===undefined)anchor=polar;
+      const relative=Math.atan2(Math.sin(polar-anchor),Math.cos(polar-anchor));
+      lo=Math.min(lo,relative);hi=Math.max(hi,relative);
+      maxRadius=Math.max(maxRadius,Math.hypot(x,y));
+    }
+    function intersect(a,b) {
+      const da=depths[a],db=depths[b];
+      if(Math.abs(da)<1e-7)project(prism[a]);
+      if(da*db<0) {
+        const f=da/(da-db);
+        project(prism[a].map((x,k)=>x+f*(prism[b][k]-x)));
+      }
+    }
+    const n=prism.length/2;
+    for(let i=0;i<n;i++) {
+      const j=(i+1)%n;
+      intersect(i,j);intersect(i+n,j+n);intersect(i,i+n);
+    }
+    if(anchor===undefined)continue;
+    for(let shift=-1;shift<=2;shift++) {
+      const a=Math.max(start,anchor+lo+shift*TAU), b=Math.min(end,anchor+hi+shift*TAU);
+      if(b>a)intervals.push([a,b]);
+    }
+  }
+  let last=start,gap=0;
+  intervals.sort((a,b)=>a[0]-b[0]);
+  for(const [a,b] of intervals){gap=Math.max(gap,a-last);last=Math.max(last,b);}
+  gap=Math.max(gap,end-last);
+  return gap*Math.max(maxRadius,1);
+}
+
+function wallCoverage(layer) {
+  const s=layer.settings, contour=contours(s), start=radians(s.arcStart),span=radians(s.arcSpan);
+  const prisms=layer.straws.filter(rod=>rod.fits).map(rod=>rodPrism(rod,s.diameter/2)).filter(Boolean);
+  const vertical=layer.straws.every(rod=>Math.hypot(rod.base[0]-rod.guide[0],rod.base[1]-rod.guide[1])<1e-6
+    && Math.abs(rod.guide[2]-s.z)<1e-6);
+  const levels=vertical?[.5]:[0,.125,.25,.375,.5,.625,.75,.875,1];
+  let maxGapMM=0;
+  for(const f of levels) {
+    const center=[s.x*f,s.y*f,s.z*f];
+    function radial(t) {
+      const base=contour.base(t),guide=contour.guide(t);
+      return base.map((x,k)=>x+f*(guide[k]-x)-center[k]);
+    }
+    const a=radial(0),b=radial(Math.PI/2),cross=cross3(a,b);
+    if(Math.hypot(...cross)<1e-6*Math.hypot(...a)*Math.hypot(...b)+1e-5)
+      return {maxGapMM:Math.max(s.baseRadius,s.ringRadius),sampled:true,continuous:false,sections:levels.length};
+    const ux=unit3(a),uy=cross3(unit3(cross),ux);
+    const angle=t=>{const p=radial(t);return Math.atan2(dot3(p,uy),dot3(p,ux));};
+    const from=angle(start),to=angle(start+span);
+    const sweep=s.arcSpan===360?TAU:((to-from+TAU)%TAU);
+    maxGapMM=Math.max(maxGapMM,angularGap(prisms,center,ux,uy,from,sweep));
+  }
+  return {maxGapMM,sampled:!vertical,continuous:maxGapMM<=1e-5,sections:levels.length};
+}
+
+// All coordinates and clearances are in mm. Contact along a mounting rail and
+// tangency are allowed; test interiors a few micrometres inside each profile.
+const inset = 0.003;
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
+const sub=subtract;
+const mul=(v,s)=>[v[0]*s,v[1]*s,v[2]*s];
+const dot=dot3;
+const cross=cross3;
+const sq=v=>dot(v,v);
+const unit=v=>mul(v,1/(Math.sqrt(sq(v))||1));
+const clamp=x=>Math.max(0,Math.min(1,x));
+const basis=[[1,0,0],[0,1,0],[0,0,1]];
+
+// Closest points on bounded axes, including parallel axes and both ends.
+function axesDistance(a,b) {
+  const w=sub(a.start,b.start), u=a.delta, v=b.delta;
+  const uu=a.axisSq, vv=b.axisSq, uv=dot(u,v), uw=dot(u,w), vw=dot(v,w);
+  const denom=uu*vv-uv*uv;
+  let s=denom>uu*vv*1e-12?clamp((uv*vw-vv*uw)/denom):0;
+  let t=(uv*s+vw)/vv;
+  if(t<0){t=0;s=clamp(-uw/uu);}
+  else if(t>1){t=1;s=clamp((uv-uw)/uu);}
+  const gap=sub(add(w,mul(u,s)),mul(v,t));
+  return {square:sq(gap),s,t};
+}
+
+function rodSolid(rod,settings) {
+  const axis=unit(sub(rod.tip,rod.base)), d=settings.diameter;
+  let tangent=[-rod.base[1],rod.base[0],0];
+  tangent=sub(tangent,mul(axis,dot(tangent,axis)));
+  if(sq(tangent)<1e-6)tangent=cross(axis,Math.abs(axis[2])<.8?basis[2]:basis[1]);
+  const u=unit(tangent),v=cross(axis,u), slat=settings.profile==='slat';
+  const ru=d/2-inset, rv=(slat?d*.18:d/2)-inset;
+  const supportRadius=(x,y)=>slat?Math.abs(x)+Math.abs(y):Math.hypot(x,y);
+  const topDrop=supportRadius(ru*u[2],rv*v[2]);
+  if(axis[2]<=1e-7 || rod.tip[2]-topDrop<=inset)return null;
+  const foot=add(rod.base,mul(axis,inset/axis[2])), tip=sub(rod.tip,mul(axis,inset));
+  const footU=sub(u,mul(axis,u[2]/axis[2])),footV=sub(v,mul(axis,v[2]/axis[2]));
+  const support=(direction)=>{
+    const a=ru*dot(u,direction), b=rv*dot(v,direction), c=ru*dot(footU,direction),e=rv*dot(footV,direction);
+    const top=dot(tip,direction)+supportRadius(a,b)>dot(foot,direction)+supportRadius(c,e);
+    const x=top?a:c,y=top?b:e, n=Math.hypot(x,y)||1;
+    const dx=ru*(slat?Math.sign(x):x/n), dy=rv*(slat?Math.sign(y):y/n);
+    return add(top?tip:foot,add(mul(top?u:footU,dx),mul(top?v:footV,dy)));
+  };
+  const start=sub(rod.base,mul(axis,topDrop/axis[2])),delta=sub(rod.tip,start);
+  const radius=slat?Math.hypot(ru,rv):ru;
+  const min=basis.map((v,i)=>support(mul(v,-1))[i]), max=basis.map((v,i)=>support(v)[i]);
+  return {start,delta,axisSq:sq(delta),radius,support,min,max,guide:rod.guide};
+}
+
+function railSolid(a,b,r) {
+  const radius=r-inset,delta=sub(b,a);
+  return {start:a,delta,axisSq:sq(delta),radius,
+    min:a.map((v,i)=>Math.min(v,b[i])-radius),max:a.map((v,i)=>Math.max(v,b[i])+radius),
+    support:d=>add(dot(d,delta)>0?b:a,mul(unit(d),radius))};
+}
+
+function segmentOrigin(a,b) {
+  const ab=sub(b,a), t=clamp(-dot(a,ab)/(sq(ab)||1));
+  return t===0?{points:[a],near:a}:t===1?{points:[b],near:b}:{points:[a,b],near:add(a,mul(ab,t))};
+}
+function triangleOrigin(a,b,c) {
+  const ab=sub(b,a),ac=sub(c,a), n=cross(ab,ac), nn=sq(n);
+  if(nn>1e-18){
+    const near=mul(n,dot(a,n)/nn), aq=sub(near,a);
+    const s=dot(cross(aq,ac),n)/nn,t=dot(cross(ab,aq),n)/nn;
+    if(s>=0&&t>=0&&s+t<=1)return {points:[a,b,c],near};
+  }
+  return [segmentOrigin(a,b),segmentOrigin(b,c),segmentOrigin(c,a)].reduce((p,q)=>sq(p.near)<=sq(q.near)?p:q);
+}
+function reduceHull(points) {
+  if(points.length===2)return segmentOrigin(...points);
+  if(points.length===3)return triangleOrigin(...points);
+  // If the origin lies outside a tetrahedron it is closest to one of its
+  // outward faces. Degenerate tetrahedra reduce to the closest triangle.
+  let best;
+  for(const [a,b,c,d] of [[0,1,2,3],[0,2,3,1],[0,3,1,2],[1,3,2,0]]){
+    const n=cross(sub(points[b],points[a]),sub(points[c],points[a]));
+    const other=dot(n,sub(points[d],points[a])), origin=-dot(n,points[a]);
+    if(Math.abs(other)>1e-12 && origin*other>0)continue;
+    const face=triangleOrigin(points[a],points[b],points[c]);
+    if(!best||sq(face.near)<sq(best.near))best=face;
+  }
+  return best||{points,near:[0,0,0]};
+}
+// Convex support test uses the actual obliquely cut foot, flat rod tip and
+// rectangular slat sides. Circumscribed cylinders serve only as a quick reject.
+function intersect(a,b) {
+  const support=d=>sub(a.support(d),b.support(mul(d,-1)));
+  let near=support(basis[0]),points=[near];
+  for(let iteration=0;iteration<48;iteration++){
+    const distance=Math.sqrt(sq(near));
+    if(distance<1e-7)return true;
+    const d=mul(near,-1/distance),next=support(d),extent=dot(next,d);
+    if(extent<0)return false;
+    if(extent+distance<=1e-8)return false;
+    ({near,points}=reduceHull([...points,next]));
+  }
+  // An inconclusive near-contact may not be saved as a validated assembly.
+  return true;
+}
+
+function clashes(parts) {
+  parts.sort((a,b)=>a.min[0]-b.min[0]);
+  for(let i=0;i<parts.length;i++) {
+    const a=parts[i];
+    for(let j=i+1;j<parts.length && parts[j].min[0]<=a.max[0];j++) {
+      const b=parts[j];
+      if(a.min[1]>b.max[1]||b.min[1]>a.max[1]||a.min[2]>b.max[2]||b.min[2]>a.max[2])continue;
+      const own=a.layer===b.layer&&a.row===b.row;
+      if(own && a.rail && b.rail)continue;
+      const closest=axesDistance(a,b),radius=a.radius+b.radius;
+      if(closest.square>=radius*radius)continue;
+      if(own && a.rail!==b.rail) {
+        const rail=a.rail?a:b,rod=a.rail?b:a;
+        const p=add(rail.start,mul(rail.delta,a.rail?closest.s:closest.t));
+        if(sq(sub(p,rod.guide))<=9*radius*radius)continue;
+      }
+      if((a.rail&&b.rail)||intersect(a,b))return [a,b];
+    }
+  }
+}
+
+export function checkedAssembly(input) {
+  const model=buildAssembly(input);
+  if(!model.valid)return model;
+  const parts=[];
+  const reject=msg=>({...model,valid:false,issues:[...model.issues,msg]});
+  for(const [layer,group] of model.layers.entries()) {
+    for(const [index,rod] of group.straws.entries()){
+      if(!rod.axisDefined||!rod.fits)return reject('Pierścień '+(layer+1)+': co najmniej jedna słomka nie sięga do swojego mocowania.');
+      const solid=rodSolid(rod,group.settings);
+      if(!solid)return reject('Pierścień '+(layer+1)+': koniec słomki dochodzi do gruntu. Podnieś pierścień.');
+      parts.push({...solid,rail:false,row:rod.row,layer,index});
+    }
+    for(const [row,loop] of group.ringLoops.entries()) {
+      for(let i=0;i<loop.length;i++) {
+        const a=loop[i],b=loop[(i+1)%loop.length];
+        if(Math.min(a[2],b[2]) < group.railRadius-inset)return reject('Pierścień '+(layer+1)+': obręcz wchodzi w grunt. Podnieś ją lub zmniejsz pochylenie.');
+        const solid=railSolid(a,b,group.railRadius);
+        if(solid.axisSq>1e-12)parts.push({...solid,rail:true,row,layer});
+      }
+    }
+  }
+  const collision=clashes(parts);
+  if(collision){
+    const describe=p=>(p.rail?'obręcz':'słomka '+(p.index+1))+' (pierścień '+(p.layer+1)+', rząd '+(p.row+1)+')';
+    return reject('Kolizja: '+collision.map(describe).join(' i ')+'. Zmień rozstaw, skręt lub położenie pierścienia.');
+  }
+  return model;
+}
+

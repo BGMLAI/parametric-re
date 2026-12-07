@@ -9,84 +9,203 @@ const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1
 const unit = v => v.map(n => n / (Math.hypot(...v) || 1));
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const along = (p, u, distance) => p.map((n, i) => n + u[i]*distance);
-const basisPoint = (p, u, a, v, b) => p.map((n, i) => n + u[i]*a + v[i]*b);
 
-function buildMesh(model) {
-  const vertices = [], faces = [];
-  function vertex(p, normal) {
-    const shade = 0.66 + 0.26*dot(normal, LIGHT) + 0.09*Math.max(0, normal[2]);
-    return vertices.push([p, shade]) - 1;
-  }
-  function quad(a,b,c,d,color) {
-    faces.push([a,b,c,color], [a,c,d,color]);
-  }
-  function endCap(p, normal, rim, color) {
-    const origin = vertex(p,normal);
-    const edge = rim.map(point => vertex(point,normal));
-    edge.forEach((a,i) => faces.push([origin,a,edge[(i+1)%edge.length],color]));
-  }
-  const diameter = model.settings.diameter;
-  model.straws.forEach(({base, tip}, index) => {
-    const delta = sub(tip,base);
-    if (Math.hypot(...delta) < 0.001) return;
+function prepareLayer(layer) {
+  const diameter = layer.settings.diameter;
+  const slat = layer.settings.profile === 'slat';
+  const rods = [];
+  for (const [index,rod] of layer.straws.entries()) {
+    if (rod.fits === false || rod.axisDefined === false) continue;
+    const delta = sub(rod.tip,rod.base);
+    const length = Math.hypot(...delta);
+    if (length < .001 || delta[2] <= .000001) continue;
     const axis = unit(delta);
-    let tangent = [-base[1],base[0],0];
-    tangent = sub(tangent, axis.map(n => n * dot(tangent,axis)));
-    if (Math.hypot(...tangent) < 0.001) tangent = Math.abs(axis[2]) < .8 ? cross(axis,[0,0,1]) : cross(axis,[0,1,0]);
+    let tangent = [-rod.base[1],rod.base[0],0];
+    tangent = sub(tangent,axis.map(n=>n*dot(tangent,axis)));
+    if (Math.hypot(...tangent) < .001)
+      tangent = Math.abs(axis[2])<.8 ? cross(axis,[0,0,1]) : cross(axis,[0,1,0]);
     const u = unit(tangent), v = cross(axis,u);
-    const tint = 8*Math.sin(index*17.3);
-    const color = [243+tint*.45,203+tint,151+tint];
-    const capColor = [207+tint,165+tint,115+tint];
-    const foot = [], head = [];
-    if (model.settings.profile === 'slat') {
-      for (const [w,t] of [[1,1],[-1,1],[-1,-1],[1,-1]]) {
-        foot.push(basisPoint(base,u,w*diameter*.5,v,t*diameter*.18));
-        head.push(basisPoint(tip,u,w*diameter*.5,v,t*diameter*.18));
-      }
-      const normals = [v,u.map(n=>-n),v.map(n=>-n),u];
-      normals.forEach((normal,i) => {
-        const j = (i+1)%4;
-        quad(vertex(foot[i],normal),vertex(foot[j],normal),vertex(head[j],normal),vertex(head[i],normal),color);
-      });
-    } else {
-      const bottom = [], top = [];
-      for (let i=0;i<12;i++) {
-        const angle = TAU*i/12;
-        const normal = u.map((n,k) => n*Math.cos(angle)+v[k]*Math.sin(angle));
-        foot.push(along(base,normal,diameter*.5));
-        head.push(along(tip,normal,diameter*.5));
-        bottom.push(vertex(foot[i],normal));
-        top.push(vertex(head[i],normal));
-      }
-      bottom.forEach((a,i) => {
-        const j=(i+1)%bottom.length;
-        quad(a,bottom[j],top[j],top[i],color);
-      });
-    }
-    endCap(base,axis.map(n=>-n),foot,capColor);
-    endCap(tip,axis,head,capColor);
-  });
-
-  const loop = model.ringLoop, count = loop.length;
-  if (count > 2) {
-    const plane = unit(cross(sub(loop[1],loop[0]),sub(loop[Math.floor(count/2)],loop[0])));
-    const radius = clamp(diameter*.47,8,42);
-    const green = [89,130,111];
-    const sections = loop.map((p,i) => {
-      const tangent = unit(sub(loop[(i+1)%count],loop[(i+count-1)%count]));
-      const out = unit(cross(tangent,plane));
-      return Array.from({length:8}, (_,j) => {
-        const angle = TAU*j/8;
-        const normal = out.map((n,k) => n*Math.cos(angle)+plane[k]*Math.sin(angle));
-        return vertex(along(p,normal,radius),normal);
-      });
-    });
-    sections.forEach((row,i) => {
-      const next = sections[(i+1)%count];
-      row.forEach((a,j) => quad(a,row[(j+1)%8],next[(j+1)%8],next[j],green));
-    });
+    rods.push({base:rod.base,tip:rod.tip,delta,axis,u,v,contacts:rod.contactAngles,
+      width:u.map(n=>n*diameter*.5),depth:v.map(n=>n*diameter*(slat?.18:.5)),
+      tint:.96+.04*Math.sin(index*17.3)});
   }
-  return {vertices,faces};
+
+  return {rods,slat,diameter,loops:layer.ringLoops||[layer.ringLoop],
+    baseLoop:layer.baseLoop,railRadius:layer.railRadius??clamp(diameter*.47,8,42)};
+}
+
+// Side walls reach the ground plane on an oblique cut; a tilted circular end
+// drawn at its centre height would leave one edge hanging above the ground.
+function profileMesh(slat,contacts=[]) {
+  const angles=Array.from({length:16},(_,i)=>TAU*i/16);
+  // Include the physical tangency points so the display's inscribed polygon
+  // cannot turn two touching tubular rows into an apparent open slit.
+  angles.push(...contacts);
+  const stops=[...new Set(angles.map(a=>Math.round(((a%TAU+TAU)%TAU)*1e7)))].sort((a,b)=>a-b);
+  const perimeter=slat?[[1,1],[-1,1],[-1,-1],[1,-1]]:
+    stops.map(s=>[Math.cos(s/1e7),Math.sin(s/1e7)]);
+  const verts=[];
+  function add(p,z,n,cap=0){verts.push(...p,z,...n,cap);}
+  for(let i=0;i<perimeter.length;i++){
+    const a=perimeter[i],b=perimeter[(i+1)%perimeter.length];
+    const flat=unit([b[1]-a[1],a[0]-b[0],0]);
+    const na=slat?flat:[...a,0],nb=slat?flat:[...b,0];
+    add(a,0,na);add(b,0,nb);add(b,1,nb); add(a,0,na);add(b,1,nb);add(a,1,na);
+    for(const z of [0,1]){
+      const normal=[0,0,z?1:-1];add([0,0],z,normal,1);add(a,z,normal,1);add(b,z,normal,1);
+    }
+  }
+  return new Float32Array(verts);
+}
+
+// Continuous toroidal rails; no independent segment end caps at the bends.
+function railMesh(layer){
+  const vertices=[],indices=[];
+  for(const loop of layer.loops){
+    if(!loop||loop.length<3)continue;
+    const count=loop.length, start=vertices.length/7, sides=8;
+    const plane=unit(cross(sub(loop[1],loop[0]),sub(loop[Math.floor(count/2)],loop[0])));
+    for(let i=0;i<count;i++){
+      const tangent=unit(sub(loop[(i+1)%count],loop[(i+count-1)%count]));
+      const out=unit(cross(tangent,plane));
+      for(let j=0;j<sides;j++){
+        const a=TAU*j/sides, normal=out.map((v,k)=>v*Math.cos(a)+plane[k]*Math.sin(a));
+        vertices.push(...along(loop[i],normal,layer.railRadius),...normal,0);
+        const row=i*sides, next=(i+1)%count*sides, j1=(j+1)%sides;
+        indices.push(start+row+j,start+row+j1,start+next+j1,start+row+j,start+next+j1,start+next+j);
+      }
+    }
+  }
+  return {vertices:new Float32Array(vertices),indices:new Uint32Array(indices)};
+}
+
+function gpuRenderer(target) {
+  const gl=target.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true});
+  if(!gl)return null;
+  const program=gl.createProgram();
+  const vertex=`#version 300 es
+    layout(location=0) in vec3 pos;layout(location=1) in vec3 normal;layout(location=2) in float cap;
+    layout(location=3) in vec3 base;layout(location=4) in vec3 delta;layout(location=5) in vec3 wide;
+    layout(location=6) in vec3 thick;layout(location=7) in float tint;
+    uniform vec3 center,right,down,front;uniform vec3 screen;uniform vec3 material;
+    uniform bool rail;out vec3 color;
+    void main(){
+      vec3 world=pos,n=normal;float tone=1.;
+      if(!rail){
+        vec3 axis=normalize(delta), offset=wide*pos.x+thick*pos.y;
+        world=base+pos.z*delta+offset;
+        if(pos.z<0.5)world-=axis*(offset.z/max(axis.z,0.00000001));
+        n=normalize(normal.x*normalize(wide)+normal.y*normalize(thick)+normal.z*axis);
+        if(cap>0.5 && pos.z<0.5)n=vec3(0,0,-1);
+        tone=tint*(1.-.13*cap);
+      }
+      vec3 v=world-center;
+      gl_Position=vec4(dot(v,right)*screen.x,-dot(v,down)*screen.y,-dot(v,front)*screen.z,1.);
+      color=material*(.73+.21*dot(n,vec3(-.54,-.38,.75))+.06*max(n.z,0.))*tone;
+    }`;
+  const fragment=`#version 300 es
+    precision mediump float;in vec3 color;out vec4 pixel;
+    void main(){pixel=vec4(color,1.);}`;
+  for(const [type,code] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+    const shader=gl.createShader(type);gl.shaderSource(shader,code);gl.compileShader(shader);
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){
+      gl.deleteShader(shader);gl.deleteProgram(program);return null;
+    }
+    gl.attachShader(program,shader);gl.deleteShader(shader);
+  }
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)){gl.deleteProgram(program);return null;}
+  const uniforms=Object.fromEntries(['center','right','down','front','screen','material','rail'].map(name=>[name,gl.getUniformLocation(program,name)]));
+  function buffer(type,data){
+    const b=gl.createBuffer();gl.bindBuffer(type,b);gl.bufferData(type,data,gl.STATIC_DRAW);return b;
+  }
+  function uploadProfile(slat,contacts){
+    const data=profileMesh(slat,contacts);
+    return {buffer:buffer(gl.ARRAY_BUFFER,data),count:data.length/7};
+  }
+  const profiles=[false,true].map(slat=>uploadProfile(slat));
+  function attr(id,n,stride,offset,divisor){
+    gl.enableVertexAttribArray(id);gl.vertexAttribPointer(id,n,gl.FLOAT,false,4*stride,4*offset);gl.vertexAttribDivisor(id,divisor);
+  }
+  function shapeAttrs(b) {
+    gl.bindBuffer(gl.ARRAY_BUFFER,b);
+    attr(0,3,7,0,0);attr(1,3,7,3,0);attr(2,1,7,6,0);
+  }
+  function upload(layer){
+    const groups=new Map();
+    for(const rod of layer.rods){
+      const key=contactKey(rod);
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(rod);
+    }
+    const batches=[];
+    for(const [key,group] of groups){
+      const rods=new Float32Array(group.length*13);
+      group.forEach((r,i)=>{
+        const j=13*i;rods.set(r.base,j);rods.set(r.delta,j+3);rods.set(r.width,j+6);rods.set(r.depth,j+9);rods[j+12]=r.tint;
+      });
+      const profile=key?uploadProfile(false,group[0].contacts):profiles[Number(layer.slat)];
+      batches.push({instances:buffer(gl.ARRAY_BUFFER,rods),profile,count:group.length,ownProfile:!!key});
+    }
+    const rail=railMesh(layer);
+    return {batches,
+      rails:buffer(gl.ARRAY_BUFFER,rail.vertices),indices:buffer(gl.ELEMENT_ARRAY_BUFFER,rail.indices),indexCount:rail.indices.length};
+  }
+  function release(l){
+    for(const batch of l.batches){gl.deleteBuffer(batch.instances);if(batch.ownProfile)gl.deleteBuffer(batch.profile.buffer);}
+    gl.deleteBuffer(l.rails);gl.deleteBuffer(l.indices);
+  }
+  function render(layers,selected,center,basis,scale,w,h,depthSpan){
+    gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
+    for(const [i,key] of ['right','down','front'].entries())gl.uniform3fv(uniforms[key],basis[i]);
+    gl.uniform3fv(uniforms.center,center);gl.uniform3f(uniforms.screen,2*scale/w,2*scale/h,1/depthSpan);
+    for(const [i,layer] of layers.entries()){
+      gl.uniform1i(uniforms.rail,0);gl.uniform3fv(uniforms.material,WOOD);
+      for(const batch of layer.batches){
+        shapeAttrs(batch.profile.buffer);gl.bindBuffer(gl.ARRAY_BUFFER,batch.instances);
+        for(let k=0;k<4;k++)attr(3+k,3,13,k*3,1);
+        attr(7,1,13,12,1);
+        gl.drawArraysInstanced(gl.TRIANGLES,0,batch.profile.count,batch.count);
+      }
+      for(let loc=3;loc<=7;loc++){gl.disableVertexAttribArray(loc);gl.vertexAttribDivisor(loc,0);}
+      gl.uniform1i(uniforms.rail,1);gl.uniform3fv(uniforms.material,i===selected?ACTIVE_RAIL:RAIL);
+      shapeAttrs(layer.rails);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,layer.indices);
+      gl.drawElements(gl.TRIANGLES,layer.indexCount,gl.UNSIGNED_INT,0);
+    }
+  }
+  return {upload,release,render,dispose(){profiles.forEach(p=>gl.deleteBuffer(p.buffer));gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();}};
+}
+
+const WOOD=[.92,.73,.50], ACTIVE_RAIL=[.43,.55,.46], RAIL=[.60,.54,.43];
+
+function contactKey(rod){
+  return rod.contacts?.map(a=>Math.round(a*1e7)).sort((a,b)=>a-b).join(',')||'';
+}
+
+function softwareMesh(layer) {
+  const vertices=[],faces=[],profiles=new Map(),rail=railMesh(layer);
+  function light(normal){return .73+.21*dot(normal,LIGHT)+.06*Math.max(normal[2],0);}
+  for(const rod of layer.rods){
+    const key=contactKey(rod);
+    if(!profiles.has(key))profiles.set(key,profileMesh(layer.slat,rod.contacts));
+    const profile=profiles.get(key);
+    const first=vertices.length;
+    for(let i=0;i<profile.length;i+=7){
+      const [x,y,t,nx,ny,nz,cap]=profile.subarray(i,i+7);
+      const offset=rod.width.map((v,k)=>v*x+rod.depth[k]*y);
+      const pos=(t?rod.tip:rod.base).map((v,k)=>v+offset[k]-(t?0:rod.axis[k]*offset[2]/rod.axis[2]));
+      const n=cap&&!t?[0,0,-1]:unit(rod.u.map((v,k)=>nx*v+ny*rod.v[k]+nz*rod.axis[k]));
+      vertices.push([pos,light(n)*rod.tint*(1-.13*cap)]);
+    }
+    for(let j=first;j<vertices.length;j+=3)faces.push([j,j+1,j+2]);
+  }
+  const railStart=faces.length,offset=vertices.length;
+  for(let i=0;i<rail.vertices.length;i+=7)
+    vertices.push([rail.vertices.subarray(i,i+3),light(rail.vertices.subarray(i+3,i+6))]);
+  for(let i=0;i<rail.indices.length;i+=3)
+    faces.push([offset+rail.indices[i],offset+rail.indices[i+1],offset+rail.indices[i+2]]);
+  return {vertices,faces,railStart};
 }
 
 // A depth value at every sample keeps crossing rods and both halves of the ring
@@ -123,88 +242,118 @@ function drawFace(a,b,c,color,width,height,depth,rgba) {
   }
 }
 
-function drawGround(ctx,project,model,scale,width,height) {
-  ctx.lineCap='butt';
+function drawGround(ctx,project,layers,scale,width,height) {
   const bg=ctx.createLinearGradient(0,0,0,height);
-  bg.addColorStop(0,'#f7f5ef'); bg.addColorStop(1,'#eae7dc');
-  ctx.fillStyle=bg;
-  ctx.fillRect(0,0,width,height);
-  const baseRadius=model.settings.baseRadius;
-  const radius=Math.max(baseRadius*1.8,300);
-  const spacing=10**Math.floor(Math.log10(radius))*0.5;
-  function line(a,b) {
-    const p=project(a),q=project(b);
-    ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);
+  bg.addColorStop(0,'#f8f6ef');bg.addColorStop(1,'#e9e6db');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,width,height);
+  let radius=300,hasFoot=false;
+  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  for(const layer of layers) for(const {base} of layer.rods){
+    hasFoot=true;const p=project(base);
+    minX=Math.min(minX,p[0]);maxX=Math.max(maxX,p[0]);
+    minY=Math.min(minY,p[1]);maxY=Math.max(maxY,p[1]);
+    radius=Math.max(radius,Math.hypot(base[0],base[1])*1.65);
   }
-  ctx.beginPath();
-  for (let i=-Math.floor(radius/spacing);i<=Math.floor(radius/spacing);i++) {
+  if(!hasFoot)return;
+  const spacing=10**Math.floor(Math.log10(radius*.8))*.5;
+  ctx.beginPath();ctx.lineCap='butt';
+  for(let i=-Math.floor(radius/spacing);i<=Math.floor(radius/spacing);i++){
     const n=i*spacing, half=Math.sqrt(Math.max(0,radius*radius-n*n));
-    line([-half,n,0],[half,n,0]);line([n,-half,0],[n,half,0]);
+    for(const [a,b] of [[[-half,n,0],[half,n,0]],[[n,-half,0],[n,half,0]]]){
+      const p=project(a),q=project(b);ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);
+    }
   }
-  ctx.lineWidth=width/1500;ctx.strokeStyle='rgba(83,91,69,.12)';ctx.stroke();
-  ctx.lineCap='round';
-  ctx.strokeStyle='rgba(86,77,57,.14)';
-  ctx.lineWidth=Math.max(.5,model.settings.diameter*scale*.82);
-  ctx.beginPath();
-  for (const {base,tip} of model.straws) {
-    line(base,[tip[0]+tip[2]*.35,tip[1]+tip[2]*.18,0]);
-  }
-  ctx.stroke();
-  ctx.beginPath();
-  const loop=model.baseLoop;
-  loop.forEach((p,i) => line(p,loop[(i+1)%loop.length]));
-  ctx.lineWidth=Math.max(.8,width/900);
-  ctx.strokeStyle='rgba(69,82,69,.38)';ctx.stroke();
+  ctx.strokeStyle='rgba(83,91,69,.105)';ctx.lineWidth=width/1600;ctx.stroke();
+  const rx=Math.max(2,(maxX-minX)*.68),ry=Math.max(2,(maxY-minY)*.68,rx*.055);
+  ctx.save();ctx.translate((minX+maxX)/2,(minY+maxY)/2);ctx.scale(rx,ry);
+  const shadow=ctx.createRadialGradient(0,0,0,0,0,1);
+  shadow.addColorStop(0,'rgba(81,71,48,.20)');shadow.addColorStop(.7,'rgba(91,78,57,.11)');shadow.addColorStop(1,'rgba(91,78,57,0)');
+  ctx.fillStyle=shadow;ctx.fillRect(-1,-1,2,2);ctx.restore();
 }
 
 export function createStrawView(canvas) {
   const ctx=canvas.getContext('2d',{alpha:false});
   const layer=document.createElement('canvas');
-  const layerCtx=layer.getContext('2d');
-  let model,mesh,frame,zoom=1,yaw=HOME_YAW,pitch=HOME_PITCH,raf=0,depth,pixels;
+  let gpu=gpuRenderer(layer),fallback,layerCtx;
+  let model,layers=[],assets=[],frame,zoom=1,yaw=HOME_YAW,pitch=HOME_PITCH,raf=0,depth,pixels;
   let disposed=false;
-  const active=new Map();
-  const abort=new AbortController();
+  const active=new Map(),abort=new AbortController();
   const previousTouch=canvas.style.touchAction;
   canvas.style.touchAction='none';
-  const orient=() => {
+  function software() {fallback=document.createElement('canvas');layerCtx=fallback.getContext('2d');}
+  if(!gpu)software();
+  layer.addEventListener('webglcontextlost',e=>{
+    e.preventDefault();if(disposed)return;
+    gpu=null;software();assets=layers.map(softwareMesh);queue();
+  },{signal:abort.signal});
+  const orient=()=>{
     const c=Math.cos(yaw),s=Math.sin(yaw),v=Math.cos(pitch),h=Math.sin(pitch);
     return [[c,s,0],[s*h,-c*h,-v],[s*v,-c*v,h]];
   };
-  function fit() {
-    if (!model) return;
-    yaw=HOME_YAW;pitch=HOME_PITCH;zoom=1;
-    const center=model.bounds.min.map((n,i)=>(n+model.bounds.max[i])/2);
-    const [right,down]=orient();
-    let ex=1,ey=1;
-    for (const [p] of mesh.vertices) {
-      const v=sub(p,center);
-      ex=Math.max(ex,Math.abs(dot(v,right)));ey=Math.max(ey,Math.abs(dot(v,down)));
+  function adjustFrame(onlyIfClipped=false) {
+    if(!model)return;
+    const [right,down,front]=orient();
+    const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+    function include(p,r=0){
+      const q=[dot(p,right),dot(p,down),dot(p,front)];
+      for(let k=0;k<3;k++){min[k]=Math.min(min[k],q[k]-r);max[k]=Math.max(max[k],q[k]+r);}
     }
-    frame={center,spanX:ex*2,spanY:ey*2};
-    queue();
+    for(const l of layers){
+      for(const rod of l.rods){
+        const r=l.diameter*.54;
+        const footDepth=l.slat?Math.abs(rod.width[2])+Math.abs(rod.depth[2]):Math.hypot(rod.width[2],rod.depth[2]);
+        include(rod.base,r);include(along(rod.base,rod.axis,-footDepth/rod.axis[2]),r);include(rod.tip,r);
+      }
+      for(const loop of l.loops)for(const p of loop)include(p,l.railRadius);
+    }
+    if(!Number.isFinite(min[0]))return;
+    if(onlyIfClipped && frame){
+      const box=canvas.getBoundingClientRect();
+      const scale=Math.min(.85*box.width/frame.spanX,.85*box.height/frame.spanY)*zoom;
+      const x=dot(frame.center,right),y=dot(frame.center,down);
+      if(scale>0 && Math.max(x-min[0],max[0]-x)*scale<box.width*.485 &&
+        Math.max(y-min[1],max[1]-y)*scale<box.height*.485)return;
+    }
+    const mid=min.map((x,k)=>(x+max[k])/2);
+    const center=right.map((n,k)=>n*mid[0]+down[k]*mid[1]+front[k]*mid[2]);
+    frame={center,spanX:Math.max(1,max[0]-min[0]),spanY:Math.max(1,max[1]-min[1])};
+  }
+  function fit() {
+    yaw=layers.length>1?.01:HOME_YAW;pitch=layers.length>1?.09:HOME_PITCH;
+    zoom=1;adjustFrame();queue();
   }
   function render() {
     raf=0;
-    if (!model || disposed) return;
+    if(!model||!frame||disposed)return;
     const box=canvas.getBoundingClientRect();
-    if (!box.width || !box.height) return;
-    const density=Math.min(Math.max(window.devicePixelRatio||1,1.65),2,Math.sqrt(1900000/(box.width*box.height)));
+    if(!box.width||!box.height)return;
+    const density=Math.min(Math.max(window.devicePixelRatio||1,gpu?1:1.25),2,Math.sqrt((gpu?2800000:1200000)/(box.width*box.height)));
     const w=Math.max(1,Math.round(box.width*density)),h=Math.max(1,Math.round(box.height*density));
-    if (!pixels || layer.width!==w || layer.height!==h) {
-      canvas.width=w;canvas.height=h;layer.width=w;layer.height=h;
-      pixels=layerCtx.createImageData(w,h);depth=new Float32Array(w*h);
-    } else pixels.data.fill(0);
-    depth.fill(-Infinity);
-    const basis=orient(),scale=zoom*Math.min(.83*w/frame.spanX,.83*h/frame.spanY);
-    function project(p) {
+    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+    const basis=orient(),scale=zoom*Math.min(.85*w/frame.spanX,.85*h/frame.spanY);
+    function project(p){
       const v=sub(p,frame.center);
-      return [w*.5+scale*dot(v,basis[0]),h*.49+scale*dot(v,basis[1]),dot(v,basis[2])];
+      return [w*.5+scale*dot(v,basis[0]),h*.5+scale*dot(v,basis[1]),dot(v,basis[2])];
     }
-    drawGround(ctx,project,model,scale,w,h);
-    const points=mesh.vertices.map(([p,shade]) => [...project(p),shade]);
-    for (const [a,b,c,color] of mesh.faces) drawFace(points[a],points[b],points[c],color,w,h,depth,pixels.data);
-    layerCtx.putImageData(pixels,0,0);ctx.drawImage(layer,0,0);
+    const selected=model.settings.selected??0;
+    drawGround(ctx,project,layers,scale,w,h);
+    if(gpu){
+      if(layer.width!==w||layer.height!==h){layer.width=w;layer.height=h;}
+      const depthSpan=Math.max(100,Math.hypot(...sub(model.bounds.max,model.bounds.min))*2+Math.hypot(...sub(frame.center,model.bounds.min)));
+      gpu.render(assets,selected,frame.center,basis,scale,w,h,depthSpan);ctx.drawImage(layer,0,0);
+    }else{
+      if(!pixels||fallback.width!==w||fallback.height!==h){
+        fallback.width=w;fallback.height=h;pixels=layerCtx.createImageData(w,h);depth=new Float32Array(w*h);
+      }else pixels.data.fill(0);
+      depth.fill(-Infinity);
+      const wood=WOOD.map(n=>255*n);
+      assets.forEach((mesh,k)=>{
+        const points=mesh.vertices.map(([p,shade])=>[...project(p),shade]);
+        const metal=(k===selected?ACTIVE_RAIL:RAIL).map(n=>255*n);
+        mesh.faces.forEach(([a,b,c],j)=>drawFace(points[a],points[b],points[c],j<mesh.railStart?wood:metal,w,h,depth,pixels.data));
+      });
+      layerCtx.putImageData(pixels,0,0);ctx.drawImage(fallback,0,0);
+    }
   }
   function queue() {
     if (!raf && !disposed) raf=requestAnimationFrame(render);
@@ -239,8 +388,32 @@ export function createStrawView(canvas) {
   const observer=new ResizeObserver(queue);
   observer.observe(canvas);
   return {
-    update(newModel) {model=newModel;mesh=buildMesh(model);if (!frame) fit();else queue();},
+    update(newModel) {
+      if(newModel.valid===false)return;
+      const next=newModel.layers||[newModel], old=layers;
+      const nextLayers=[],nextAssets=[];
+      for(const [i,l] of next.entries()){
+        const key=JSON.stringify(l.settings);
+        if(old[i]?.key===key){nextLayers.push(old[i]);nextAssets.push(assets[i]);continue;}
+        const prepared=prepareLayer(l);
+        prepared.key=key;nextLayers.push(prepared);
+        nextAssets.push(gpu?gpu.upload(prepared):softwareMesh(prepared));
+        if(gpu&&assets[i])gpu.release(assets[i]);
+      }
+      if(gpu)for(let i=next.length;i<assets.length;i++)gpu.release(assets[i]);
+      layers=nextLayers;assets=nextAssets;model=newModel;
+      if(!frame)fit();
+      else if(old.length!==next.length)adjustFrame();
+      else if(zoom<=1 && layers.some((l,i)=>l!==old[i]))adjustFrame(true);
+      queue();
+    },
     resetView:fit,
-    dispose() {disposed=true;observer.disconnect();abort.abort();cancelAnimationFrame(raf);canvas.style.touchAction=previousTouch;canvas.style.cursor='';active.clear();pixels=null;depth=null;mesh=null;model=null;layer.width=1;layer.height=1;}
+    dispose() {
+      disposed=true;observer.disconnect();abort.abort();cancelAnimationFrame(raf);active.clear();
+      if(gpu){assets.forEach(gpu.release);gpu.dispose();}
+      canvas.style.touchAction=previousTouch;canvas.style.cursor='';layers=[];assets=[];model=null;pixels=null;depth=null;
+      if(fallback)fallback.width=fallback.height=1;
+      layer.width=layer.height=1;
+    }
   };
 }

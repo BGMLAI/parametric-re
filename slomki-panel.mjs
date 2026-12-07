@@ -1,160 +1,257 @@
-import {buildStraws, DEFAULTS, LIMITS, normalizeSettings} from './slomki-geometria.mjs';
+import {DEFAULTS, LIMITS, normalizeAssembly, nestedRing, photoAssembly, wallAssembly, checkedAssembly} from './slomki-geometria.mjs';
 import {createStrawView} from './slomki-widok.mjs';
 
-const draftKey = 'parametric.straws.v1.draft';
+const draftKey = 'parametric.straws.v2.draft';
+const oldDraftKey = 'parametric.straws.v1.draft';
+const backupKey = 'parametric.straws.v2.before-example';
 const fields = {
   twist: ['Skręt słomek', '°'], z: ['Wysokość Z', 'cm'], x: ['Przesunięcie X', 'cm'], y: ['Przesunięcie Y', 'cm'],
   yaw: ['Obrót wokół Z', '°'], tiltX: ['Pochylenie wokół X', '°'], tiltY: ['Pochylenie wokół Y', '°'],
   ringRadius: ['Promień pierścienia', 'cm'], ringAspect: ['Proporcja osi pierścienia', '%'],
   baseRadius: ['Promień podstawy', 'cm'], baseAspect: ['Proporcja osi podstawy', '%'],
-  count: ['Liczba słomek', 'szt.'], diameter: ['Grubość słomki', 'mm'],
+  arcStart: ['Początek wachlarza', '°'], arcSpan: ['Rozpiętość wachlarza', '°'],
+  count: ['Liczba słomek', 'szt.'], diameter: ['Średnica tuby', 'mm'],
   overhang: ['Wysunięcie za pierścień', 'cm'], stockLength: ['Długość słomki', 'cm'],
 };
+const shapes = [['circle', 'Koło'], ['oval', 'Owal']];
+const tabs = [['ring', 'Pierścień'], ['base', 'Podstawa'], ['rods', 'Słomki i ściana']];
 const pl = new Intl.NumberFormat('pl-PL', {maximumFractionDigits: 1});
-
+const units = {'cm': 10, '%': .01, '°': 1, 'mm': 1, 'szt.': 1};
+const ringName = i => 'Pierścień ' + (i+1);
 function slider(key) {
   const [label, unit] = fields[key];
-  const divisor = unit === 'cm' ? 10 : unit === '%' ? 0.01 : 1;
-  const [min, max] = LIMITS[key].map(n => Math.round(n / divisor));
+  const [min, max] = LIMITS[key].map(n => Math.round(n / units[unit]));
+  const step = unit === 'cm' ? .1 : 1;
   return `<div class="straw-control" data-field="${key}">
     <div class="straw-control-line"><label for="straw-${key}">${label}</label>
-      <span class="straw-number"><input type="number" aria-label="${label} — wartość" data-number="${key}" min="${min}" max="${max}" step="1"><span>${unit}</span></span></div>
-    <input id="straw-${key}" type="range" data-range="${key}" min="${min}" max="${max}" step="1">
+      <span class="straw-number"><input type="number" aria-label="${label} — wartość" data-number="${key}" min="${min}" max="${max}" step="${unit==='szt.'?1:'any'}"><span>${unit}</span></span></div>
+    <input id="straw-${key}" type="range" data-range="${key}" min="${min}" max="${max}" step="${step}">
   </div>`;
 }
-
 function choice(key, label, options) {
-  return `<fieldset class="straw-choice"><legend>${label}</legend><div>${options.map(([value, text]) =>
+  return `<fieldset class="straw-choice" data-choice="${key}"><legend>${label}</legend><div>${options.map(([value,text]) =>
     `<label><input type="radio" name="${key}" value="${value}"><span>${text}</span></label>`).join('')}</div></fieldset>`;
 }
-const shapes = [['circle', 'Koło'], ['oval', 'Owal']];
-const tabs = [['ring', 'Pierścień'], ['base', 'Podstawa'], ['rods', 'Słomki']];
+function read(key) {
+  try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+}
 
 export function mountStraws(main) {
-  let settings = DEFAULTS;
-  try { settings = normalizeSettings(JSON.parse(localStorage.getItem(draftKey))); } catch { /* Valid defaults. */ }
+  const restored = read(draftKey) || read(oldDraftKey);
+  let priorExample = read(backupKey);
+  let state = normalizeAssembly(restored || photoAssembly());
+  let candidate, displayed, scheduled = 0;
+  const abort = new AbortController();
   main.innerHTML = `<section class="straw-editor" aria-labelledby="straw-title">
     <header class="straw-title"><h1 id="straw-title">Generator słomkowy</h1>
-      <p>Przesuń lub obróć pierścień. Każda słomka biegnie prosto od podstawy przez swój punkt na obręczy.</p></header>
+      <p>Wybierz pierścień i zmień jego położenie. Proste słomki biegną od podstawy do obręczy.</p></header>
+    <div class="straw-examples" role="group" aria-label="Przykłady do edycji">
+      <span>Przykłady</span><button type="button" data-example="single">Jeden pierścień</button>
+      <button type="button" data-example="photo">Pawilon ze zdjęć</button><button type="button" data-example="wall">Ściana z tub</button>
+      <button type="button" data-undo-example hidden>Wróć do swojego układu</button>
+    </div>
     <div class="straw-layout"><div class="straw-stage">
       <div class="straw-scene"><canvas tabindex="0" aria-label="Model 3D ze słomek. Obrót strzałkami lub przeciągnięciem, zbliżenie klawiszami plus i minus.">Podgląd bryły ze słomek</canvas>
+        <p class="straw-empty" hidden>Popraw ustawienia, aby wyświetlić bryłę.</p>
         <button class="straw-fit" type="button" data-camera>Dopasuj widok</button>
       </div>
-      <div class="straw-readout"><span data-stats></span><span class="straw-legend"><i></i> Pierścień</span></div>
+      <div class="straw-readout"><span data-stats></span><span class="straw-legend"><i></i><span data-selection></span></span></div>
+      <div class="straw-warning" hidden><div role="status" data-errors></div><button type="button" data-restore>Cofnij błędną zmianę</button></div>
     </div><section class="straw-inspector" aria-label="Ustawienia modelu">
+      <section class="straw-rings" aria-labelledby="rings-title"><div class="straw-rings-heading"><h2 id="rings-title">Pierścienie</h2><button type="button" data-remove>Usuń wybrany</button></div>
+        <div class="straw-ring-buttons" role="group" aria-label="Wybierz pierścień do edycji"></div>
+        <button type="button" data-add>+ Dodaj wewnętrzny pierścień</button>
+      </section>
       <div class="straw-primary">${slider('twist')}</div>
-      <div class="straw-tabs" role="tablist" aria-label="Element do edycji">${tabs.map(([id, name]) =>
+      <div class="straw-tabs" role="tablist" aria-label="Ustawienia wybranego pierścienia">${tabs.map(([id,name]) =>
         `<button type="button" role="tab" id="tab-${id}" aria-controls="panel-${id}" data-tab="${id}">${name}</button>`).join('')}</div>
       <section class="straw-pane" id="panel-ring" role="tabpanel" aria-labelledby="tab-ring">
         ${['z','x','y'].map(slider).join('')}
         <details><summary>Obrót i pochylenie</summary>${['yaw','tiltX','tiltY'].map(slider).join('')}</details>
         <details><summary>Kształt i promień pierścienia</summary>${choice('ringShape','Kształt pierścienia',shapes)}${slider('ringRadius')}${slider('ringAspect')}</details>
+        <details><summary>Zakres wachlarza</summary>${slider('arcStart')}${slider('arcSpan')}</details>
       </section>
       <section class="straw-pane" id="panel-base" role="tabpanel" aria-labelledby="tab-base" hidden>
-        ${choice('baseShape','Kształt startowy',shapes)}${slider('baseRadius')}${slider('baseAspect')}
+        ${choice('baseShape','Kształt podstawy',shapes)}${slider('baseRadius')}${slider('baseAspect')}
       </section>
       <section class="straw-pane" id="panel-rods" role="tabpanel" aria-labelledby="tab-rods" hidden>
-        ${choice('profile','Przekrój',[['round','Okrągła słomka'],['slat','Płaska listwa']])}
+        ${choice('wallMode','Układ', [['off','Jeden rząd'],['on','Ściana z tub']])}
+        ${choice('wallRows','Liczba rzędów', [['2','2 rzędy'],['3','3 rzędy'],['4','4 rzędy']])}
+        <p class="straw-help" data-wall-summary hidden></p>
+        ${choice('profile','Przekrój',[['round','Okrągła tuba'],['slat','Płaska listwa']])}
         ${slider('count')}${slider('diameter')}
         ${choice('lengthMode','Długość elementów',[['auto','Dopasowana'],['fixed','Jednakowa']])}
         ${slider('stockLength')}${slider('overhang')}
       </section>
-      <p class="straw-warning" role="status" hidden></p>
-    </section></div>
+    </section></div><p class="straw-storage" hidden role="status">Brak miejsca na zapis ustawień w przeglądarce.</p>
   </section>`;
   const root = main.querySelector('.straw-editor');
   const view = createStrawView(root.querySelector('canvas'));
-  const warn = root.querySelector('.straw-warning');
-  let model;
-  let storageFailed = false;
-  function refresh(editing = null) {
-    model = buildStraws(settings);
-    settings = model.settings;
-    view.update(model);
-    for (const [key, [,unit]] of Object.entries(fields)) {
-      const section = root.querySelector(`[data-field="${key}"]`);
-      const value = Math.round(settings[key] * (unit === '%' ? 100 : unit === 'cm' ? 0.1 : 1));
-      section.querySelector('[type=range]').value = value;
-      const number = section.querySelector('[type=number]');
-      if (number !== editing) number.value = value;
-      if (key === 'diameter') {
-        const label = settings.profile === 'slat' ? 'Szerokość listwy' : 'Średnica słomki';
-        section.querySelector('label').textContent = label;
-        number.setAttribute('aria-label', label + ' — wartość');
+  const ringButtons = root.querySelector('.straw-ring-buttons');
+  const controls = new Map(Object.keys(fields).map(key => {
+    const el = root.querySelector(`[data-field="${key}"]`);
+    return [key, {el, range: el.querySelector('[type=range]'), number: el.querySelector('[type=number]')}];
+  }));
+  const on = (node, name, fn) => node.addEventListener(name, fn, {signal:abort.signal});
+  function write(key, value) {
+    try {
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key,JSON.stringify(value));
+    } catch {
+      root.querySelector('.straw-storage').hidden=false;
+    }
+  }
+  function renderPanel(editing) {
+    const ring=state.rings[state.selected];
+    if (ringButtons.children.length !== state.rings.length) {
+      ringButtons.replaceChildren(...state.rings.map((_,i) => {
+        const b=document.createElement('button');
+        b.type='button'; b.dataset.ring=i; b.textContent=ringName(i); return b;
+      }));
+    }
+    for (const b of ringButtons.children) b.setAttribute('aria-pressed',String(Number(b.dataset.ring)===state.selected));
+    root.querySelector('[data-remove]').disabled=state.rings.length<=1;
+    root.querySelector('[data-add]').disabled=state.rings.length>=6;
+    root.querySelector('[data-undo-example]').hidden=!priorExample;
+    for (const [key,{el,range,number}] of controls) {
+      const value=Number((ring[key]/units[fields[key][1]]).toFixed(3));
+      range.value=value;
+      if(number!==editing) number.value=value;
+      el.hidden=(key==='baseAspect' && ring.baseShape==='circle') || (key==='ringAspect' && ring.ringShape==='circle')
+        || (key==='stockLength' && !ring.stockLength) || (key==='overhang' && !!ring.stockLength) || (key==='count' && ring.wallMode);
+      if (key==='diameter') {
+        const label=ring.profile==='slat' && !ring.wallMode ? 'Szerokość listwy' : 'Średnica tuby';
+        el.querySelector('label').textContent=label; number.setAttribute('aria-label',label+' — wartość');
       }
-      section.hidden = (key === 'baseAspect' && settings.baseShape === 'circle') ||
-        (key === 'ringAspect' && settings.ringShape === 'circle') ||
-        (key === 'stockLength' && !settings.stockLength) || (key === 'overhang' && !!settings.stockLength);
     }
-    for (const el of root.querySelectorAll('[type=radio]')) {
-      const selected = el.name === 'lengthMode' ? (settings.stockLength ? 'fixed' : 'auto') : settings[el.name];
-      el.checked = el.value === selected;
+    for(const radio of root.querySelectorAll('[type=radio]')) {
+      let value=ring[radio.name];
+      if(radio.name==='lengthMode') value=ring.stockLength?'fixed':'auto';
+      if(radio.name==='wallMode') value=ring.wallMode?'on':'off';
+      radio.checked=radio.value===String(value);
     }
-    const height = model.bounds.max[2] - model.bounds.min[2];
-    root.querySelector('[data-stats]').textContent = `${settings.count} szt. · wysokość bryły ${pl.format(height / 10)} cm`;
-    const short = model.straws.filter(rod => rod.axisDefined && !rod.fits).length;
-    const coincident = model.straws.filter(rod => !rod.axisDefined).length;
-    const below = model.ringLoop.some(p => p[2] < -1e-6);
-    const messages = [];
-    if (short) messages.push(`Słomki zbyt krótkie, by dosięgnąć pierścienia: ${short} z ${settings.count}.`);
-    if (coincident) messages.push('Punkty mocowania pokrywają się. Podnieś lub przesuń pierścień, aby wyznaczyć kierunek słomek.');
-    if (below) messages.push('Część pierścienia znajduje się poniżej podstawy.');
-    if (storageFailed) messages.push('Przeglądarka nie zapisała ustawień tego szkicu.');
-    warn.textContent = messages.join(' ');
-    warn.hidden = !messages.length;
+    root.querySelector('[data-choice=wallRows]').hidden=!ring.wallMode;
+    root.querySelector('[data-choice=profile]').hidden=ring.wallMode;
+    const info=root.querySelector('[data-wall-summary]');
+    info.hidden=!ring.wallMode;
+    if(ring.wallMode) {
+      const layer=candidate.layers[state.selected], coverage=layer?.wallCoverage;
+      let note='Generator dobiera liczbę tub do obwodu i średnicy. Kolejne rzędy przesuwa o część rozstawu.';
+      if(coverage?.solidBarrier) {
+        note+=' Tuby sąsiednich rzędów stykają się na całej wysokości od podstawy do obręczy.';
+      } else if (coverage && Number.isFinite(coverage.maxGapMM)) {
+        const where=coverage.sampled?' w '+coverage.sections+' sprawdzonych przekrojach':' od podstawy do obręczy';
+        note+=coverage.continuous?' Patrząc od środka, tuby zasłaniają obwód'+where+'. Ciągły styk między rzędami pozostaje niepotwierdzony.'
+          :' Największy prześwit w kierunku od środka'+where+' wynosi '+pl.format(coverage.maxGapMM)+' mm.';
+      }
+      info.textContent=note;
+    }
+    const warn=root.querySelector('.straw-warning');
+    warn.hidden=!!candidate?.valid;
+    if (!warn.hidden) {
+      const reasons=candidate.issues.slice(0,3).join(' ');
+      root.querySelector('[data-errors]').textContent=(displayed?'Podgląd pokazuje ostatni poprawny układ. ':'')+reasons;
+      root.querySelector('[data-restore]').hidden=!displayed;
+    }
+    root.querySelector('.straw-empty').hidden=!!displayed;
+    root.querySelector('[data-camera]').hidden=!displayed;
+    root.querySelector('.straw-legend').hidden=!displayed;
+    if (displayed) {
+      const count=displayed.layers.reduce((sum,l)=>sum+l.straws.length,0);
+      const highestTip=displayed.layers.reduce((max,layer)=>layer.straws.reduce((z,rod)=>Math.max(z,rod.tip[2]),max),0);
+      root.querySelector('[data-stats]').textContent=`${pl.format(count)} szt. · najwyższy koniec ${pl.format(highestTip/10)} cm`;
+      root.querySelector('[data-selection]').textContent=ringName(displayed.settings.selected);
+    } else root.querySelector('[data-stats]').textContent='';
   }
-  function persist() {
-    try { localStorage.setItem(draftKey, JSON.stringify(settings)); }
-    catch { if (!storageFailed) { storageFailed = true; refresh(); } }
+  function apply(editing=null,save=true,fit=false) {
+    cancelAnimationFrame(scheduled); scheduled=0;
+    candidate=checkedAssembly(state);
+    state=candidate.settings;
+    if(candidate.valid){
+      displayed=candidate; view.update(displayed);
+      if(fit) view.resetView();
+      if(save) write(draftKey,state);
+    }
+    renderPanel(editing);
   }
-  function selectTab(id, focus = false) {
-    for (const button of root.querySelectorAll('[data-tab]')) {
-      const selected = button.dataset.tab === id;
-      button.setAttribute('aria-selected', String(selected));
-      button.tabIndex = selected ? 0 : -1;
-      root.querySelector('#' + button.getAttribute('aria-controls')).hidden = !selected;
-      if (focus && selected) button.focus();
+  function queue(editing) {
+    cancelAnimationFrame(scheduled);
+    scheduled=requestAnimationFrame(()=>apply(editing));
+  }
+  function setRing(changes) {
+    state={...state,rings:state.rings.map((r,i)=>i===state.selected?{...r,...changes}:r)};
+  }
+  function activate(id,focus=false) {
+    for (const tab of root.querySelectorAll('[data-tab]')) {
+      const selected=tab.dataset.tab===id;
+      tab.setAttribute('aria-selected',String(selected)); tab.tabIndex=selected?0:-1;
+      root.querySelector('#'+tab.getAttribute('aria-controls')).hidden=!selected;
+      if(focus && selected) tab.focus();
     }
   }
-  function inputChange(event, editing = null) {
-    const el = event.target;
-    const key = el.dataset.range || el.dataset.number;
-    if (!key || !Number.isFinite(el.valueAsNumber)) return;
-    const unit = fields[key][1];
-    const value = el.valueAsNumber * (unit === '%' ? 0.01 : unit === 'cm' ? 10 : 1);
-    settings = {...settings, [key]: key === 'stockLength' ? Math.max(10, value) : value};
-    refresh(editing);
-  }
-  root.addEventListener('input', e => {
-    const el = e.target;
-    if (el.matches('[type=range]')) inputChange(e);
-    else if (el.matches('[type=number]') && el.value !== '' && el.validity.valid) inputChange(e, el);
-  });
-  root.addEventListener('change', e => {
-    const el = e.target;
-    if (el.matches('[type=radio]')) {
-      if (el.name === 'lengthMode') {
-        const commonLength = 10 * Math.ceil(Math.max(...model.straws.map(rod => rod.length), 10) / 10);
-        settings = {...settings, stockLength: el.value === 'fixed' ? commonLength : 0};
-      } else settings = {...settings, [el.name]: el.value};
-      refresh();
-    } else if (el.matches('[type=number]')) {
-      if (el.value === '') refresh(); else inputChange(e);
+  function updateInput(el,commit) {
+    const key=el.dataset.range || el.dataset.number;
+    if(!key || !Number.isFinite(el.valueAsNumber) || !el.validity.valid) {
+      if (commit) renderPanel();
+      return;
     }
-    persist();
+    const value=el.valueAsNumber*units[fields[key][1]];
+    setRing({[key]:key==='stockLength'?Math.max(10,value):value});
+    if(commit) apply(); else queue(el.matches('[type=number]')?el:null);
+  }
+  on(root,'input',e=>{
+    if(e.target.matches('[type=range],[type=number]')) updateInput(e.target,false);
   });
-  root.addEventListener('click', e => {
-    if (e.target.closest('[data-camera]')) view.resetView();
-    const tab = e.target.closest('[data-tab]');
-    if (tab) selectTab(tab.dataset.tab);
+  on(root,'change',e=>{
+    const el=e.target;
+    if(el.matches('[type=range],[type=number]')) {updateInput(el,true);return;}
+    if(!el.matches('[type=radio]'))return;
+    let changes;
+    if(el.name==='lengthMode'){
+      const longest=candidate.layers[state.selected]?.straws.reduce((max,r)=>Math.max(max,r.length),10) ?? 10;
+      changes={stockLength:el.value==='auto'?0:10*Math.ceil(longest/10)};
+    }else if(el.name==='wallMode') changes={wallMode:el.value==='on'};
+    else if(el.name==='wallRows') changes={wallRows:Number(el.value)};
+    else changes={[el.name]:el.value};
+    setRing(changes); apply();
   });
-  root.querySelector('.straw-tabs').addEventListener('keydown', e => {
-    const i = tabs.findIndex(([id]) => id === e.target.dataset.tab);
-    if (i < 0) return;
-    const next = {ArrowLeft:(i+2)%3, ArrowRight:(i+1)%3, Home:0, End:2}[e.key];
-    if (next !== undefined) { e.preventDefault(); selectTab(tabs[next][0], true); }
+  on(root,'click',e=>{
+    const b=e.target.closest('button');
+    if(!b)return;
+    if(b.hasAttribute('data-camera')) {view.resetView();return;}
+    if(b.dataset.tab){activate(b.dataset.tab);return;}
+    if(b.hasAttribute('data-ring')) {
+      state={...state,selected:Number(b.dataset.ring)}; apply(); return;
+    }
+    if(b.hasAttribute('data-add')){
+      if(state.rings.length>=6)return;
+      const newRing=nestedRing(state.rings);
+      if(!newRing)return;
+      state={rings:[...state.rings,newRing],selected:state.rings.length}; apply();
+      ringButtons.children[state.selected]?.focus();return;
+    }
+    if(b.hasAttribute('data-remove') && state.rings.length>1) {
+      const rings=state.rings.filter((_,i)=>i!==state.selected);
+      state={rings,selected:Math.min(state.selected,rings.length-1)};apply();ringButtons.children[state.selected]?.focus();return;
+    }
+    if(b.hasAttribute('data-restore') && displayed){state=displayed.settings;apply();return;}
+    if(b.dataset.example) {
+      if(!priorExample){priorExample=displayed?.settings || state;write(backupKey,priorExample);}
+      const start= b.dataset.example==='photo'?photoAssembly():b.dataset.example==='wall'?wallAssembly():DEFAULTS;
+      state=normalizeAssembly(start); activate(b.dataset.example==='wall'?'rods':'ring'); apply(null,true,true);return;
+    }
+    if(b.hasAttribute('data-undo-example') && priorExample){
+      state=normalizeAssembly(priorExample);priorExample=null;write(backupKey,null);apply(null,true,true);
+    }
   });
-  selectTab('ring');
-  refresh();
-  return () => view.dispose();
+  on(root.querySelector('.straw-tabs'),'keydown',e=>{
+    const i=tabs.findIndex(([id])=>id===e.target.dataset.tab);
+    if(i<0)return;
+    const next={ArrowLeft:(i+tabs.length-1)%tabs.length,ArrowRight:(i+1)%tabs.length,Home:0,End:tabs.length-1}[e.key];
+    if(next!==undefined){e.preventDefault();activate(tabs[next][0],true);}
+  });
+  activate('ring');
+  apply(null,false,true);
+  if(!restored && !candidate.valid){ state=normalizeAssembly(DEFAULTS);apply(null,false,true); }
+  return ()=>{abort.abort();cancelAnimationFrame(scheduled);view.dispose();};
 }

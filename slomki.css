@@ -2,12 +2,12 @@
 .straw-editor *,.straw-public *{box-sizing:border-box}
 .straw-editor [hidden]{display:none!important}
 .straw-editor{padding-block:clamp(24px,3.6vw,52px)}
-.straw-title{margin-bottom:clamp(18px,2.5vw,32px)}
+.straw-title{margin-bottom:16px}
 .straw-title h1{margin:0;font:600 clamp(2.35rem,4.8vw,4.55rem)/1.02 var(--display,"Segoe UI",Arial,sans-serif);letter-spacing:-.045em}
 .straw-title p{max-width:76ch;margin:10px 0 0;color:var(--st-muted);font-size:clamp(.92rem,1.35vw,1.05rem);line-height:1.5}
-.straw-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(278px,340px);align-items:start;gap:clamp(14px,2.2vw,28px)}
+.straw-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,355px);align-items:start;gap:clamp(14px,2.2vw,28px)}
 .straw-stage{min-width:0;position:sticky;top:12px;border:1px solid var(--st-line);border-radius:12px;overflow:hidden;background:#f1efe8}
-.straw-scene{position:relative;height:clamp(330px,55vh,660px)}
+.straw-scene{position:relative;height:clamp(340px,60vh,700px)}
 .straw-scene canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-4px}
 .straw-scene canvas:active{cursor:grabbing}
 .straw-fit,.straw-tabs button,.straw-number input{font:inherit;color:inherit}
@@ -16,7 +16,7 @@
 .straw-legend{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .straw-legend i{width:17px;height:3px;border-radius:2px;background:#326a60}
 .straw-inspector{padding:0 0 12px;border:1px solid var(--st-line);border-radius:12px;background:#fffefa;min-width:0}
-.straw-primary{background:#e9efe6;padding:12px 19px 2px;border-radius:12px 12px 0 0}
+.straw-primary{background:#e9efe6;padding:7px 19px 3px}
 .straw-control{margin:0;padding:6px 0}
 .straw-control-line{display:flex;align-items:center;gap:9px;justify-content:space-between}
 .straw-control-line label,.straw-choice legend,.straw-pane summary{font-size:.9rem;font-weight:600}
@@ -38,7 +38,25 @@
 .straw-choice span{display:block;border:1px solid var(--st-line);border-radius:6px;padding:6px 5px;text-align:center;cursor:pointer;font-size:.84rem}
 .straw-choice input:checked+span{border-color:var(--st-accent);background:#e8f0e7;color:#194b3d;font-weight:600}
 .straw-editor :focus-visible,.straw-choice input:focus-visible+span,.straw-public a:focus-visible{outline:3px solid #9a4914;outline-offset:2px}
-.straw-warning{margin:10px 19px 2px;padding:8px 10px;background:#fff1dc;border-left:3px solid #a96112;color:#694113;font-size:.84rem}
+.straw-warning{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;background:#fff0da;border-top:1px solid #dba76c;color:#664218;font-size:.84rem;line-height:1.4}
+.straw-warning button{flex:none;border:1px solid #bd8a43;background:#fffaf0;color:inherit;font:inherit;border-radius:6px;padding:6px 9px;cursor:pointer}
+.straw-empty{position:absolute;inset:44% 12px auto;text-align:center;color:var(--st-muted);pointer-events:none}
+.straw-examples{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-bottom:clamp(16px,2.1vw,26px);font-size:.85rem}
+.straw-examples>span{color:var(--st-muted);margin-right:4px}
+.straw-examples button,.straw-rings button{border:1px solid #c2cec5;background:#fffefa;color:var(--st-ink);font:inherit;border-radius:7px;cursor:pointer}
+.straw-examples button{min-height:35px;padding:6px 12px;border-radius:20px}
+.straw-examples button:hover,.straw-rings button:enabled:hover{border-color:var(--st-accent)}
+.straw-examples [data-undo-example]{border-color:transparent;background:transparent;text-decoration:underline;text-underline-offset:3px}
+.straw-rings{padding:13px 18px 14px;border-bottom:1px solid var(--st-line)}
+.straw-rings-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.straw-rings h2{margin:0;font:650 1rem/1.25 "Segoe UI",Arial,sans-serif}
+.straw-rings [data-remove]{background:transparent;border:0;border-radius:4px;color:var(--st-muted);font-size:.78rem;padding:5px 0 5px 6px}
+.straw-rings button:disabled{opacity:.47;cursor:default}
+.straw-ring-buttons{display:flex;gap:5px;flex-wrap:wrap;margin:7px 0}
+.straw-ring-buttons button{padding:6px 9px;font-size:.83rem;min-height:33px}
+.straw-ring-buttons button[aria-pressed=true]{background:var(--st-accent);border-color:var(--st-accent);color:white}
+.straw-rings [data-add]{font-size:.84rem;font-weight:600;padding:7px 9px;background:#f0f4ee;color:var(--st-accent)}
+.straw-help,.straw-storage{margin:5px 0 8px;color:var(--st-muted);font-size:.83rem;line-height:1.45}
 .straw-public{margin:0;background:#faf9f5}
 .straw-public header.straw-mast{border-bottom:1px solid var(--st-line)}
 .straw-public .straw-mast div,.straw-public main{width:min(1280px,100%);margin:auto;padding-inline:clamp(16px,4vw,68px)}
@@ -50,5 +68,9 @@
   .straw-readout{min-height:32px;padding:5px 10px;font-size:.76rem}
   .straw-title{margin-bottom:14px}.straw-title p{margin-top:6px}
   .straw-fit{font-size:.73rem;bottom:6px;right:6px;min-height:31px}
+  .straw-examples{gap:5px}.straw-examples>span{width:100%;font-size:.78rem}
+  .straw-examples button{font-size:.8rem;min-height:32px;padding-inline:9px}
+  .straw-warning{display:block;padding:6px 10px;max-height:20svh;overflow:auto}
+  .straw-warning button{margin-top:5px}
 }
 @media(max-height:520px) and (max-width:760px){.straw-stage{position:static}}
