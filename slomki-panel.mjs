@@ -4,7 +4,16 @@ import {createStrawView} from './slomki-widok.mjs';
 const draftKey = 'parametric.straws.v2.draft';
 const oldDraftKey = 'parametric.straws.v1.draft';
 const backupKey = 'parametric.straws.v2.before-example';
-const linkedDraftKey = 'parametric.straws.v2.opening.draft';
+function wallExample() {
+  const ring=setTubeRows(wallAssembly().rings[0],3);
+  const shaped=checkedAssembly({...ring,twist:20,tiltY:15});
+  return shaped.valid && shaped.settings.rings[0].twist===20 && shaped.settings.rings[0].tiltY===15 ?
+    shaped.settings : normalizeAssembly(ring);
+}
+const linkedExamples={
+  '#wejscie':{make:openingPairAssembly,key:'parametric.straws.v2.opening.draft',label:'Otwórz przykład z wejściem'},
+  '#sciana':{make:wallExample,key:'parametric.straws.v2.wall.draft',label:'Otwórz przykład ściany'},
+};
 const fields = {
   originX: ['Kolumna · X', 'cm'], originY: ['Kolumna · Y', 'cm'],
   twist: ['Skręt', '°'], z: ['Wysokość pierścienia', 'cm'], x: ['Górny pierścień · X', 'cm'], y: ['Górny pierścień · Y', 'cm'],
@@ -42,17 +51,17 @@ function read(key) {
 
 export function mountStraws(main) {
   const restored = read(draftKey) || read(oldDraftKey);
-  const linkedExample=location.hash==='#wejscie';
-  let preview=false, returnSettings=null;
+  let linkedExample=linkedExamples[location.hash], offerLinked=Boolean(linkedExample && restored);
+  let preview=null, returnSettings=null;
   let priorExample = read(backupKey);
-  let state = normalizeAssembly(restored || (linkedExample?openingPairAssembly():DEFAULTS));
+  let state = normalizeAssembly(restored || (linkedExample?linkedExample.make():DEFAULTS));
   let candidate, displayed, moveMode=false, openingMode=false, suggestedOpeningAngle=null, originRangeFor=-1, gesture=null;
   const history=[];
   const abort = new AbortController();
   main.innerHTML = `<section class="straw-editor" aria-labelledby="straw-title">
     <header class="straw-title"><h1 id="straw-title">Generator słomkowy</h1>
       <p>Wybierz kolumnę na modelu i zmień jej kształt suwakami.</p>
-      <button type="button" data-linked-example${linkedExample&&restored?'':' hidden'}>Otwórz przykład z wejściem</button></header>
+      <button type="button" data-linked-example hidden></button></header>
     <div class="straw-layout"><div class="straw-stage">
       <div class="straw-scene"><canvas tabindex="0" aria-label="Model 3D. Wskaż kolumnę, aby ją wybrać. Przeciągnij, aby obrócić widok.">Podgląd bryły ze słomek</canvas></div>
       <div class="straw-primary-actions">
@@ -80,7 +89,6 @@ export function mountStraws(main) {
         <div data-advanced-rows><div data-rows-control>
           ${choice('wallRows','Rzędy tub',[['1','1 rząd'],['2','2 rzędy'],['3','3 rzędy'],['4','4 rzędy']])}
           <p class="straw-help" data-row-help></p>
-          <button type="button" data-one-row hidden>Wróć do jednego rzędu</button>
         </div></div>
       <div class="straw-tabs" role="tablist" aria-label="Ustawienia wybranego pierścienia">${tabs.map(([id,name]) =>
         `<button type="button" role="tab" id="tab-${id}" aria-controls="panel-${id}" data-tab="${id}">${name}</button>`).join('')}</div>
@@ -115,7 +123,15 @@ export function mountStraws(main) {
   }));
   const on = (node, name, fn) => node.addEventListener(name, fn, {signal:abort.signal});
   on(window,'hashchange',()=>{
-    root.querySelector('[data-linked-example]').hidden=!preview && location.hash!=='#wejscie';
+    const next=linkedExamples[location.hash];
+    if(linkedExample===next)return;
+    if(preview)returnToProject();
+    linkedExample=next;
+    offerLinked=Boolean(next && (read(draftKey)||read(oldDraftKey)));
+    if(next && !offerLinked){
+      setOpeningMode(false);setMoveMode(false);
+      apply(next.make(),{track:false,save:false,fit:true});
+    } else renderPanel();
   });
   const feedback=root.querySelector('[data-feedback]');
   function message(text='') {
@@ -146,7 +162,7 @@ export function mountStraws(main) {
     }
   }
   function saveExampleBackup() {
-    write(preview?linkedDraftKey+'.before-example':backupKey,priorExample);
+    write(preview?preview.key+'.before-example':backupKey,priorExample);
   }
   function renderPanel(editing) {
     const ring=state.rings[state.selected];
@@ -159,7 +175,9 @@ export function mountStraws(main) {
     for (const b of ringButtons.children) b.setAttribute('aria-pressed',String(Number(b.dataset.ring)===state.selected));
     ringButtons.hidden=state.rings.length<=1;
     root.querySelector('[data-current-column]').textContent=ringName(state.selected);
-    root.querySelector('[data-linked-example]').textContent=preview?'Wróć do swojego projektu':'Otwórz przykład z wejściem';
+    const linkedButton=root.querySelector('[data-linked-example]');
+    linkedButton.hidden=!preview && !offerLinked;
+    linkedButton.textContent=preview?'Wróć do swojego projektu':linkedExample?.label||'';
     root.querySelector('[data-remove]').disabled=state.rings.length<=1;
     for(const add of root.querySelectorAll('[data-add-column],[data-beside],[data-add]'))add.disabled=state.rings.length>=6;
     root.querySelector('[data-undo-example]').hidden=!priorExample;
@@ -180,8 +198,7 @@ export function mountStraws(main) {
       if(number!==editing) number.value=value;
       el.hidden=(key==='baseAspect' && ring.baseShape==='circle') || (key==='ringAspect' && ring.ringShape==='circle')
         || (key==='stockLength' && !ring.stockLength) || (key==='overhang' && !!ring.stockLength) || (key==='count' && ring.wallMode);
-      if(ring.uprightWall && ['x','y','twist','yaw','tiltX','tiltY','ringAspect','ringRadius','overhang','stockLength'].includes(key)) el.hidden=true;
-      if(ring.wallMode && (key==='twist' || key==='tiltY'))el.hidden=true;
+      if(ring.uprightWall && ['ringAspect','ringRadius','overhang','stockLength'].includes(key)) el.hidden=true;
       if (key==='diameter') {
         const label=ring.profile==='slat' && !ring.wallMode ? 'Szerokość listwy' : 'Średnica tuby';
         el.querySelector('label').textContent=label; number.setAttribute('aria-label',label+' — wartość');
@@ -196,7 +213,6 @@ export function mountStraws(main) {
     }
     root.querySelector('[data-choice=lengthMode]').hidden=!!ring.uprightWall;
     root.querySelector('[data-choice=ringShape]').closest('details').hidden=!!ring.uprightWall;
-    controls.get('yaw').el.closest('details').hidden=!!ring.uprightWall;
     root.querySelector('[data-opening-fields]').hidden=!openingMode;
     root.querySelector('[data-shape-fields]').hidden=openingMode;
     root.querySelector('[data-opening-edit]').hidden=!!ring.wallMode;
@@ -204,21 +220,22 @@ export function mountStraws(main) {
     const rowParent=ring.wallMode?wallTools:root.querySelector('[data-advanced-rows]');
     if(rowBox.parentElement!==rowParent)rowParent.append(rowBox);
     wallTools.hidden=!ring.wallMode;
-    root.querySelector('[data-one-row]').hidden=!ring.wallMode;
     root.querySelector('[data-row-help]').textContent=ring.wallMode ?
-      'W jednym rzędzie możesz skręcać słomki, pochylać pierścień i kształtować wejście.' :
-      'Dwa lub więcej rzędów tworzy pionową ścianę.';
+      'Skręt i pochylenie zmieniają wszystkie rzędy tej ściany razem.' :
+      'Dwa lub więcej rzędów tworzy ścianę z tub.';
     root.querySelector('[data-choice=profile]').hidden=ring.wallMode;
     const info=root.querySelector('[data-wall-summary]');
     info.hidden=!ring.wallMode;
     if(ring.wallMode) {
       const layer=candidate.layers[state.selected], coverage=layer?.wallCoverage;
-      let note='Generator dobiera liczbę tub do obwodu i średnicy. Kolejne rzędy przesuwa o część rozstawu.';
+      let note='Liczba tub zależy od obwodu ściany i średnicy tuby.';
+      if(coverage?.extraRowSpacingMM>0.05)
+        note+=' Dodatkowy rozstaw między rzędami przy tym ustawieniu wynosi '+pl.format(coverage.extraRowSpacingMM)+' mm.';
       if(coverage?.solidBarrier) {
         note+=' Tuby sąsiednich rzędów stykają się na całej wysokości od podstawy do obręczy.';
       } else if (coverage && Number.isFinite(coverage.maxGapMM)) {
         const where=coverage.sampled?' w '+coverage.sections+' sprawdzonych przekrojach':' od podstawy do obręczy';
-        note+=coverage.continuous?' Patrząc od środka, tuby zasłaniają obwód'+where+'. Ciągły styk między rzędami pozostaje niepotwierdzony.'
+        note+=coverage.continuous?' Patrząc od środka, tuby zasłaniają obwód'+where+'.'
           :' Największy prześwit w kierunku od środka'+where+' wynosi '+pl.format(coverage.maxGapMM)+' mm.';
       }
       info.textContent=note;
@@ -248,7 +265,7 @@ export function mountStraws(main) {
     candidate=displayed=model;
     view.update(model);
     if(fit)view.resetView();
-    if(save && changed)write(preview?linkedDraftKey:draftKey,state);
+    if(save && changed)write(preview?preview.key:draftKey,state);
     message(note);
     renderPanel(editing);
     return true;
@@ -373,13 +390,19 @@ export function mountStraws(main) {
     const next=setTubeRows(state.rings[state.selected],rows);
     apply({...state,rings:state.rings.map((r,i)=>i===state.selected?next:r)});
   }
+  function returnToProject() {
+    setOpeningMode(false);setMoveMode(false);
+    preview=null;priorExample=read(backupKey);
+    history.length=0;
+    apply(returnSettings,{track:false,fit:true,save:false});
+    root.querySelector('[data-undo]').disabled=true;
+  }
   on(root,'click',e=>{
     const b=e.target.closest('button');
     if(!b)return;
     gesture=null;
     if(b.hasAttribute('data-move-column')){setMoveMode(!moveMode);return;}
     if(b.hasAttribute('data-opening-edit')){setOpeningMode(!openingMode);return;}
-    if(b.hasAttribute('data-one-row')){changeRows(1);return;}
     if(b.matches('[data-top],[data-detail],[data-camera],[data-example],[data-linked-example],[data-undo-example],[data-undo],[data-add-column],.straw-additions button')){
       setOpeningMode(false);setMoveMode(false);
     }
@@ -387,17 +410,13 @@ export function mountStraws(main) {
       if(!preview) {
         returnSettings=state;
         remember(state);
-        preview=true;
-        priorExample=read(linkedDraftKey+'.before-example');
-        const edited=read(linkedDraftKey);
-        const next=edited && checkedAssembly(edited).valid?edited:openingPairAssembly();
+        preview=linkedExample;
+        priorExample=read(preview.key+'.before-example');
+        const edited=read(preview.key);
+        const next=edited && checkedAssembly(edited).valid?edited:preview.make();
         apply(normalizeAssembly(next),{track:false,fit:true,save:false});
       } else {
-        preview=false;
-        priorExample=read(backupKey);
-        history.length=0;
-        apply(returnSettings,{track:false,fit:true,save:false});
-        root.querySelector('[data-undo]').disabled=true;
+        returnToProject();
       }
       return;
     }
@@ -435,7 +454,7 @@ export function mountStraws(main) {
       originRangeFor=-1;
       const previousExample=priorExample;
       if(!priorExample){priorExample=displayed?.settings || state;saveExampleBackup();}
-      const start= b.dataset.example==='photo'?photoAssembly():b.dataset.example==='wall'?setTubeRows(wallAssembly().rings[0],2):
+      const start= b.dataset.example==='photo'?photoAssembly():b.dataset.example==='wall'?wallExample():
         b.dataset.example==='opening'?openingPairAssembly():DEFAULTS;
       activate(b.dataset.example==='wall'?'rods':'ring');
       apply(normalizeAssembly(start),{fit:true,previousExample});return;
