@@ -85,3 +85,44 @@
   .straw-warning button{margin-top:5px}
 }
 @media(max-height:520px) and (max-width:760px){.straw-stage{position:static}}
+
+.straw-editor{padding-block:clamp(16px,2.5vw,32px)}
+.straw-title h1{font-size:clamp(2rem,3.5vw,3rem)}
+.straw-title{margin-bottom:clamp(14px,1.9vw,24px)}
+.straw-title p{margin:5px 0 0}
+.straw-title [data-linked-example]{margin-top:7px;padding:6px 0;border:0;background:transparent;color:var(--st-accent);text-decoration:underline;text-underline-offset:3px;font:600 .9rem/1.35 "Segoe UI",Arial,sans-serif;cursor:pointer}
+.straw-inspector{padding-bottom:0}
+.straw-inspector .straw-rings{padding:15px 18px}
+.straw-inspector .straw-rings h2{font-size:1.2rem}
+.straw-primary{padding:5px 18px 10px;background:#f7f8f1}
+.straw-primary>.straw-control{padding:9px 0 4px}
+.straw-primary .straw-control-line label{font-size:.98rem}
+.straw-primary-actions,.straw-view-options{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:10px 12px;background:#fffefa}
+.straw-primary-actions{border-top:1px solid var(--st-line)}
+.straw-primary-actions button,.straw-view-options button,.straw-advanced .straw-additions button,[data-wall-shortcuts] button{
+  color:var(--st-ink);background:#fffefa;border:1px solid #bac6bb;border-radius:7px;padding:7px 12px;min-height:41px;font:600 .85rem/1.2 "Segoe UI",Arial,sans-serif;cursor:pointer
+}
+.straw-primary-actions button:hover:enabled,.straw-view-options button:hover:enabled{border-color:var(--st-accent);background:#edf3ec}
+.straw-primary-actions [data-add-column]{background:var(--st-accent);color:#fff;border-color:var(--st-accent)}
+.straw-primary-actions [data-add-column]:hover:enabled{background:#194b3d;color:#fff}
+.straw-primary-actions [aria-pressed=true]{background:#deece3;color:#194b3d;border-color:var(--st-accent)}
+.straw-primary-actions [data-undo]{margin-left:auto}
+.straw-primary-actions button:disabled{opacity:.47;cursor:default}
+.straw-stage [data-placement-message],.straw-stage [data-feedback]{margin:0;padding:9px 12px;line-height:1.4;overflow-wrap:anywhere}
+.straw-stage [data-placement-message]{background:#e8efe9;border-top:1px solid var(--st-line);color:#244b40}
+.straw-advanced>summary{padding:14px 18px;border-top:1px solid var(--st-line);font-size:.95rem;font-weight:650;cursor:pointer}
+.straw-advanced[open]>summary{margin-bottom:8px}
+.straw-advanced .straw-examples,.straw-advanced .straw-additions,.straw-advanced .straw-origins,.straw-advanced [data-advanced-rows]{margin:8px 16px}
+.straw-advanced .straw-view-options{margin-top:12px;border-top:1px solid var(--st-line)}
+.straw-advanced .straw-readout{border-radius:0 0 12px 12px}
+.straw-primary [data-opening-fields]{margin-top:5px;border-top:1px solid var(--st-line)}
+@media(max-width:760px){
+  .straw-scene{height:clamp(175px,31svh,300px)}
+  .straw-layout{gap:10px}
+  .straw-primary-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:6px}
+  .straw-primary-actions button{width:100%;padding:5px;min-height:38px}
+  .straw-inspector .straw-rings{padding:10px 14px}
+  .straw-primary{padding:3px 14px 8px}
+  .straw-primary>.straw-control{padding-top:5px}
+  .straw-advanced>summary{padding:12px 14px}
+}

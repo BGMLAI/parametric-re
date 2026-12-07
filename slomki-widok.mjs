@@ -21,19 +21,21 @@ function prepareLayer(layer) {
     const length = Math.hypot(...delta);
     if (length < .001 || delta[2] <= .000001) continue;
     const axis = unit(delta);
-    let tangent = [origin[1]-rod.base[1],rod.base[0]-origin[0],0];
+    const foot=rod.footprint??rod.base;
+    let tangent = [origin[1]-foot[1],foot[0]-origin[0],0];
     tangent = sub(tangent,axis.map(n=>n*dot(tangent,axis)));
     if (Math.hypot(...tangent) < .001)
       tangent = Math.abs(axis[2])<.8 ? cross(axis,[0,0,1]) : cross(axis,[0,1,0]);
     const u = unit(tangent), v = cross(axis,u);
-    rods.push({base:rod.base,tip:rod.tip,delta,axis,u,v,contacts:rod.contactAngles,
+    rods.push({base:rod.base,foot,tip:rod.tip,delta,axis,u,v,contacts:rod.contactAngles,
       width:u.map(n=>n*diameter*.5),depth:v.map(n=>n*diameter*(slat?.18:.5)),
       tint:.96+.04*Math.sin(index*17.3)});
   }
 
   return {rods,slat,diameter,origin,loops:layer.ringLoops||[layer.ringLoop],
     closed:layer.railClosed??(layer.settings.arcSpan??360)===360,fasteners:layer.fasteners??[],
-    baseLoop:layer.baseLoop,railRadius:layer.railRadius??clamp(diameter*.47,8,42)};
+    baseLoop:layer.baseLoop,openingAngles:layer.openingAngles,settings:layer.settings,
+    railRadius:layer.railRadius??clamp(diameter*.47,8,42)};
 }
 
 // Side walls reach the ground plane on an oblique cut; a tilted circular end
@@ -168,8 +170,8 @@ function gpuRenderer(target) {
       color=material*(.73+.21*dot(n,vec3(-.54,-.38,.75))+.06*max(n.z,0.))*tone;
     }`;
   const fragment=`#version 300 es
-    precision mediump float;in vec3 color;out vec4 pixel;
-    void main(){pixel=vec4(color,1.);}`;
+    precision mediump float;in vec3 color;uniform int pickId;out vec4 pixel;
+    void main(){pixel=pickId>0 ? vec4(float(pickId)/255.,0.,0.,1.) : vec4(color,1.);}`;
   for(const [type,code] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
     const shader=gl.createShader(type);gl.shaderSource(shader,code);gl.compileShader(shader);
     if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){
@@ -179,7 +181,20 @@ function gpuRenderer(target) {
   }
   gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS)){gl.deleteProgram(program);return null;}
-  const uniforms=Object.fromEntries(['center','right','down','front','screen','material','rail'].map(name=>[name,gl.getUniformLocation(program,name)]));
+  const uniforms=Object.fromEntries(['center','right','down','front','screen','material','rail','pickId'].map(name=>[name,gl.getUniformLocation(program,name)]));
+  // A small single-sample target returns the exact frontmost solid at a tap.
+  const pickSize=41,pickTarget=gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER,pickTarget);
+  function attachment(format,point){
+    const storage=gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER,storage);
+    gl.renderbufferStorage(gl.RENDERBUFFER,format,pickSize,pickSize);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER,point,gl.RENDERBUFFER,storage);
+    return storage;
+  }
+  const pickColor=attachment(gl.RGBA8,gl.COLOR_ATTACHMENT0);
+  const pickDepth=attachment(gl.DEPTH_COMPONENT16,gl.DEPTH_ATTACHMENT);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   function buffer(type,data){
     const b=gl.createBuffer();gl.bindBuffer(type,b);gl.bufferData(type,data,gl.STATIC_DRAW);return b;
   }
@@ -220,12 +235,14 @@ function gpuRenderer(target) {
     for(const batch of l.batches){gl.deleteBuffer(batch.instances);if(batch.ownProfile)gl.deleteBuffer(batch.profile.buffer);}
     gl.deleteBuffer(l.rails);gl.deleteBuffer(l.indices);
   }
-  function render(layers,selected,center,basis,scale,w,h,depthSpan,highlightConnections){
-    gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  function render(layers,selected,center,basis,scale,w,h,depthSpan,highlightConnections,pick=null){
+    if(pick){gl.bindFramebuffer(gl.FRAMEBUFFER,pickTarget);gl.disable(gl.DITHER);}
+    gl.viewport(pick?-pick.left:0,pick?-pick.bottom:0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
     for(const [i,key] of ['right','down','front'].entries())gl.uniform3fv(uniforms[key],basis[i]);
     gl.uniform3fv(uniforms.center,center);gl.uniform3f(uniforms.screen,2*scale/w,2*scale/h,1/depthSpan);
     for(const [i,layer] of layers.entries()){
+      gl.uniform1i(uniforms.pickId,pick?i+1:0);
       gl.uniform1i(uniforms.rail,0);gl.uniform3fv(uniforms.material,WOOD);
       for(const batch of layer.batches){
         shapeAttrs(batch.profile.buffer);gl.bindBuffer(gl.ARRAY_BUFFER,batch.instances);
@@ -240,8 +257,13 @@ function gpuRenderer(target) {
       gl.uniform3fv(uniforms.material,jointColor(highlightConnections,i===selected));
       gl.drawElements(gl.TRIANGLES,layer.indexCount-layer.railCount,gl.UNSIGNED_INT,layer.railCount*4);
     }
+    if(pick){
+      gl.readPixels(0,0,pick.size,pick.size,gl.RGBA,gl.UNSIGNED_BYTE,pick.rgba);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.enable(gl.DITHER);
+    }
   }
-  return {upload,release,render,dispose(){profiles.forEach(p=>gl.deleteBuffer(p.buffer));gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();}};
+  return {upload,release,render,dispose(){profiles.forEach(p=>gl.deleteBuffer(p.buffer));gl.deleteRenderbuffer(pickColor);
+    gl.deleteRenderbuffer(pickDepth);gl.deleteFramebuffer(pickTarget);gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();}};
 }
 
 const WOOD=[.92,.73,.50], ACTIVE_RAIL=[.43,.55,.46], RAIL=[.60,.54,.43];
@@ -291,7 +313,7 @@ function softwareMesh(layer) {
 
 // A depth value at every sample keeps crossing rods and both halves of the ring
 // in their proper order, including when a single rod passes in front and behind.
-function drawFace(a,b,c,color,width,height,depth,rgba) {
+function drawFace(a,b,c,color,width,height,depth,rgba,owners,id) {
   if (a[1]>b[1]) [a,b]=[b,a];
   if (b[1]>c[1]) [b,c]=[c,b];
   if (a[1]>b[1]) [a,b]=[b,a];
@@ -317,6 +339,7 @@ function drawFace(a,b,c,color,width,height,depth,rgba) {
     for (let x=firstX;x<endX;x++,pixel++,z+=zX,light+=lightX) {
       if (z<=depth[pixel]) continue;
       depth[pixel]=z;
+      owners[pixel]=id;
       const i=4*pixel;
       rgba[i]=color[0]*light; rgba[i+1]=color[1]*light; rgba[i+2]=color[2]*light; rgba[i+3]=255;
     }
@@ -328,7 +351,7 @@ function drawGround(ctx,project,layers,width,height,movingLayer) {
   bg.addColorStop(0,'#f8f6ef');bg.addColorStop(1,'#e9e6db');
   ctx.fillStyle=bg;ctx.fillRect(0,0,width,height);
   let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
-  for(const layer of layers) for(const {base:[x,y]} of layer.rods){
+  for(const layer of layers) for(const {foot:[x,y]} of layer.rods){
     minX=Math.min(minX,x);maxX=Math.max(maxX,x);
     minY=Math.min(minY,y);maxY=Math.max(maxY,y);
   }
@@ -349,6 +372,7 @@ function drawGround(ctx,project,layers,width,height,movingLayer) {
   for(const layer of layers){
     let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
     for(const rod of layer.rods){
+      if(rod.base[2]>.01)continue;
       const [x,y]=project(rod.base);
       left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x);bottom=Math.max(bottom,y);
     }
@@ -377,6 +401,7 @@ export function createStrawView(canvas) {
   let model,layers=[],assets=[],frame,zoom=1,yaw=HOME_YAW,pitch=HOME_PITCH,raf=0,depth,pixels;
   let disposed=false,highlightConnections=true,focusedJoint=null;
   let moveColumn=null,moveDrag=null;
+  let selectColumn=null,dragOpening=null,openingDrag=null,tap=null,owners=null;
   const active=new Map(),abort=new AbortController();
   const previousTouch=canvas.style.touchAction;
   canvas.style.touchAction='none';
@@ -454,6 +479,71 @@ export function createStrawView(canvas) {
     frame={center,spanX:span,spanY:span};
     zoom=1;queue();
   }
+  function projection(w,h){
+    const basis=orient(),scale=zoom*Math.min(.85*w/frame.spanX,.85*h/frame.spanY);
+    function project(p){
+      const v=sub(p,frame.center);
+      return [w*.5+scale*dot(v,basis[0]),h*.5+scale*dot(v,basis[1]),dot(v,basis[2])];
+    }
+    return {basis,scale,project};
+  }
+  function depthSpan(){
+    return Math.max(100,Math.hypot(...sub(model.bounds.max,model.bounds.min))*2+Math.hypot(...sub(frame.center,model.bounds.min)));
+  }
+  function drawOpening(project,density){
+    const outline=layers[model.settings.selected??0];
+    if(!dragOpening||!outline?.openingAngles?.length)return;
+    ctx.save();ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();
+    for(const [i,point] of outline.baseLoop.entries()){
+      const [x,y]=project(point);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    }
+    if(outline.closed)ctx.closePath();
+    ctx.strokeStyle='rgba(255,255,255,.92)';ctx.lineWidth=6*density;ctx.stroke();
+    ctx.strokeStyle='#a54b21';ctx.lineWidth=3*density;ctx.stroke();ctx.restore();
+  }
+  function openingHandle(e){
+    const outline=layers[model?.settings.selected??0],angles=outline?.openingAngles;
+    if(!frame||!angles?.length)return null;
+    const box=canvas.getBoundingClientRect(),{project,scale,basis}=projection(box.width,box.height);
+    const x=e.clientX-box.left,y=e.clientY-box.top,loop=outline.baseLoop;
+    const radius=e.pointerType==='touch'?19:10;
+    let hit=null;
+    for(let i=0;i<(outline.closed?loop.length:loop.length-1);i++){
+      const j=(i+1)%loop.length,p=project(loop[i]),q=project(loop[j]);
+      const dx=q[0]-p[0],dy=q[1]-p[1],d2=dx*dx+dy*dy;
+      if(!d2)continue;
+      const t=clamp(((x-p[0])*dx+(y-p[1])*dy)/d2,0,1);
+      const distance=Math.hypot(x-p[0]-dx*t,y-p[1]-dy*t),z=p[2]+t*(q[2]-p[2]);
+      if(distance>radius || (hit && (distance>hit.distance+1 || (Math.abs(distance-hit.distance)<=1 && z<=hit.z))))continue;
+      const end=j===0?angles[0]+TAU:angles[j];
+      hit={distance,z,angle:(angles[i]+t*(end-angles[i]))*360/TAU,
+        height:loop[i][2]+t*(loop[j][2]-loop[i][2]),startY:e.clientY,scale:scale*Math.max(.2,-basis[1][2])};
+    }
+    return hit;
+  }
+  function pickColumn(e){
+    if(!frame||!model||!selectColumn)return;
+    if(raf){cancelAnimationFrame(raf);render();}
+    const box=canvas.getBoundingClientRect(),w=canvas.width,h=canvas.height;
+    const x=Math.floor((e.clientX-box.left)*w/box.width),y=Math.floor((e.clientY-box.top)*h/box.height);
+    if(x<0||x>=w||y<0||y>=h)return;
+    const r=Math.min(20,Math.ceil((e.pointerType==='touch'?8:3)*w/box.width)),size=r*2+1;
+    let rgba;
+    if(gpu){
+      const {basis,scale}=projection(w,h);
+      rgba=new Uint8Array(size*size*4);
+      gpu.render(assets,model.settings.selected??0,frame.center,basis,scale,w,h,depthSpan(),false,
+        {left:x-r,bottom:h-1-y-r,size,rgba});
+    }
+    let best=Infinity,id=0;
+    for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+      const d=dx*dx+dy*dy;
+      if(d>=best||d>r*r||x+dx<0||x+dx>=w||y+dy<0||y+dy>=h)continue;
+      const at=rgba?rgba[4*((r-dy)*size+r+dx)]:owners[(y+dy)*w+x+dx];
+      if(at){id=at;best=d;}
+    }
+    if(id && id-1!==model.settings.selected)selectColumn(id-1);
+  }
   function render() {
     raf=0;
     if(!model||!frame||disposed)return;
@@ -462,22 +552,17 @@ export function createStrawView(canvas) {
     const density=Math.min(Math.max(window.devicePixelRatio||1,gpu?1:1.25),2,Math.sqrt((gpu?2800000:1200000)/(box.width*box.height)));
     const w=Math.max(1,Math.round(box.width*density)),h=Math.max(1,Math.round(box.height*density));
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-    const basis=orient(),scale=zoom*Math.min(.85*w/frame.spanX,.85*h/frame.spanY);
-    function project(p){
-      const v=sub(p,frame.center);
-      return [w*.5+scale*dot(v,basis[0]),h*.5+scale*dot(v,basis[1]),dot(v,basis[2])];
-    }
+    const {basis,scale,project}=projection(w,h);
     const selected=model.settings.selected??0;
     drawGround(ctx,project,layers,w,h,moveColumn?layers[selected]:null);
     if(gpu){
       if(layer.width!==w||layer.height!==h){layer.width=w;layer.height=h;}
-      const depthSpan=Math.max(100,Math.hypot(...sub(model.bounds.max,model.bounds.min))*2+Math.hypot(...sub(frame.center,model.bounds.min)));
-      gpu.render(assets,selected,frame.center,basis,scale,w,h,depthSpan,highlightConnections);ctx.drawImage(layer,0,0);
+      gpu.render(assets,selected,frame.center,basis,scale,w,h,depthSpan(),highlightConnections);ctx.drawImage(layer,0,0);
     }else{
       if(!pixels||fallback.width!==w||fallback.height!==h){
-        fallback.width=w;fallback.height=h;pixels=layerCtx.createImageData(w,h);depth=new Float32Array(w*h);
+        fallback.width=w;fallback.height=h;pixels=layerCtx.createImageData(w,h);depth=new Float32Array(w*h);owners=new Uint8Array(w*h);
       }else pixels.data.fill(0);
-      depth.fill(-Infinity);
+      depth.fill(-Infinity);owners.fill(0);
       const wood=WOOD.map(n=>255*n);
       assets.forEach((mesh,k)=>{
         const points=mesh.projected;
@@ -491,10 +576,11 @@ export function createStrawView(canvas) {
         const metal=(k===selected?ACTIVE_RAIL:RAIL).map(n=>255*n);
         const pin=jointColor(highlightConnections,k===selected).map(n=>255*n);
         mesh.faces.forEach(([a,b,c],j)=>drawFace(points[a],points[b],points[c],
-          j<mesh.railStart?wood:j<mesh.jointStart?metal:pin,w,h,depth,pixels.data));
+          j<mesh.railStart?wood:j<mesh.jointStart?metal:pin,w,h,depth,pixels.data,owners,k+1));
       });
       layerCtx.putImageData(pixels,0,0);ctx.drawImage(fallback,0,0);
     }
+    drawOpening(project,density);
   }
   function queue() {
     if (!raf && !disposed) raf=requestAnimationFrame(render);
@@ -504,6 +590,8 @@ export function createStrawView(canvas) {
   function on(type,handler,options={}) {canvas.addEventListener(type,handler,{...options,signal:abort.signal});}
   on('pointerdown',e=>{
     if (e.button!==0 || active.size>=2) return;
+    if(openingDrag)return;
+    tap=selectColumn && !dragOpening && !moveColumn && active.size===0?{id:e.pointerId,x:e.clientX,y:e.clientY}:null;
     if(moveColumn){
       if(active.size||!frame||!model)return;
       const box=canvas.getBoundingClientRect(),selected=layers[model.settings.selected??0];
@@ -511,16 +599,30 @@ export function createStrawView(canvas) {
       if(!selected || !(scale>0))return;
       moveDrag={x:e.clientX,y:e.clientY,origin:selected.origin,scale};
     }
+    else if(dragOpening && !active.size)openingDrag=openingHandle(e);
     active.set(e.pointerId,[e.clientX,e.clientY]);canvas.setPointerCapture(e.pointerId);
-    canvas.style.cursor='grabbing';
+    canvas.style.cursor=openingDrag?'ns-resize':'grabbing';
   });
   on('pointermove',e=>{
     const last=active.get(e.pointerId);
-    if (!last) return;
+    if (!last){
+      if(dragOpening&&!active.size&&e.pointerType==='mouse')canvas.style.cursor=openingHandle(e)?'ns-resize':'grab';
+      return;
+    }
     const other=[...active.entries()].find(([id])=>id!==e.pointerId);
     const p=[e.clientX,e.clientY];
     active.set(e.pointerId,p);
-    if(moveDrag && moveColumn){
+    if(tap){
+      if(Math.hypot(p[0]-tap.x,p[1]-tap.y)<(e.pointerType==='touch'?7:4))return;
+      tap=null;
+    }
+    if(openingDrag && dragOpening){
+      const delta=openingDrag.startY-e.clientY;
+      if(!openingDrag.moved && Math.abs(delta)<3)return;
+      openingDrag.moved=true;
+      const angle=((openingDrag.angle+180)%360+360)%360-180;
+      dragOpening(angle,Math.max(0,Math.round(openingDrag.height+delta/openingDrag.scale)));
+    } else if(moveDrag && moveColumn){
       moveColumn(Math.round(moveDrag.origin[0]+(p[0]-moveDrag.x)/moveDrag.scale),
         Math.round(moveDrag.origin[1]-(p[1]-moveDrag.y)/moveDrag.scale));
     } else if (other) {
@@ -529,15 +631,28 @@ export function createStrawView(canvas) {
     } else orbit(p[0]-last[0],p[1]-last[1]);
   });
   function release(e) {
+    const clicked=e.type==='pointerup' && tap?.id===e.pointerId &&
+      Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<(e.pointerType==='touch'?7:4);
+    if(tap?.id===e.pointerId)tap=null;
+    if(!active.has(e.pointerId))return;
     active.delete(e.pointerId);
     if(!active.size){
       canvas.style.cursor=moveColumn?'move':'grab';
       if(moveDrag){moveDrag=null;adjustFrame(true);queue();}
+      if(openingDrag){openingDrag=null;adjustFrame(true);queue();}
     }
+    if(clicked)pickColumn(e);
   }
   on('pointerup',release);on('pointercancel',release);on('lostpointercapture',release);
   on('wheel',e=>{e.preventDefault();if(moveDrag)return;const units=e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1;zoomBy(Math.exp(-e.deltaY*units*.0015));},{passive:false});
   on('keydown',e=>{
+    if(dragOpening && e.key.startsWith('Arrow') && model){
+      const selected=layers[model.settings.selected??0].settings;
+      const angle=selected.openingAngle??0,height=selected.openingHeight??0,step=e.shiftKey?10:1;
+      const offset={ArrowLeft:[-5*step,0],ArrowRight:[5*step,0],ArrowUp:[0,10*step],ArrowDown:[0,-10*step]}[e.key];
+      if(offset){e.preventDefault();dragOpening(((angle+offset[0]+180)%360+360)%360-180,Math.max(0,height+offset[1]));}
+      return;
+    }
     if(moveColumn&&e.key.startsWith('Arrow')&&model){
       e.preventDefault();
       const [x,y]=layers[model.settings.selected??0].origin,step=e.shiftKey?100:10;
@@ -568,7 +683,7 @@ export function createStrawView(canvas) {
       const selectionChanged=model?.settings.selected!==newModel.settings.selected;
       layers=nextLayers;assets=nextAssets;model=newModel;
       const selected=layers[newModel.settings.selected??0];
-      if(moveDrag)queue();
+      if(moveDrag||openingDrag)queue();
       else if(old.length!==next.length)fit();
       else if(focusedJoint!==null && selected?.fasteners.length){
         if(selectionChanged)focusConnection();
@@ -579,9 +694,20 @@ export function createStrawView(canvas) {
       queue();
     },
     resetView:fit,focusConnection,
+    setSelectColumn(callback){selectColumn=typeof callback==='function'?callback:null;},
+    setOpeningEdit(callback){
+      dragOpening=typeof callback==='function'?callback:null;
+      openingDrag=null;tap=null;
+      if(dragOpening){
+        moveColumn=null;moveDrag=null;
+        if(pitch>1.17||focusedJoint!==null){focusedJoint=null;pitch=.36;zoom=1;adjustFrame();}
+      }
+      active.clear();canvas.style.cursor=moveColumn?'move':'grab';queue();
+    },
     setColumnMove(callback){
       moveColumn=typeof callback==='function'?callback:null;
-      moveDrag=null;active.clear();canvas.style.cursor=moveColumn?'move':'grab';
+      if(moveColumn){dragOpening=null;openingDrag=null;}
+      moveDrag=null;tap=null;active.clear();canvas.style.cursor=moveColumn?'move':'grab';
       if(moveColumn){focusedJoint=null;yaw=0;pitch=Math.PI/2;zoom=1;adjustFrame();}
       queue();
     },
@@ -590,7 +716,7 @@ export function createStrawView(canvas) {
     dispose() {
       disposed=true;observer.disconnect();abort.abort();cancelAnimationFrame(raf);active.clear();
       if(gpu){assets.forEach(gpu.release);gpu.dispose();}
-      canvas.style.touchAction=previousTouch;canvas.style.cursor='';layers=[];assets=[];model=null;pixels=null;depth=null;
+      canvas.style.touchAction=previousTouch;canvas.style.cursor='';layers=[];assets=[];model=null;pixels=null;depth=null;owners=null;
       if(fallback)fallback.width=fallback.height=1;
       layer.width=layer.height=1;
     }

@@ -1,17 +1,19 @@
-import {DEFAULTS, LIMITS, normalizeAssembly, nestedRing, besideRing, photoAssembly, wallAssembly, setTubeRows, checkedAssembly} from './slomki-geometria.mjs';
+import {DEFAULTS, LIMITS, normalizeAssembly, nestedRing, besideRing, photoAssembly, openingPairAssembly, wallAssembly, setTubeRows, checkedAssembly, moveRingParameter} from './slomki-geometria.mjs';
 import {createStrawView} from './slomki-widok.mjs';
 
 const draftKey = 'parametric.straws.v2.draft';
 const oldDraftKey = 'parametric.straws.v1.draft';
 const backupKey = 'parametric.straws.v2.before-example';
+const linkedDraftKey = 'parametric.straws.v2.opening.draft';
 const fields = {
   originX: ['Kolumna · X', 'cm'], originY: ['Kolumna · Y', 'cm'],
-  twist: ['Skręt słomek', '°'], z: ['Wysokość pierścienia Z', 'cm'], x: ['Górny pierścień · X', 'cm'], y: ['Górny pierścień · Y', 'cm'],
-  yaw: ['Obrót wokół Z', '°'], tiltX: ['Pochylenie wokół X', '°'], tiltY: ['Pochylenie wokół Y', '°'],
+  twist: ['Skręt', '°'], z: ['Wysokość pierścienia', 'cm'], x: ['Górny pierścień · X', 'cm'], y: ['Górny pierścień · Y', 'cm'],
+  yaw: ['Obrót wokół Z', '°'], tiltX: ['Pochylenie w drugiej osi', '°'], tiltY: ['Pochylenie', '°'],
   ringRadius: ['Promień pierścienia', 'cm'], ringAspect: ['Proporcja osi pierścienia', '%'],
   baseRadius: ['Promień podstawy', 'cm'], baseAspect: ['Proporcja osi podstawy', '%'],
   arcStart: ['Początek wachlarza', '°'], arcSpan: ['Rozpiętość wachlarza', '°'],
   count: ['Liczba słomek', 'szt.'], diameter: ['Średnica tuby', 'mm'],
+  openingHeight: ['Wysokość wejścia', 'cm'], openingAngle: ['Położenie wejścia', '°'],
   overhang: ['Wysunięcie za pierścień', 'cm'], stockLength: ['Długość słomki', 'cm'],
 };
 const shapes = [['circle', 'Koło'], ['oval', 'Owal']];
@@ -19,6 +21,7 @@ const tabs = [['ring', 'Górny pierścień'], ['base', 'Podstawa'], ['rods', 'S�
 const pl = new Intl.NumberFormat('pl-PL', {maximumFractionDigits: 1});
 const units = {'cm': 10, '%': .01, '°': 1, 'mm': 1, 'szt.': 1};
 const ringName = i => 'Kolumna ' + (i+1);
+const guidedKeys = new Set(['x','y','z','yaw','tiltX','tiltY','twist','openingHeight']);
 function slider(key) {
   const [label, unit] = fields[key];
   const [min, max] = LIMITS[key].map(n => Math.round(n / units[unit]));
@@ -39,45 +42,51 @@ function read(key) {
 
 export function mountStraws(main) {
   const restored = read(draftKey) || read(oldDraftKey);
+  const linkedExample=location.hash==='#wejscie';
+  let preview=false, returnSettings=null;
   let priorExample = read(backupKey);
-  let state = normalizeAssembly(restored || photoAssembly());
-  let candidate, displayed, scheduled = 0, moveMode=false, originRangeFor=-1;
+  let state = normalizeAssembly(restored || (linkedExample?openingPairAssembly():DEFAULTS));
+  let candidate, displayed, moveMode=false, openingMode=false, suggestedOpeningAngle=null, originRangeFor=-1, gesture=null;
+  const history=[];
   const abort = new AbortController();
   main.innerHTML = `<section class="straw-editor" aria-labelledby="straw-title">
     <header class="straw-title"><h1 id="straw-title">Generator słomkowy</h1>
-      <p>Ustaw kolumny obok siebie lub jedną wewnątrz drugiej. Położeniem górnego pierścienia zmieniasz nachylenie słomek.</p></header>
-    <div class="straw-examples" role="group" aria-label="Przykłady do edycji">
-      <span>Przykłady</span><button type="button" data-example="single">Jeden pierścień</button>
-      <button type="button" data-example="photo">Pawilon ze zdjęć</button><button type="button" data-example="wall">Ściana z tub</button>
-      <button type="button" data-undo-example hidden>Wróć do swojego układu</button>
-    </div>
+      <p>Wybierz kolumnę na modelu i zmień jej kształt suwakami.</p>
+      <button type="button" data-linked-example${linkedExample&&restored?'':' hidden'}>Otwórz przykład z wejściem</button></header>
     <div class="straw-layout"><div class="straw-stage">
-      <div class="straw-scene"><canvas tabindex="0" aria-label="Model 3D ze słomek. Obrót strzałkami lub przeciągnięciem, zbliżenie klawiszami plus i minus.">Podgląd bryły ze słomek</canvas>
-        <p class="straw-empty" hidden>Popraw ustawienia, aby wyświetlić bryłę.</p>
-        <div class="straw-camera-tools"><button type="button" data-move-column aria-pressed="false">Przesuń kolumnę</button><button type="button" data-top>Widok z góry</button><button type="button" data-detail>Zbliż mocowanie</button>
-          <button type="button" data-camera>Dopasuj widok</button></div>
+      <div class="straw-scene"><canvas tabindex="0" aria-label="Model 3D. Wskaż kolumnę, aby ją wybrać. Przeciągnij, aby obrócić widok.">Podgląd bryły ze słomek</canvas></div>
+      <div class="straw-primary-actions">
+        <button type="button" data-add-column>Dodaj kolumnę</button><button type="button" data-move-column aria-pressed="false">Przesuń kolumnę</button><button type="button" data-opening-edit aria-pressed="false">Ukształtuj wejście</button><button type="button" data-undo disabled>Cofnij</button>
       </div>
-      <div class="straw-readout"><span data-stats></span><label class="straw-connections"><input type="checkbox" data-connections checked>Wyróżnij mocowania</label>
-        <span class="straw-legend"><i></i><span data-selection></span></span></div>
-      <div class="straw-warning" hidden><div role="status" data-errors></div><button type="button" data-restore>Cofnij błędną zmianę</button></div>
+      <p class="straw-help" data-placement-message role="status" hidden></p>
+      <p class="straw-warning" data-feedback data-errors role="status" hidden></p>
     </div><section class="straw-inspector" aria-label="Ustawienia modelu">
-      <section class="straw-rings" aria-labelledby="rings-title"><div class="straw-rings-heading"><h2 id="rings-title">Kolumny i pierścienie</h2><button type="button" data-remove>Usuń wybraną</button></div>
+      <section class="straw-rings" aria-labelledby="rings-title"><div class="straw-rings-heading"><h2 id="rings-title" data-current-column>Kolumna 1</h2></div>
         <div class="straw-ring-buttons" role="group" aria-label="Wybierz kolumnę do edycji"></div>
-        <div class="straw-additions"><button type="button" data-add-column>Dodaj okrągłą kolumnę obok</button>
-          <button type="button" data-beside>Powiel wybraną obok</button><button type="button" data-add>Dodaj wewnętrzny pierścień</button></div>
+      </section>
+      <div class="straw-primary"><div data-shape-fields>${['z','twist','tiltY'].map(slider).join('')}</div>
+        <div data-opening-fields hidden>${slider('openingHeight')}${slider('openingAngle')}</div>
+        <div data-wall-shortcuts hidden></div>
+      </div>
+      <details class="straw-advanced" data-advanced><summary>Więcej ustawień</summary>
+        <div class="straw-examples" role="group" aria-label="Przykłady do edycji"><span>Przykłady</span><button type="button" data-example="single">Jeden pierścień</button>
+          <button type="button" data-example="photo">Pawilon ze zdjęć</button><button type="button" data-example="wall">Ściana z tub</button>
+          <button type="button" data-example="opening">Dwie kolumny z wejściem</button>
+          <button type="button" data-undo-example hidden>Wróć do swojego układu</button>
+        </div>
+        <div class="straw-additions"><button type="button" data-beside>Powiel wybraną obok</button><button type="button" data-add>Dodaj wewnętrzny pierścień</button><button type="button" data-remove>Usuń kolumnę</button></div>
         <details class="straw-origins" data-position><summary>Położenie całej kolumny</summary>
           ${slider('originX')}${slider('originY')}</details>
-        <p class="straw-help" data-placement-message role="status" hidden></p>
-      </section>
-      <div class="straw-primary">
-        ${choice('wallRows','Rzędy na wybranym pierścieniu',[['1','1 rząd'],['2','2 rzędy'],['3','3 rzędy'],['4','4 rzędy']])}
-        <p class="straw-help" data-row-help></p>${slider('twist')}
-      </div>
+        <div data-advanced-rows><div data-rows-control>
+          ${choice('wallRows','Rzędy tub',[['1','1 rząd'],['2','2 rzędy'],['3','3 rzędy'],['4','4 rzędy']])}
+          <p class="straw-help" data-row-help></p>
+          <button type="button" data-one-row hidden>Wróć do jednego rzędu</button>
+        </div></div>
       <div class="straw-tabs" role="tablist" aria-label="Ustawienia wybranego pierścienia">${tabs.map(([id,name]) =>
         `<button type="button" role="tab" id="tab-${id}" aria-controls="panel-${id}" data-tab="${id}">${name}</button>`).join('')}</div>
       <section class="straw-pane" id="panel-ring" role="tabpanel" aria-labelledby="tab-ring">
-        ${['z','x','y'].map(slider).join('')}
-        <details><summary>Obrót i pochylenie</summary>${['yaw','tiltX','tiltY'].map(slider).join('')}</details>
+        ${['x','y'].map(slider).join('')}
+        <details><summary>Obrót i pochylenie</summary>${['yaw','tiltX'].map(slider).join('')}</details>
         <details><summary>Kształt i promień pierścienia</summary>${choice('ringShape','Kształt pierścienia',shapes)}${slider('ringRadius')}${slider('ringAspect')}</details>
         <details><summary>Zakres wachlarza</summary>${slider('arcStart')}${slider('arcSpan')}</details>
       </section>
@@ -91,7 +100,10 @@ export function mountStraws(main) {
         ${choice('lengthMode','Długość elementów',[['auto','Dopasowana'],['fixed','Jednakowa']])}
         ${slider('stockLength')}${slider('overhang')}
       </section>
-    </section></div><p class="straw-storage" hidden role="status">Brak miejsca na zapis ustawień w przeglądarce.</p>
+        <div class="straw-view-options"><button type="button" data-top>Widok z góry</button><button type="button" data-detail>Zbliż mocowanie</button><button type="button" data-camera>Dopasuj widok</button></div>
+        <div class="straw-readout"><span data-stats></span><label class="straw-connections"><input type="checkbox" data-connections checked>Wyróżnij mocowania</label>
+          <span class="straw-legend"><i></i><span data-selection></span></span></div>
+      </details></section></div><p class="straw-storage" hidden role="status">Brak miejsca na zapis ustawień w przeglądarce.</p>
   </section>`;
   const root = main.querySelector('.straw-editor');
   const canvas=root.querySelector('canvas'), orbitLabel=canvas.getAttribute('aria-label');
@@ -102,6 +114,29 @@ export function mountStraws(main) {
     return [key, {el, range: el.querySelector('[type=range]'), number: el.querySelector('[type=number]')}];
   }));
   const on = (node, name, fn) => node.addEventListener(name, fn, {signal:abort.signal});
+  on(window,'hashchange',()=>{
+    root.querySelector('[data-linked-example]').hidden=!preview && location.hash!=='#wejscie';
+  });
+  const feedback=root.querySelector('[data-feedback]');
+  function message(text='') {
+    feedback.hidden=!text;
+    if(feedback.textContent!==text)feedback.textContent=text;
+  }
+  function remember(before, previousExample=priorExample) {
+    if(!before || gesture?.recorded)return;
+    history.push({settings:before,priorExample:previousExample,preview});
+    if(history.length>24)history.shift();
+    if(gesture)gesture.recorded=true;
+    root.querySelector('[data-undo]').disabled=false;
+  }
+  function startGesture(key) {
+    if(gesture?.key!==key)gesture={key,recorded:false};
+  }
+  function limitMessage(key,result) {
+    if(!result.limited)return '';
+    const [label,unit]=fields[key],actual=result.model.settings.rings[state.selected][key];
+    return label+' · '+pl.format(actual/units[unit])+(unit==='°'?'':' ')+unit+'. '+result.reason;
+  }
   function write(key, value) {
     try {
       if (value === null) localStorage.removeItem(key);
@@ -109,6 +144,9 @@ export function mountStraws(main) {
     } catch {
       root.querySelector('.straw-storage').hidden=false;
     }
+  }
+  function saveExampleBackup() {
+    write(preview?linkedDraftKey+'.before-example':backupKey,priorExample);
   }
   function renderPanel(editing) {
     const ring=state.rings[state.selected];
@@ -119,11 +157,15 @@ export function mountStraws(main) {
       }));
     }
     for (const b of ringButtons.children) b.setAttribute('aria-pressed',String(Number(b.dataset.ring)===state.selected));
+    ringButtons.hidden=state.rings.length<=1;
+    root.querySelector('[data-current-column]').textContent=ringName(state.selected);
+    root.querySelector('[data-linked-example]').textContent=preview?'Wróć do swojego projektu':'Otwórz przykład z wejściem';
     root.querySelector('[data-remove]').disabled=state.rings.length<=1;
-    for(const add of root.querySelectorAll('.straw-additions button'))add.disabled=state.rings.length>=6;
+    for(const add of root.querySelectorAll('[data-add-column],[data-beside],[data-add]'))add.disabled=state.rings.length>=6;
     root.querySelector('[data-undo-example]').hidden=!priorExample;
     for (const [key,{el,range,number}] of controls) {
-      const value=Number((ring[key]/units[fields[key][1]]).toFixed(3));
+      const actual=key==='openingAngle' && suggestedOpeningAngle!==null ? suggestedOpeningAngle : ring[key];
+      const value=Number((actual/units[fields[key][1]]).toFixed(3));
       if(key==='originX'||key==='originY'){
         // Keep the slider useful across metre-scale edits. The numeric input
         // supports the entire site, including a new position outside this window.
@@ -139,6 +181,7 @@ export function mountStraws(main) {
       el.hidden=(key==='baseAspect' && ring.baseShape==='circle') || (key==='ringAspect' && ring.ringShape==='circle')
         || (key==='stockLength' && !ring.stockLength) || (key==='overhang' && !!ring.stockLength) || (key==='count' && ring.wallMode);
       if(ring.uprightWall && ['x','y','twist','yaw','tiltX','tiltY','ringAspect','ringRadius','overhang','stockLength'].includes(key)) el.hidden=true;
+      if(ring.wallMode && (key==='twist' || key==='tiltY'))el.hidden=true;
       if (key==='diameter') {
         const label=ring.profile==='slat' && !ring.wallMode ? 'Szerokość listwy' : 'Średnica tuby';
         el.querySelector('label').textContent=label; number.setAttribute('aria-label',label+' — wartość');
@@ -154,10 +197,17 @@ export function mountStraws(main) {
     root.querySelector('[data-choice=lengthMode]').hidden=!!ring.uprightWall;
     root.querySelector('[data-choice=ringShape]').closest('details').hidden=!!ring.uprightWall;
     controls.get('yaw').el.closest('details').hidden=!!ring.uprightWall;
-    const rowHelp=root.querySelector('[data-row-help]');
-    rowHelp.textContent=ring.wallMode ? 'Rzędy tub są przesunięte względem siebie o pół rozstawu.' :
-      'Wybierz 2–4 rzędy, aby postawić pionową ścianę na obrysie tego pierścienia.';
-    if(ring.fanBeforeWall)rowHelp.textContent+=' Wybór 1 rzędu przywraca poprzedni wachlarz.';
+    root.querySelector('[data-opening-fields]').hidden=!openingMode;
+    root.querySelector('[data-shape-fields]').hidden=openingMode;
+    root.querySelector('[data-opening-edit]').hidden=!!ring.wallMode;
+    const rowBox=root.querySelector('[data-rows-control]'), wallTools=root.querySelector('[data-wall-shortcuts]');
+    const rowParent=ring.wallMode?wallTools:root.querySelector('[data-advanced-rows]');
+    if(rowBox.parentElement!==rowParent)rowParent.append(rowBox);
+    wallTools.hidden=!ring.wallMode;
+    root.querySelector('[data-one-row]').hidden=!ring.wallMode;
+    root.querySelector('[data-row-help]').textContent=ring.wallMode ?
+      'W jednym rzędzie możesz skręcać słomki, pochylać pierścień i kształtować wejście.' :
+      'Dwa lub więcej rzędów tworzy pionową ścianę.';
     root.querySelector('[data-choice=profile]').hidden=ring.wallMode;
     const info=root.querySelector('[data-wall-summary]');
     info.hidden=!ring.wallMode;
@@ -173,15 +223,6 @@ export function mountStraws(main) {
       }
       info.textContent=note;
     }
-    const warn=root.querySelector('.straw-warning');
-    warn.hidden=!!candidate?.valid;
-    if (!warn.hidden) {
-      const reasons=candidate.issues.slice(0,3).join(' ');
-      root.querySelector('[data-errors]').textContent=(displayed?'Podgląd pokazuje ostatni poprawny układ. ':'')+reasons;
-      root.querySelector('[data-restore]').hidden=!displayed;
-    }
-    root.querySelector('.straw-empty').hidden=!!displayed;
-    root.querySelector('.straw-camera-tools').hidden=!displayed;
     const visible=displayed?.layers[displayed.settings.selected];
     root.querySelector('.straw-connections').hidden=!displayed;
     root.querySelector('.straw-legend').hidden=!displayed;
@@ -193,41 +234,83 @@ export function mountStraws(main) {
         (visible.settings.wallMode?' · '+visible.settings.wallRows+' rzędy · '+visible.straws.length+' tub':'');
     } else root.querySelector('[data-stats]').textContent='';
   }
-  function apply(editing=null,save=true,fit=false) {
-    cancelAnimationFrame(scheduled); scheduled=0;
-    candidate=checkedAssembly(state);
-    state=candidate.settings;
-    if(candidate.valid){
-      displayed=candidate; view.update(displayed);
-      if(fit) view.resetView();
-      if(save) write(draftKey,state);
+  function apply(next, {track=true, fit=false, save=true, editing=null, note='', previousExample=priorExample}={}) {
+    const model=next.layers ? next : checkedAssembly(next);
+    if(!model.valid) {
+      message(model.issues?.[0] || 'Ta zmiana przekracza dostępny zakres.');
+      if(displayed)renderPanel();
+      return false;
     }
+    const before=displayed?.settings;
+    const changed=!before || JSON.stringify(before)!==JSON.stringify(model.settings);
+    if(changed && track)remember(before,previousExample);
+    state=model.settings;
+    candidate=displayed=model;
+    view.update(model);
+    if(fit)view.resetView();
+    if(save && changed)write(preview?linkedDraftKey:draftKey,state);
+    message(note);
     renderPanel(editing);
+    return true;
   }
-  function queue(editing) {
-    cancelAnimationFrame(scheduled);
-    scheduled=requestAnimationFrame(()=>apply(editing));
+  function withRing(changes) {
+    return {...state,rings:state.rings.map((r,i)=>i===state.selected?{...r,...changes}:r)};
   }
-  function setRing(changes) {
-    state={...state,rings:state.rings.map((r,i)=>i===state.selected?{...r,...changes}:r)};
+  function selectColumn(index) {
+    if(!state.rings[index] || index===state.selected)return;
+    gesture=null;
+    if(openingMode)setOpeningMode(false);
+    apply({...state,selected:index},{track:false});
+  }
+  view.setSelectColumn(selectColumn);
+  function refreshHint() {
+    const status=root.querySelector('[data-placement-message]');
+    status.hidden=!moveMode && !openingMode;
+    status.textContent=moveMode?'Przeciągnij kolumnę po podłożu. Możesz też użyć strzałek.':
+      openingMode?'Złap dolną linię i przeciągnij w górę.':'';
+  }
+  function setOpeningMode(on) {
+    if(openingMode===on)return;
+    if(on)setMoveMode(false);
+    openingMode=on;
+    suggestedOpeningAngle=null;
+    const ring=state.rings[state.selected];
+    const spanOffset=((ring.openingAngle-ring.arcStart)%360+360)%360;
+    if(on && !ring.openingHeight && ring.arcSpan<360 && spanOffset>ring.arcSpan) {
+      suggestedOpeningAngle=((ring.arcStart+ring.arcSpan/2+540)%360)-180;
+    }
+    const button=root.querySelector('[data-opening-edit]');
+    button.setAttribute('aria-pressed',String(on));
+    button.textContent=on?'Zakończ edycję wejścia':'Ukształtuj wejście';
+    canvas.setAttribute('aria-label',on?'Przeciągnij dolną linię w górę. Strzałki w górę i w dół zmieniają wysokość wejścia. Strzałki w lewo i w prawo zmieniają jego położenie.':orbitLabel);
+    root.querySelector('[data-opening-fields]').hidden=!on;
+    view.setOpeningEdit(on?(angle,height)=>{
+      startGesture('opening');
+      suggestedOpeningAngle=null;
+      let next=Math.abs(state.rings[state.selected].openingAngle-angle)<1e-6 ? displayed :
+        checkedAssembly(withRing({openingAngle:angle}));
+      if(!next.valid)next=checkedAssembly(withRing({openingAngle:angle,openingHeight:0}));
+      if(!next.valid){apply(next);return;}
+      const result=moveRingParameter(next,'openingHeight',height);
+      apply(result.model,{note:limitMessage('openingHeight',result)});
+    }:null);
+    renderPanel();
+    refreshHint();
   }
   function setMoveMode(on) {
     if(moveMode===on)return;
+    if(on)setOpeningMode(false);
     moveMode=on;
     const move=root.querySelector('[data-move-column]');
     move.setAttribute('aria-pressed',String(on));
     move.textContent=on?'Zakończ przesuwanie':'Przesuń kolumnę';
     canvas.setAttribute('aria-label',on?'Przesuwanie wybranej kolumny po podłożu. Przeciągnij lub użyj strzałek. Shift i strzałka przesuwa o 10 cm.':orbitLabel);
-    const status=root.querySelector('[data-placement-message]');
-    status.hidden=!on;
-    if(on){
-      root.querySelector('[data-position]').open=true;
-      status.textContent='Przeciągnij kolumnę lub użyj strzałek. Strzałka przesuwa o 1 cm, Shift ze strzałką o 10 cm.';
-    }
     view.setColumnMove(on?(x,y)=>{
-      setRing({originX:Math.round(x),originY:Math.round(y)});
-      queue();
+      startGesture('move');
+      apply(withRing({originX:Math.round(x),originY:Math.round(y)}));
     }:null);
+    if(!on)view.resetView();
+    refreshHint();
     if(on)canvas.focus({preventScroll:true});
   }
   function activate(id,focus=false) {
@@ -240,73 +323,127 @@ export function mountStraws(main) {
   }
   function updateInput(el,commit) {
     const key=el.dataset.range || el.dataset.number;
+    if(commit && gesture?.key==='field:'+key && gesture.echo===el.value)return;
     if(!key || !Number.isFinite(el.valueAsNumber) || !el.validity.valid) {
       if (commit) renderPanel();
       return;
     }
     const value=el.valueAsNumber*units[fields[key][1]];
-    setRing({[key]:key==='stockLength'?Math.max(10,value):value});
-    if(commit) apply(); else queue(el.matches('[type=number]')?el:null);
+    if(key==='openingAngle')suggestedOpeningAngle=null;
+    if(Number((state.rings[state.selected][key]/units[fields[key][1]]).toFixed(3))===el.valueAsNumber)return;
+    if(moveMode && key!=='originX' && key!=='originY')setMoveMode(false);
+    startGesture('field:'+key);
+    const editing=!commit && el.type==='number' ? el : null;
+    if(guidedKeys.has(key)) {
+      const start=key==='openingHeight' && suggestedOpeningAngle!==null ?
+        checkedAssembly(withRing({openingAngle:suggestedOpeningAngle})) : displayed;
+      if(!start.valid){apply(start);return;}
+      if(key==='openingHeight')suggestedOpeningAngle=null;
+      const result=moveRingParameter(start,key,value);
+      apply(result.model,{editing:result.limited?null:editing,note:limitMessage(key,result)});
+    } else {
+      apply(withRing({[key]:key==='stockLength'?Math.max(10,value):value}),{editing});
+    }
+    if(!commit)gesture.echo=el.value;
   }
+  on(root,'pointerdown',()=>{gesture=null;});
+  on(root,'focusin',e=>{if(e.target!==canvas)gesture=null;});
+  on(root,'keyup',e=>{if(e.target===canvas || e.target.matches('[type=range]'))gesture=null;});
   on(root,'input',e=>{
     if(e.target.matches('[type=range],[type=number]')) updateInput(e.target,false);
   });
   on(root,'change',e=>{
     const el=e.target;
     if(el.hasAttribute('data-connections')) {view.setShowConnections(el.checked);return;}
-    if(el.matches('[type=range],[type=number]')) {updateInput(el,true);return;}
+    if(el.matches('[type=range],[type=number]')) {updateInput(el,true);gesture=null;return;}
     if(!el.matches('[type=radio]'))return;
+    gesture=null;
     let changes;
     if(el.name==='lengthMode'){
       const longest=candidate.layers[state.selected]?.straws.reduce((max,r)=>Math.max(max,r.length),10) ?? 10;
       changes={stockLength:el.value==='auto'?0:10*Math.ceil(longest/10)};
     }else if(el.name==='wallRows') {
-      const next=setTubeRows(state.rings[state.selected],Number(el.value));
-      state={...state,rings:state.rings.map((r,i)=>i===state.selected?next:r)};
-      apply();return;
+      changeRows(Number(el.value));return;
     }
     else changes={[el.name]:el.value};
-    setRing(changes); apply();
+    apply(withRing(changes));
   });
+  function changeRows(rows) {
+    if(rows>1)setOpeningMode(false);
+    const next=setTubeRows(state.rings[state.selected],rows);
+    apply({...state,rings:state.rings.map((r,i)=>i===state.selected?next:r)});
+  }
   on(root,'click',e=>{
     const b=e.target.closest('button');
     if(!b)return;
+    gesture=null;
     if(b.hasAttribute('data-move-column')){setMoveMode(!moveMode);return;}
-    if(b.matches('[data-top],[data-detail],[data-camera],[data-example],[data-undo-example],.straw-additions button,[data-remove]')){
-      setMoveMode(false);root.querySelector('[data-placement-message]').hidden=true;
+    if(b.hasAttribute('data-opening-edit')){setOpeningMode(!openingMode);return;}
+    if(b.hasAttribute('data-one-row')){changeRows(1);return;}
+    if(b.matches('[data-top],[data-detail],[data-camera],[data-example],[data-linked-example],[data-undo-example],[data-undo],[data-add-column],.straw-additions button')){
+      setOpeningMode(false);setMoveMode(false);
+    }
+    if(b.hasAttribute('data-linked-example')) {
+      if(!preview) {
+        returnSettings=state;
+        remember(state);
+        preview=true;
+        priorExample=read(linkedDraftKey+'.before-example');
+        const edited=read(linkedDraftKey);
+        const next=edited && checkedAssembly(edited).valid?edited:openingPairAssembly();
+        apply(normalizeAssembly(next),{track:false,fit:true,save:false});
+      } else {
+        preview=false;
+        priorExample=read(backupKey);
+        history.length=0;
+        apply(returnSettings,{track:false,fit:true,save:false});
+        root.querySelector('[data-undo]').disabled=true;
+      }
+      return;
+    }
+    if(b.hasAttribute('data-undo')){
+      const last=history.pop();
+      if(last){
+        preview=last.preview;
+        priorExample=last.priorExample; saveExampleBackup();
+        const countChanged=last.settings.rings.length!==state.rings.length;
+        apply(last.settings,{track:false,fit:countChanged});
+        b.disabled=!history.length;
+      }
+      return;
     }
     if(b.hasAttribute('data-top')) {view.topView();return;}
     if(b.hasAttribute('data-detail')) {view.focusConnection();return;}
     if(b.hasAttribute('data-camera')) {view.resetView();return;}
     if(b.dataset.tab){activate(b.dataset.tab);return;}
-    if(b.hasAttribute('data-ring')) {
-      state={...state,selected:Number(b.dataset.ring)}; apply(); return;
-    }
-    if(b.closest('.straw-additions')){
+    if(b.hasAttribute('data-ring')) {selectColumn(Number(b.dataset.ring));return;}
+    if(b.matches('[data-add-column],[data-beside],[data-add]')){
       if(state.rings.length>=6)return;
       const inner=b.hasAttribute('data-add');
       const newRing=inner?nestedRing(state.rings,state.selected):besideRing(state,{fullCircle:b.hasAttribute('data-add-column')});
       if(!newRing){
-        const status=root.querySelector('[data-placement-message]');status.hidden=false;
-        status.textContent='Brak wolnego miejsca w tym układzie. Przesuń wybraną kolumnę i spróbuj ponownie.';return;
+        message('Brak miejsca na kolejną kolumnę. Przesuń jedną z kolumn.');return;
       }
-      state={rings:[...state.rings,newRing],selected:state.rings.length}; apply(null,true,true);
-      if(!inner)root.querySelector('[data-position]').open=true;
-      ringButtons.children[state.selected]?.focus();return;
+      apply({rings:[...state.rings,newRing],selected:state.rings.length},{fit:true});
+      return;
     }
     if(b.hasAttribute('data-remove') && state.rings.length>1) {
       const rings=state.rings.filter((_,i)=>i!==state.selected);
-      state={rings,selected:Math.min(state.selected,rings.length-1)};apply();ringButtons.children[state.selected]?.focus();return;
+      apply({rings,selected:Math.min(state.selected,rings.length-1)},{fit:true});return;
     }
-    if(b.hasAttribute('data-restore') && displayed){state=displayed.settings;apply();return;}
     if(b.dataset.example) {
       originRangeFor=-1;
-      if(!priorExample){priorExample=displayed?.settings || state;write(backupKey,priorExample);}
-      const start= b.dataset.example==='photo'?photoAssembly():b.dataset.example==='wall'?setTubeRows(wallAssembly().rings[0],2):DEFAULTS;
-      state=normalizeAssembly(start); activate(b.dataset.example==='wall'?'rods':'ring'); apply(null,true,true);return;
+      const previousExample=priorExample;
+      if(!priorExample){priorExample=displayed?.settings || state;saveExampleBackup();}
+      const start= b.dataset.example==='photo'?photoAssembly():b.dataset.example==='wall'?setTubeRows(wallAssembly().rings[0],2):
+        b.dataset.example==='opening'?openingPairAssembly():DEFAULTS;
+      activate(b.dataset.example==='wall'?'rods':'ring');
+      apply(normalizeAssembly(start),{fit:true,previousExample});return;
     }
     if(b.hasAttribute('data-undo-example') && priorExample){
-      state=normalizeAssembly(priorExample);priorExample=null;write(backupKey,null);apply(null,true,true);
+      const previousExample=priorExample;
+      priorExample=null;saveExampleBackup();
+      apply(normalizeAssembly(previousExample),{fit:true,previousExample});
     }
   });
   on(root.querySelector('.straw-tabs'),'keydown',e=>{
@@ -316,7 +453,8 @@ export function mountStraws(main) {
     if(next!==undefined){e.preventDefault();activate(tabs[next][0],true);}
   });
   activate('ring');
-  apply(null,false,true);
-  if(!restored && !candidate.valid){ state=normalizeAssembly(DEFAULTS);apply(null,false,true); }
-  return ()=>{abort.abort();cancelAnimationFrame(scheduled);view.dispose();};
+  if(!apply(state,{track:false,save:false,fit:true})) {
+    apply(normalizeAssembly(DEFAULTS),{track:false,save:false,fit:true,note:'Zapisany układ zawiera kolizję. Otworzono pojedynczą kolumnę.'});
+  }
+  return ()=>{abort.abort();view.dispose();};
 }

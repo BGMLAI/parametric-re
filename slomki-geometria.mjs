@@ -4,6 +4,7 @@ export const DEFAULTS = Object.freeze({
   ringShape: 'oval', ringRadius: 1090, ringAspect: 0.74,
   originX:0, originY:0, x: 120, y: 0, z: 2450, yaw: 12, tiltX: 19, tiltY: 23, twist: 38,
   count: 48, profile: 'slat', diameter: 44, overhang: 650, stockLength: 0,
+  openingAngle: 0, openingHeight: 0,
 });
 
 export const LIMITS = Object.freeze({
@@ -14,6 +15,7 @@ export const LIMITS = Object.freeze({
   yaw: [-180, 180], tiltX: [-85, 85], tiltY: [-85, 85], twist: [-180, 180],
   count: [3, 180], diameter: [3, 150], overhang: [0, 3000], stockLength: [0, 12000],
   arcStart: [-180, 180], arcSpan: [10, 360], wallRows: [2, 4],
+  openingAngle: [-180, 180], openingHeight: [0, 6000],
 });
 
 export function normalizeSettings(input = {}) {
@@ -72,6 +74,22 @@ function rodBetween(base,guide,s) {
   return {base,guide,tip,length,reach,axisDefined,fits:axisDefined && length+1e-8>=reach};
 }
 
+// A smooth local arch trims the foot along the same straight post axis.
+// Keep the original footprint for the slat orientation and the mounting joint.
+function trimFoot(rod,s,angle,span,ceiling) {
+  if (!s.openingHeight || !rod.fits || rod.guide[2]<=0) return rod;
+  const offset=angle-radians(s.openingAngle);
+  const distance=Math.abs(Math.atan2(Math.sin(offset),Math.cos(offset)));
+  const halfWidth=Math.min(Math.PI*.45,span*.34);
+  if (distance>=halfWidth) return rod;
+  const height=s.openingHeight*(1+Math.cos(Math.PI*distance/halfWidth))*.5;
+  const rise=Math.min(height,Math.max(0,ceiling));
+  const fraction=rise/rod.guide[2];
+  return {...rod,footprint:rod.base,base:rod.base.map((v,k)=>v+(rod.guide[k]-v)*fraction),
+    reach:rod.reach*(1-fraction),length:rod.length-rod.reach*fraction,
+    cutBeyondJoint:height>ceiling+1e-7};
+}
+
 /** Straight rods between two corresponding anchors, optionally extended beyond the guide.
  * With a fixed stockLength, guide is the desired contact and tip is the actual endpoint.
  */
@@ -92,14 +110,15 @@ export function buildStraws(input = {}) {
   const sections = stride * s.count;
   for (let i = 0; i < sections; i++) {
     const t = TAU * i / sections;
-    const base = contour.base(t), guide=contour.guide(t);
+    const guide=contour.guide(t);
+    const rod=trimFoot(rodBetween(contour.base(t),guide,s),s,t,TAU,guide[2]-s.diameter/2);
+    const base=rod.base;
     baseLoop.push(base);
     ringLoop.push(guide);
     include(base);
     include(guide);
     if (i % stride !== 0) continue;
 
-    const rod=rodBetween(base,guide,s);
     include(rod.tip);
     straws.push(rod);
   }
@@ -126,7 +145,7 @@ function ringSettings(input) {
   ring.arcSpan=bounded(input?.arcSpan,360,LIMITS.arcSpan);
   ring.wallMode=input?.wallMode===true;
   ring.wallRows=Math.round(bounded(input?.wallRows,2,LIMITS.wallRows));
-  if (ring.wallMode) ring.profile='round';
+  if (ring.wallMode) { ring.profile='round'; ring.openingHeight=0; }
   if (ring.wallMode && input?.uprightWall) {
     Object.assign(ring,{uprightWall:true,ringRadius:ring.baseRadius,ringShape:ring.baseShape,
       ringAspect:ring.baseAspect,x:0,y:0,yaw:0,tiltX:0,tiltY:0,twist:0,stockLength:0,overhang:0});
@@ -210,6 +229,17 @@ export function wallAssembly() {
   return normalizeAssembly({rings:[{...DEFAULTS,baseShape:'circle',ringShape:'circle',
     baseRadius:1020,ringRadius:1020,x:0,y:0,z:2250,tiltX:0,tiltY:0,yaw:0,twist:0,
     profile:'round',diameter:76,overhang:0,wallMode:true,wallRows:2,arcStart:0,arcSpan:360}]});
+}
+
+export function openingPairAssembly() {
+  return normalizeAssembly({rings:[
+    {originX:-2330,originY:130,baseRadius:2150,baseAspect:.76,ringRadius:760,ringAspect:.76,
+      x:1040,y:70,z:4200,yaw:4,tiltX:8,tiltY:-8,twist:13,count:68,diameter:37,overhang:65,
+      openingAngle:-53,openingHeight:1900},
+    {originX:2280,originY:-140,baseRadius:1660,baseAspect:.80,ringRadius:800,ringAspect:.78,
+      x:-770,y:30,z:3180,yaw:-4,tiltX:-6,tiltY:7,twist:-15,count:62,diameter:38,overhang:58,
+      openingAngle:-132,openingHeight:1660}
+  ]});
 }
 
 function wallStations(contour, start, span, diameter) {
@@ -308,7 +338,7 @@ function localTangent(base,s){return [s.originY-base[1],base[0]-s.originX,0];}
 
 function postFrame(rod,s) {
   const axis=unit(sub(rod.tip,rod.base));
-  let tangent=localTangent(rod.base,s);
+  let tangent=localTangent(rod.footprint||rod.base,s);
   tangent=sub(tangent,mul(axis,dot(tangent,axis)));
   if(sq(tangent)<1e-6)tangent=cross(axis,Math.abs(axis[2])<.8?basis[2]:basis[1]);
   const u=unit(tangent);
@@ -362,9 +392,9 @@ function buildLayer(s,index) {
   const stations=packed?{intervals:packed.intervals,angle:f=>start+span*f}:
     s.wallMode?wallStations(contours(s,offsets.at(-1)),start,span,s.diameter):null;
   const intervals=stations?Math.min(MAX_WALL_INTERVALS,stations.intervals):s.count-(closed?0:1);
-  const issues=[],bounds=emptyBounds(),straws=[],ringLoops=[],baseLoops=[],fasteners=[];
+  const issues=[],bounds=emptyBounds(),straws=[],ringLoops=[],baseLoops=[],openingAngles=[],fasteners=[];
   if(stations?.intervals>MAX_WALL_INTERVALS) issues.push('Obwód wymaga więcej niż '+MAX_WALL_INTERVALS+' tub w rzędzie. Zwiększ średnicę tub albo zmniejsz obwód.');
-  let tooLow=false,shortCount=0,degenerate=0;
+  let tooLow=false,cutBeyondJoint=false,shortCount=0,degenerate=0;
   for (let row=0;row<rows;row++) {
     const contour=oval?oval.contour(row):contours(s,offsets[row]);
     const shift=row%2/2;
@@ -379,7 +409,12 @@ function buildLayer(s,index) {
     function at(angle) {
       const rod=rodBetween(contour.base(angle),contour.guide(angle),s);
       const tangent=unit(sub(contour.guide(angle+.0001),contour.guide(angle-.0001)));
-      return {angle,rod,joint:postJoint(rod,s,railRadius,tangent,topMounted)};
+      const joint=postJoint(rod,s,railRadius,tangent,topMounted);
+      if (!s.openingHeight) return {angle,rod,joint};
+      const lowestMount=Math.min(rod.guide[2],joint.start[2],joint.end[2],joint.railPoint[2])-joint.headRadius;
+      const trimmed=trimFoot(rod,s,angle,span,lowestMount);
+      if(trimmed.cutBeyondJoint)cutBeyondJoint=true;
+      return {angle,rod:trimmed,joint};
     }
     for(let j=0;j<count;j++) {
       const station=at(stationAngle(j));
@@ -398,6 +433,7 @@ function buildLayer(s,index) {
     for(let j=0;j<count;j++) {
       const entry=stationsOnRow[j];
       ring.push(entry.joint.railPoint);base.push(entry.rod.base);
+      if(row===0)openingAngles.push(entry.angle);
       if(j+1===count && !closed)break;
       const next=stationsOnRow[(j+1)%count].angle+(j+1===count?TAU:0);
       const width=next-entry.angle;
@@ -405,6 +441,7 @@ function buildLayer(s,index) {
       for(let i=1;i<divisions;i++){
         const between=at(entry.angle+width*i/divisions);
         ring.push(between.joint.railPoint);base.push(between.rod.base);
+        if(row===0)openingAngles.push(between.angle);
       }
     }
     for(const p of ring) {extend(bounds,p,railRadius); if(p[2]<railRadius)tooLow=true;}
@@ -412,9 +449,11 @@ function buildLayer(s,index) {
     ringLoops.push(ring);baseLoops.push(base);
   }
   if(tooLow)issues.push('Obręcz lub koniec tuby schodzi poniżej podłoża. Podnieś pierścień lub zmniejsz pochylenie.');
+  if(cutBeyondJoint)issues.push('Krawędź wejścia dochodzi do mocowania górnej obręczy.');
+  if(s.openingHeight && straws.every(r=>r.base[2]>1e-6))issues.push('Żadna słomka tej kolumny nie sięga już podłoża.');
   if(shortCount)issues.push('Za krótki materiał. Do obręczy nie sięga '+shortCount+' elementów.');
   if(degenerate)issues.push('Punkt podstawy pokrywa się z mocowaniem obręczy. Podnieś lub przesuń pierścień.');
-  const layer={settings:s,railClosed:closed,fasteners,ringLoops,baseLoops,ringLoop:ringLoops[0],baseLoop:baseLoops[0],straws,bounds,railRadius,issues};
+  const layer={settings:s,railClosed:closed,fasteners,ringLoops,baseLoops,openingAngles,ringLoop:ringLoops[0],baseLoop:baseLoops[0],straws,bounds,railRadius,issues};
   if(s.wallMode) {
     layer.wallCoverage=wallCoverage(layer);
     Object.assign(layer.wallCoverage,packed?contactChain(layer,closed):{solidBarrier:false});
@@ -733,5 +772,54 @@ export function checkedAssembly(input) {
     extend(model.bounds,part.min);extend(model.bounds,part.max);
   }
   return model;
+}
+
+// Each edit begins at the last displayed, validated assembly. Large slider
+// jumps are sampled in order so a valid far endpoint does not by itself
+// license a jump through an intervening invalid pose.
+const angularControls=new Set(['twist','tiltX','tiltY','yaw','arcStart','arcSpan']);
+const ratioControls=new Set(['baseAspect','ringAspect']);
+const uprightLocks=new Set(['x','y','twist','tiltX','tiltY','yaw','openingHeight']);
+const contactStops=new WeakMap();
+
+export function moveRingParameter(current,key,request) {
+  const {settings}=current, {rings,selected}=settings;
+  const ring=rings[selected], from=ring[key];
+  const value=Number(request);
+  if(!Number.isFinite(from) || !Number.isFinite(value) || !Object.hasOwn(LIMITS,key))
+    return {model:current,limited:true,reason:'Podaj wartość liczbową.'};
+  const [min,max]=LIMITS[key];
+  const to=Math.max(min,Math.min(max,value));
+  if(to===from)return {model:current,limited:value!==to,reason:value!==to?'Granica zakresu.':''};
+  if(ring.uprightWall && uprightLocks.has(key))
+    return {model:current,limited:true,reason:'Aby kształtować słomki, wybierz jeden rząd.'};
+  const direction=Math.sign(to-from), stop=contactStops.get(current);
+  if(stop && stop.key===key && stop.direction===direction && direction*(to-stop.failed)>=0)
+    return {model:current,limited:true,reason:stop.reason};
+  const sample=position=>checkedAssembly({selected,rings:rings.map((r,i)=>i===selected?{...r,[key]:position}:r)});
+  const angle=angularControls.has(key), ratio=ratioControls.has(key);
+  const interval=angle ? 6 : ratio ? 0.05 : 120;
+  const precision=angle ? 0.1 : ratio ? 0.001 : 1;
+  // A single upright wall with a sliding top ring has no neighbouring
+  // geometry to cross as its height increases or decreases.
+  const straightLift=key==='z' && rings.length===1 && ring.uprightWall;
+  const steps=straightLift?1:Math.min(64,Math.ceil(Math.abs(to-from)/interval));
+  let best=current, low=from;
+  for(let i=1;i<=steps;i++){
+    let high=i===steps?to:from+(to-from)*i/steps;
+    let attempt=sample(high);
+    if(attempt.valid) {best=attempt;low=high;continue;}
+    let reason=attempt.issues[0] || 'Granica ruchu.';
+    while(Math.abs(high-low)>precision){
+      const mid=(high+low)/2;
+      attempt=sample(mid);
+      if(attempt.valid){best=attempt;low=mid;}
+      else {high=mid;reason=attempt.issues[0] || reason;}
+    }
+    reason=reason.replace(/\. Zmień rozstaw, skręt lub położenie pierścienia\.$/,'.');
+    contactStops.set(best,{key,direction,failed:high,reason});
+    return {model:best,limited:true,reason};
+  }
+  return {model:best,limited:to!==value,reason:to!==value?'Granica zakresu.':''};
 }
 
