@@ -1,0 +1,54 @@
+.straw-editor,.straw-public{--st-ink:#19332f;--st-muted:#51645c;--st-line:#cbd1c7;--st-accent:#266456;color:var(--st-ink);font-family:"Segoe UI",Arial,sans-serif}
+.straw-editor *,.straw-public *{box-sizing:border-box}
+.straw-editor [hidden]{display:none!important}
+.straw-editor{padding-block:clamp(24px,3.6vw,52px)}
+.straw-title{margin-bottom:clamp(18px,2.5vw,32px)}
+.straw-title h1{margin:0;font:600 clamp(2.35rem,4.8vw,4.55rem)/1.02 var(--display,"Segoe UI",Arial,sans-serif);letter-spacing:-.045em}
+.straw-title p{max-width:76ch;margin:10px 0 0;color:var(--st-muted);font-size:clamp(.92rem,1.35vw,1.05rem);line-height:1.5}
+.straw-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(278px,340px);align-items:start;gap:clamp(14px,2.2vw,28px)}
+.straw-stage{min-width:0;position:sticky;top:12px;border:1px solid var(--st-line);border-radius:12px;overflow:hidden;background:#f1efe8}
+.straw-scene{position:relative;height:clamp(330px,55vh,660px)}
+.straw-scene canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-4px}
+.straw-scene canvas:active{cursor:grabbing}
+.straw-fit,.straw-tabs button,.straw-number input{font:inherit;color:inherit}
+.straw-fit{position:absolute;bottom:12px;right:12px;min-height:38px;padding:5px 12px;border:1px solid #aebdb4;border-radius:24px;background:#fffef9ed;font-size:.8rem;cursor:pointer}
+.straw-readout{min-height:41px;padding:8px 16px;display:flex;align-items:center;justify-content:space-between;gap:9px;border-top:1px solid var(--st-line);background:#fbfbf5;color:#384c44;font-size:.84rem;font-variant-numeric:tabular-nums}
+.straw-legend{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.straw-legend i{width:17px;height:3px;border-radius:2px;background:#326a60}
+.straw-inspector{padding:0 0 12px;border:1px solid var(--st-line);border-radius:12px;background:#fffefa;min-width:0}
+.straw-primary{background:#e9efe6;padding:12px 19px 2px;border-radius:12px 12px 0 0}
+.straw-control{margin:0;padding:6px 0}
+.straw-control-line{display:flex;align-items:center;gap:9px;justify-content:space-between}
+.straw-control-line label,.straw-choice legend,.straw-pane summary{font-size:.9rem;font-weight:600}
+.straw-number{display:inline-flex;align-items:center;gap:2px;font-size:.78rem;color:var(--st-muted)}
+.straw-number input{width:4.5em;border:1px solid #bbc7ba;background:#fff;border-radius:5px;padding:4px 3px;text-align:right;font-variant-numeric:tabular-nums;color:var(--st-ink)}
+.straw-number span{min-width:1.3em}
+.straw-control input[type=range]{width:100%;height:22px;display:block;margin:3px 0 0;accent-color:var(--st-accent);cursor:pointer}
+.straw-tabs{display:flex;gap:2px;border-block:1px solid var(--st-line);padding:0 12px}
+.straw-tabs button{flex:1;padding:11px 4px;border:0;border-bottom:3px solid transparent;background:transparent;font-size:.87rem;cursor:pointer}
+.straw-tabs button[aria-selected=true]{border-bottom-color:var(--st-accent);font-weight:700;color:var(--st-accent)}
+.straw-pane{padding:7px 19px 0}
+.straw-pane details{margin:6px 0 0;padding:8px 0 2px;border-top:1px solid var(--st-line)}
+.straw-pane summary{padding:2px 0;cursor:pointer}
+.straw-choice{padding:6px 0;margin:0;border:0}
+.straw-choice legend{padding:3px 0}
+.straw-choice div{display:flex;gap:6px}
+.straw-choice label{position:relative;flex:1}
+.straw-choice input{position:absolute;width:1px;height:1px;opacity:0}
+.straw-choice span{display:block;border:1px solid var(--st-line);border-radius:6px;padding:6px 5px;text-align:center;cursor:pointer;font-size:.84rem}
+.straw-choice input:checked+span{border-color:var(--st-accent);background:#e8f0e7;color:#194b3d;font-weight:600}
+.straw-editor :focus-visible,.straw-choice input:focus-visible+span,.straw-public a:focus-visible{outline:3px solid #9a4914;outline-offset:2px}
+.straw-warning{margin:10px 19px 2px;padding:8px 10px;background:#fff1dc;border-left:3px solid #a96112;color:#694113;font-size:.84rem}
+.straw-public{margin:0;background:#faf9f5}
+.straw-public header.straw-mast{border-bottom:1px solid var(--st-line)}
+.straw-public .straw-mast div,.straw-public main{width:min(1280px,100%);margin:auto;padding-inline:clamp(16px,4vw,68px)}
+.straw-mast a{display:inline-block;font-size:clamp(28px,3vw,38px);letter-spacing:-.085em;font-weight:700;color:var(--st-ink);text-decoration:none;padding:13px 0}
+@media(max-width:760px){
+  .straw-layout{grid-template-columns:1fr}
+  .straw-stage{top:0;z-index:2}
+  .straw-scene{height:clamp(185px,33svh,355px)}
+  .straw-readout{min-height:32px;padding:5px 10px;font-size:.76rem}
+  .straw-title{margin-bottom:14px}.straw-title p{margin-top:6px}
+  .straw-fit{font-size:.73rem;bottom:6px;right:6px;min-height:31px}
+}
+@media(max-height:520px) and (max-width:760px){.straw-stage{position:static}}
