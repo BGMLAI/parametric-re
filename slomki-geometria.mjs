@@ -2,13 +2,14 @@
 export const DEFAULTS = Object.freeze({
   baseShape: 'oval', baseRadius: 1250, baseAspect: 0.78,
   ringShape: 'oval', ringRadius: 1090, ringAspect: 0.74,
-  x: 120, y: 0, z: 2450, yaw: 12, tiltX: 19, tiltY: 23, twist: 38,
+  originX:0, originY:0, x: 120, y: 0, z: 2450, yaw: 12, tiltX: 19, tiltY: 23, twist: 38,
   count: 48, profile: 'slat', diameter: 44, overhang: 650, stockLength: 0,
 });
 
 export const LIMITS = Object.freeze({
   baseRadius: [100, 4000], baseAspect: [0.25, 1],
   ringRadius: [100, 4000], ringAspect: [0.25, 1],
+  originX:[-1000000,1000000], originY:[-1000000,1000000],
   x: [-4000, 4000], y: [-4000, 4000], z: [0, 6000],
   yaw: [-180, 180], tiltX: [-85, 85], tiltY: [-85, 85], twist: [-180, 180],
   count: [3, 180], diameter: [3, 150], overhang: [0, 3000], stockLength: [0, 12000],
@@ -56,10 +57,10 @@ function contours(s, offset=0) {
     const nc=c/a, nh=h/b, n=Math.hypot(nc,nh);
     return [a*c+offset*nc/n,b*h+offset*nh/n];
   }
-  function base(t) { const [x,y]=ellipse(s.baseRadius,b,t); return [x,y,0]; }
+  function base(t) { const [x,y]=ellipse(s.baseRadius,b,t); return [s.originX+x,s.originY+y,0]; }
   function guide(t) {
     const [x,y]=ellipse(s.ringRadius,r,t+phase);
-    return [s.x,s.y,s.z].map((p,k)=>p+ux[k]*x+uy[k]*y);
+    return [s.originX+s.x,s.originY+s.y,s.z].map((p,k)=>p+ux[k]*x+uy[k]*y);
   }
   return {base,guide};
 }
@@ -136,7 +137,7 @@ function ringSettings(input) {
 
 export function setTubeRows(input,rows) {
   const ring=ringSettings(input);
-  if(rows===1) return ring.fanBeforeWall || ringSettings({...ring,wallMode:false});
+  if(rows===1) return ringSettings({...(ring.fanBeforeWall||ring),originX:ring.originX,originY:ring.originY,wallMode:false});
   return ringSettings({...ring,wallRows:rows,uprightWall:true,wallMode:true,
     fanBeforeWall:ring.wallMode?ring.fanBeforeWall:ring});
 }
@@ -144,14 +145,56 @@ export function normalizeAssembly(input={}) {
   const list=Array.isArray(input?.rings) && input.rings.length ? input.rings.slice(0,MAX_RINGS) : [input];
   return {rings:list.map(ringSettings), selected:Math.round(bounded(input?.selected,0,[0,list.length-1]))};
 }
-export function nestedRing(existingRings) {
-  const rings=Array.isArray(existingRings)?existingRings:[];
+export function nestedRing(existingRings,selected=0) {
+  const rings=Array.isArray(existingRings)?existingRings.map(ringSettings):[];
   if (!rings.length) return ringSettings(DEFAULTS);
-  const smallest=rings.reduce((a,b)=>a.baseRadius<b.baseRadius?a:b);
-  const s=ringSettings(smallest);
-  return ringSettings({...s, baseRadius:s.baseRadius*.70, ringRadius:s.ringRadius*.70,
+  if (rings.length>=MAX_RINGS)return null;
+  const host=rings[selected]??rings[0];
+  const concentric=rings.filter(r=>r.originX===host.originX && r.originY===host.originY);
+  const s=concentric.reduce((a,b)=>a.baseRadius<b.baseRadius?a:b);
+  const next=ringSettings({...s, baseRadius:s.baseRadius*.70, ringRadius:s.ringRadius*.70,
     x:s.x*.70,y:s.y*.70,z:s.z*.86,diameter:s.diameter*.78,overhang:s.overhang*.70,
     wallMode:false, count:Math.max(6,Math.round(s.count*.78))});
+  return checkedAssembly({rings:[...rings,next]}).valid?next:null;
+}
+
+// Place the new footprint beside the selected one. Also test other edges
+// when a neighbour or the site boundary already occupies that position.
+export function besideRing(input, {fullCircle=false}={}) {
+  const state=normalizeAssembly(input);
+  if(state.rings.length>=MAX_RINGS)return null;
+  const model=checkedAssembly(state);
+  if(!model.valid)return null;
+  const selected=state.rings[state.selected];
+  const shape=fullCircle ? ringSettings({...DEFAULTS,baseShape:'circle',ringShape:'circle',profile:'round',
+    x:0,y:0,yaw:0,tiltX:0,tiltY:0,twist:24}) : selected;
+  const original=checkedAssembly(shape);
+  if(!original.valid)return null;
+  function footprint(layer) {
+    const r=layer.settings;
+    const half=[r.baseRadius,r.baseRadius*(r.baseShape==='oval'?r.baseAspect:1)], center=[r.originX,r.originY];
+    return {min:half.map((v,i)=>Math.min(layer.bounds.min[i],center[i]-v)),
+      max:half.map((v,i)=>Math.max(layer.bounds.max[i],center[i]+v))};
+  }
+  const box=footprint(original.layers[0]), boxes=model.layers.map(footprint);
+  const target=[selected.originX,selected.originY], origin=[shape.originX,shape.originY];
+  const gap=Math.max(300,2*shape.diameter), candidates=[];
+  for(const other of boxes)for(const axis of [0,1])for(const sign of [1,-1]) {
+    const pos=[...target];
+    pos[axis]=sign>0 ? Math.ceil(other.max[axis]+gap-(box.min[axis]-origin[axis])) :
+      Math.floor(other.min[axis]-gap-(box.max[axis]-origin[axis]));
+    if(pos.some((p,i)=>p<LIMITS[i?'originY':'originX'][0]||p>LIMITS[i?'originY':'originX'][1]))continue;
+    const offset=pos.map((p,i)=>p-origin[i]);
+    if(boxes.some(b=>[0,1].every(i=>box.min[i]+offset[i]<b.max[i]+gap && box.max[i]+offset[i]>b.min[i]-gap)))continue;
+    candidates.push({pos,distance:Math.hypot(pos[0]-target[0],pos[1]-target[1]),axis,sign});
+  }
+  // Prefer the X direction for a row of columns while it remains nearby.
+  candidates.sort((a,b)=>a.axis-b.axis || a.distance-b.distance || b.sign-a.sign);
+  for(const {pos} of candidates){
+    const next=ringSettings({...shape,originX:pos[0],originY:pos[1]});
+    if(checkedAssembly({rings:[...state.rings,next]}).valid)return next;
+  }
+  return null;
 }
 export function photoAssembly() {
   return normalizeAssembly({rings:[
@@ -261,9 +304,11 @@ function touchingOvalRows(s,start,span) {
 
 // A slat is broad along u; v points through its narrow thickness. Use the same
 // material frame for the bolt, the solid collision test, and the displayed post.
-function postFrame(rod) {
+function localTangent(base,s){return [s.originY-base[1],base[0]-s.originX,0];}
+
+function postFrame(rod,s) {
   const axis=unit(sub(rod.tip,rod.base));
-  let tangent=[-rod.base[1],rod.base[0],0];
+  let tangent=localTangent(rod.base,s);
   tangent=sub(tangent,mul(axis,dot(tangent,axis)));
   if(sq(tangent)<1e-6)tangent=cross(axis,Math.abs(axis[2])<.8?basis[2]:basis[1]);
   const u=unit(tangent);
@@ -271,7 +316,7 @@ function postFrame(rod) {
 }
 
 function postJoint(rod,s,railRadius,railTangent,topMounted) {
-  const {axis,u,v}=postFrame(rod), d=s.diameter;
+  const {axis,u,v}=postFrame(rod,s), d=s.diameter;
   const radius=Math.min(d*.071,railRadius*.40);
   const headRadius=radius*2.15;
   if(topMounted) {
@@ -391,7 +436,7 @@ function contactChain(layer,closed) {
   for(const rod of straws){rod.contactAngles=[];rows[rod.row].push(rod);}
   let maxContactErrorMM=0,contacts=0;
   const record=(a,b)=>{
-    const dir=unit3(subtract(b.base,a.base)),u=unit3([-a.base[1],a.base[0],0]),v=[-u[1],u[0],0];
+    const dir=unit3(subtract(b.base,a.base)),u=unit3(localTangent(a.base,s)),v=[-u[1],u[0],0];
     a.contactAngles.push(Math.atan2(dot3(dir,v),dot3(dir,u)));
   };
   for(let i=1;i<rows.length;i++) {
@@ -423,10 +468,10 @@ export function buildAssembly(input={}) {
 // Look radially through each wall section. Intersect the actual finite tube
 // (inscribed 16-sided prism, as drawn) with the section plane, then union its
 // occupied angular intervals. This catches holes hidden in a side view.
-function rodPrism(rod,radius) {
+function rodPrism(rod,radius,s) {
   const axis=unit3(subtract(rod.tip,rod.base));
   if(axis[2]<=1e-8)return null;
-  let tangent=[-rod.base[1],rod.base[0],0];
+  let tangent=localTangent(rod.base,s);
   const overlap=dot3(tangent,axis);
   tangent=tangent.map((v,k)=>v-axis[k]*overlap);
   if(Math.hypot(...tangent)<1e-5) tangent=cross3(axis,Math.abs(axis[2])<.8?[0,0,1]:[0,1,0]);
@@ -484,13 +529,13 @@ function angularGap(prisms,center,ux,uy,start,span) {
 
 function wallCoverage(layer) {
   const s=layer.settings, contour=contours(s), start=radians(s.arcStart),span=radians(s.arcSpan);
-  const prisms=layer.straws.filter(rod=>rod.fits).map(rod=>rodPrism(rod,s.diameter/2)).filter(Boolean);
+  const prisms=layer.straws.filter(rod=>rod.fits).map(rod=>rodPrism(rod,s.diameter/2,s)).filter(Boolean);
   const vertical=layer.straws.every(rod=>Math.hypot(rod.base[0]-rod.guide[0],rod.base[1]-rod.guide[1])<1e-6
     && Math.abs(rod.guide[2]-s.z)<1e-6);
   const levels=vertical?[.5]:[0,.125,.25,.375,.5,.625,.75,.875,1];
   let maxGapMM=0;
   for(const f of levels) {
-    const center=[s.x*f,s.y*f,s.z*f];
+    const center=[s.originX+s.x*f,s.originY+s.y*f,s.z*f];
     function radial(t) {
       const base=contour.base(t),guide=contour.guide(t);
       return base.map((x,k)=>x+f*(guide[k]-x)-center[k]);
@@ -534,7 +579,7 @@ function axesDistance(a,b) {
 }
 
 function rodSolid(rod,settings) {
-  const {axis,u,v}=postFrame(rod), d=settings.diameter, slat=settings.profile==='slat';
+  const {axis,u,v}=postFrame(rod,settings), d=settings.diameter, slat=settings.profile==='slat';
   const ru=d/2-inset, rv=(slat?d*.18:d/2)-inset;
   const supportRadius=(x,y)=>slat?Math.abs(x)+Math.abs(y):Math.hypot(x,y);
   const topDrop=supportRadius(ru*u[2],rv*v[2]);
@@ -682,6 +727,10 @@ export function checkedAssembly(input) {
   if(collision){
     const describe=p=>(p.rail?'obręcz':(p.fixing?'mocowanie słupka ':'słomka ')+(p.index+1))+' (pierścień '+(p.layer+1)+', rząd '+(p.row+1)+')';
     return reject('Kolizja: '+collision.map(describe).join(' i ')+'. Zmień rozstaw, skręt lub położenie pierścienia.');
+  }
+  for(const part of parts){
+    extend(model.layers[part.layer].bounds,part.min);extend(model.layers[part.layer].bounds,part.max);
+    extend(model.bounds,part.min);extend(model.bounds,part.max);
   }
   return model;
 }

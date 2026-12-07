@@ -10,9 +10,10 @@
 .straw-scene{position:relative;height:clamp(340px,60vh,700px)}
 .straw-scene canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-4px}
 .straw-scene canvas:active{cursor:grabbing}
-.straw-camera-tools{position:absolute;bottom:12px;right:12px;display:flex;gap:6px}
+.straw-camera-tools{position:absolute;bottom:12px;right:12px;left:12px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;pointer-events:none}
 .straw-camera-tools button,.straw-tabs button,.straw-number input{font:inherit;color:inherit}
-.straw-camera-tools button{min-height:38px;padding:5px 12px;border:1px solid #aebdb4;border-radius:24px;background:#fffef9ed;font-size:.8rem;cursor:pointer}
+.straw-camera-tools button{min-height:38px;padding:5px 12px;border:1px solid #aebdb4;border-radius:24px;background:#fffef9ed;font-size:.8rem;cursor:pointer;pointer-events:auto}
+.straw-camera-tools button[aria-pressed=true]{background:var(--st-accent);color:white}
 .straw-readout{min-height:41px;padding:8px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;border-top:1px solid var(--st-line);background:#fbfbf5;color:#384c44;font-size:.84rem;font-variant-numeric:tabular-nums}
 .straw-connections{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
 .straw-connections input{accent-color:var(--st-accent);margin:0}
@@ -58,7 +59,11 @@
 .straw-ring-buttons{display:flex;gap:5px;flex-wrap:wrap;margin:7px 0}
 .straw-ring-buttons button{padding:6px 9px;font-size:.83rem;min-height:33px}
 .straw-ring-buttons button[aria-pressed=true]{background:var(--st-accent);border-color:var(--st-accent);color:white}
-.straw-rings [data-add]{font-size:.84rem;font-weight:600;padding:7px 9px;background:#f0f4ee;color:var(--st-accent)}
+.straw-additions{display:flex;flex-wrap:wrap;gap:5px}
+.straw-additions button{font-size:.8rem;padding:7px 9px}
+.straw-additions [data-add-column]{background:#e5efe8;color:var(--st-accent);font-weight:650}
+.straw-origins{margin-top:9px;border-top:1px solid var(--st-line);padding-top:7px}
+.straw-origins summary{cursor:pointer;font-size:.88rem;font-weight:600}
 .straw-help,.straw-storage{margin:5px 0 8px;color:var(--st-muted);font-size:.83rem;line-height:1.45}
 .straw-public{margin:0;background:#faf9f5}
 .straw-public header.straw-mast{border-bottom:1px solid var(--st-line)}

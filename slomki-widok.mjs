@@ -13,6 +13,7 @@ const along = (p, u, distance) => p.map((n, i) => n + u[i]*distance);
 function prepareLayer(layer) {
   const diameter = layer.settings.diameter;
   const slat = layer.settings.profile === 'slat';
+  const origin = [layer.settings.originX ?? 0,layer.settings.originY ?? 0,0];
   const rods = [];
   for (const [index,rod] of layer.straws.entries()) {
     if (rod.fits === false || rod.axisDefined === false) continue;
@@ -20,7 +21,7 @@ function prepareLayer(layer) {
     const length = Math.hypot(...delta);
     if (length < .001 || delta[2] <= .000001) continue;
     const axis = unit(delta);
-    let tangent = [-rod.base[1],rod.base[0],0];
+    let tangent = [origin[1]-rod.base[1],rod.base[0]-origin[0],0];
     tangent = sub(tangent,axis.map(n=>n*dot(tangent,axis)));
     if (Math.hypot(...tangent) < .001)
       tangent = Math.abs(axis[2])<.8 ? cross(axis,[0,0,1]) : cross(axis,[0,1,0]);
@@ -30,7 +31,7 @@ function prepareLayer(layer) {
       tint:.96+.04*Math.sin(index*17.3)});
   }
 
-  return {rods,slat,diameter,loops:layer.ringLoops||[layer.ringLoop],
+  return {rods,slat,diameter,origin,loops:layer.ringLoops||[layer.ringLoop],
     closed:layer.railClosed??(layer.settings.arcSpan??360)===360,fasteners:layer.fasteners??[],
     baseLoop:layer.baseLoop,railRadius:layer.railRadius??clamp(diameter*.47,8,42)};
 }
@@ -322,33 +323,51 @@ function drawFace(a,b,c,color,width,height,depth,rgba) {
   }
 }
 
-function drawGround(ctx,project,layers,scale,width,height) {
+function drawGround(ctx,project,layers,width,height,movingLayer) {
   const bg=ctx.createLinearGradient(0,0,0,height);
   bg.addColorStop(0,'#f8f6ef');bg.addColorStop(1,'#e9e6db');
   ctx.fillStyle=bg;ctx.fillRect(0,0,width,height);
-  let radius=300,hasFoot=false;
   let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
-  for(const layer of layers) for(const {base} of layer.rods){
-    hasFoot=true;const p=project(base);
-    minX=Math.min(minX,p[0]);maxX=Math.max(maxX,p[0]);
-    minY=Math.min(minY,p[1]);maxY=Math.max(maxY,p[1]);
-    radius=Math.max(radius,Math.hypot(base[0],base[1])*1.65);
+  for(const layer of layers) for(const {base:[x,y]} of layer.rods){
+    minX=Math.min(minX,x);maxX=Math.max(maxX,x);
+    minY=Math.min(minY,y);maxY=Math.max(maxY,y);
   }
-  if(!hasFoot)return;
+  if(!Number.isFinite(minX))return;
+  const cx=(minX+maxX)/2,cy=(minY+maxY)/2;
+  const radius=Math.max(300,Math.hypot(maxX-minX,maxY-minY)*.70);
   const spacing=10**Math.floor(Math.log10(radius*.8))*.5;
   ctx.beginPath();ctx.lineCap='butt';
-  for(let i=-Math.floor(radius/spacing);i<=Math.floor(radius/spacing);i++){
-    const n=i*spacing, half=Math.sqrt(Math.max(0,radius*radius-n*n));
-    for(const [a,b] of [[[-half,n,0],[half,n,0]],[[n,-half,0],[n,half,0]]]){
+  for (const vertical of [true,false]){
+    const c=vertical?cx:cy;
+    for(let i=Math.ceil((c-radius)/spacing);i<=Math.floor((c+radius)/spacing);i++){
+      const n=i*spacing,half=Math.sqrt(Math.max(0,radius*radius-(n-c)**2));
+      const [a,b]=vertical?[[n,cy-half,0],[n,cy+half,0]]:[[cx-half,n,0],[cx+half,n,0]];
       const p=project(a),q=project(b);ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);
     }
   }
   ctx.strokeStyle='rgba(83,91,69,.105)';ctx.lineWidth=width/1600;ctx.stroke();
-  const rx=Math.max(2,(maxX-minX)*.68),ry=Math.max(2,(maxY-minY)*.68,rx*.055);
-  ctx.save();ctx.translate((minX+maxX)/2,(minY+maxY)/2);ctx.scale(rx,ry);
-  const shadow=ctx.createRadialGradient(0,0,0,0,0,1);
-  shadow.addColorStop(0,'rgba(81,71,48,.20)');shadow.addColorStop(.7,'rgba(91,78,57,.11)');shadow.addColorStop(1,'rgba(91,78,57,0)');
-  ctx.fillStyle=shadow;ctx.fillRect(-1,-1,2,2);ctx.restore();
+  for(const layer of layers){
+    let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
+    for(const rod of layer.rods){
+      const [x,y]=project(rod.base);
+      left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x);bottom=Math.max(bottom,y);
+    }
+    if(!Number.isFinite(left))continue;
+    const rx=Math.max(2,(right-left)*.68),ry=Math.max(2,(bottom-top)*.68,rx*.055);
+    ctx.save();ctx.translate((left+right)/2,(top+bottom)/2);ctx.scale(rx,ry);
+    const shadow=ctx.createRadialGradient(0,0,0,0,0,1);
+    shadow.addColorStop(0,'rgba(81,71,48,.16)');shadow.addColorStop(.7,'rgba(91,78,57,.09)');shadow.addColorStop(1,'rgba(91,78,57,0)');
+    ctx.fillStyle=shadow;ctx.fillRect(-1,-1,2,2);ctx.restore();
+  }
+  if(movingLayer && movingLayer.baseLoop?.length){
+    ctx.save();ctx.beginPath();ctx.setLineDash([5,4]);ctx.lineWidth=Math.max(1.5,width/650);
+    for(const [i,point] of movingLayer.baseLoop.entries()){
+      const [x,y]=project(point);
+      if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    }
+    if(movingLayer.closed)ctx.closePath();
+    ctx.strokeStyle='#08786c';ctx.stroke();ctx.restore();
+  }
 }
 
 export function createStrawView(canvas) {
@@ -357,6 +376,7 @@ export function createStrawView(canvas) {
   let gpu=gpuRenderer(layer),fallback,layerCtx;
   let model,layers=[],assets=[],frame,zoom=1,yaw=HOME_YAW,pitch=HOME_PITCH,raf=0,depth,pixels;
   let disposed=false,highlightConnections=true,focusedJoint=null;
+  let moveColumn=null,moveDrag=null;
   const active=new Map(),abort=new AbortController();
   const previousTouch=canvas.style.touchAction;
   canvas.style.touchAction='none';
@@ -401,6 +421,14 @@ export function createStrawView(canvas) {
   function fit() {
     focusedJoint=null;
     yaw=layers.length>1?.01:HOME_YAW;pitch=layers.length>1?.09:HOME_PITCH;
+    let widest=0;
+    for(let i=1;i<layers.length;i++)for(let j=0;j<i;j++){
+      const [dx,dy]=sub(layers[i].origin,layers[j].origin),distance=Math.hypot(dx,dy);
+      if(distance>widest){
+        widest=distance;yaw=Math.atan2(dy,dx);pitch=.28;
+      }
+    }
+    if(moveColumn){yaw=0;pitch=Math.PI/2;}
     zoom=1;adjustFrame();queue();
   }
   function focusConnection() {
@@ -440,7 +468,7 @@ export function createStrawView(canvas) {
       return [w*.5+scale*dot(v,basis[0]),h*.5+scale*dot(v,basis[1]),dot(v,basis[2])];
     }
     const selected=model.settings.selected??0;
-    drawGround(ctx,project,layers,scale,w,h);
+    drawGround(ctx,project,layers,w,h,moveColumn?layers[selected]:null);
     if(gpu){
       if(layer.width!==w||layer.height!==h){layer.width=w;layer.height=h;}
       const depthSpan=Math.max(100,Math.hypot(...sub(model.bounds.max,model.bounds.min))*2+Math.hypot(...sub(frame.center,model.bounds.min)));
@@ -476,6 +504,13 @@ export function createStrawView(canvas) {
   function on(type,handler,options={}) {canvas.addEventListener(type,handler,{...options,signal:abort.signal});}
   on('pointerdown',e=>{
     if (e.button!==0 || active.size>=2) return;
+    if(moveColumn){
+      if(active.size||!frame||!model)return;
+      const box=canvas.getBoundingClientRect(),selected=layers[model.settings.selected??0];
+      const scale=zoom*Math.min(.85*box.width/frame.spanX,.85*box.height/frame.spanY);
+      if(!selected || !(scale>0))return;
+      moveDrag={x:e.clientX,y:e.clientY,origin:selected.origin,scale};
+    }
     active.set(e.pointerId,[e.clientX,e.clientY]);canvas.setPointerCapture(e.pointerId);
     canvas.style.cursor='grabbing';
   });
@@ -485,15 +520,31 @@ export function createStrawView(canvas) {
     const other=[...active.entries()].find(([id])=>id!==e.pointerId);
     const p=[e.clientX,e.clientY];
     active.set(e.pointerId,p);
-    if (other) {
+    if(moveDrag && moveColumn){
+      moveColumn(Math.round(moveDrag.origin[0]+(p[0]-moveDrag.x)/moveDrag.scale),
+        Math.round(moveDrag.origin[1]-(p[1]-moveDrag.y)/moveDrag.scale));
+    } else if (other) {
       const q=other[1],prev=Math.hypot(last[0]-q[0],last[1]-q[1]),next=Math.hypot(p[0]-q[0],p[1]-q[1]);
       if (prev>2 && next>2) zoomBy(next/prev);
     } else orbit(p[0]-last[0],p[1]-last[1]);
   });
-  function release(e) {active.delete(e.pointerId);if (!active.size) canvas.style.cursor='grab';}
+  function release(e) {
+    active.delete(e.pointerId);
+    if(!active.size){
+      canvas.style.cursor=moveColumn?'move':'grab';
+      if(moveDrag){moveDrag=null;adjustFrame(true);queue();}
+    }
+  }
   on('pointerup',release);on('pointercancel',release);on('lostpointercapture',release);
-  on('wheel',e=>{e.preventDefault();const units=e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1;zoomBy(Math.exp(-e.deltaY*units*.0015));},{passive:false});
+  on('wheel',e=>{e.preventDefault();if(moveDrag)return;const units=e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1;zoomBy(Math.exp(-e.deltaY*units*.0015));},{passive:false});
   on('keydown',e=>{
+    if(moveColumn&&e.key.startsWith('Arrow')&&model){
+      e.preventDefault();
+      const [x,y]=layers[model.settings.selected??0].origin,step=e.shiftKey?100:10;
+      const delta={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,step],ArrowDown:[0,-step]}[e.key];
+      if(delta)moveColumn(x+delta[0],y+delta[1]);
+      return;
+    }
     const commands={ArrowLeft:()=>orbit(-10,0),ArrowRight:()=>orbit(10,0),ArrowUp:()=>orbit(0,10),ArrowDown:()=>orbit(0,-10),'+':()=>zoomBy(1.15),'=':()=>zoomBy(1.15),'-':()=>zoomBy(1/1.15),Home:fit};
     if (Object.hasOwn(commands,e.key)) {e.preventDefault();commands[e.key]();}
   });
@@ -517,16 +568,23 @@ export function createStrawView(canvas) {
       const selectionChanged=model?.settings.selected!==newModel.settings.selected;
       layers=nextLayers;assets=nextAssets;model=newModel;
       const selected=layers[newModel.settings.selected??0];
-      if(focusedJoint!==null && selected?.fasteners.length){
+      if(moveDrag)queue();
+      else if(old.length!==next.length)fit();
+      else if(focusedJoint!==null && selected?.fasteners.length){
         if(selectionChanged)focusConnection();
         else frameConnection(selected.fasteners[Math.min(focusedJoint,selected.fasteners.length-1)],selected);
       }
       else if(!frame||focusedJoint!==null)fit();
-      else if(old.length!==next.length)adjustFrame();
       else if(zoom<=1 && layers.some((l,i)=>l!==old[i]))adjustFrame(true);
       queue();
     },
     resetView:fit,focusConnection,
+    setColumnMove(callback){
+      moveColumn=typeof callback==='function'?callback:null;
+      moveDrag=null;active.clear();canvas.style.cursor=moveColumn?'move':'grab';
+      if(moveColumn){focusedJoint=null;yaw=0;pitch=Math.PI/2;zoom=1;adjustFrame();}
+      queue();
+    },
     topView(){focusedJoint=null;yaw=0;pitch=Math.PI/2;zoom=1;adjustFrame();queue();},
     setShowConnections(value){highlightConnections=Boolean(value);queue();},
     dispose() {
