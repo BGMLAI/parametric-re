@@ -246,7 +246,11 @@ function postJoint(rod,s,railRadius,railTangent,topMounted) {
   const nu=Math.abs(dot(normal,u)), nv=Math.abs(dot(normal,v));
   const isSlat=s.profile==='slat', ru=d*.5, rv=d*.18;
   const support=isSlat?nu*ru+nv*rv:ru;
-  const sideDepth=isSlat?Math.min(ru/(nu||1e-12),rv/(nv||1e-12)):ru;
+  const sideU=ru/(nu||1e-12),sideV=rv/(nv||1e-12);
+  const sideDepth=isSlat?Math.min(sideU,sideV):ru;
+  // Seat the outer washer flat on the face that the oblique bore exits.
+  const face=sideU<sideV?u:v;
+  const endNormal=isSlat?mul(face,-Math.sign(dot(normal,face))):mul(normal,-1);
   // Reserve solid material above a transverse bore even when the stock
   // finishes exactly at the design guide. An exposed pin spans the setback.
   const height=Math.min(rod.reach,rod.length-headRadius*1.5);
@@ -254,7 +258,7 @@ function postJoint(rod,s,railRadius,railTangent,topMounted) {
   const railPoint=add(center,mul(normal,support+railRadius+d*.025));
   return {railPoint,start:add(railPoint,mul(normal,railRadius)),end:sub(center,mul(normal,sideDepth)),
     spacerStart:add(center,mul(normal,sideDepth)),spacerEnd:sub(railPoint,mul(normal,railRadius)),
-    spacerRadius:headRadius*.91,radius,headRadius,endHead:true};
+    spacerRadius:headRadius*.91,radius,headRadius,endNormal,endHead:true};
 }
 
 function buildLayer(s,index) {
@@ -526,7 +530,7 @@ function cylinderPart(start,end,outerRadius) {
 function fixingParts(f) {
   const axis=unit(sub(f.start,f.end)),head=mul(axis,.3*f.headRadius);
   const parts=[cylinderPart(f.end,f.start,f.radius),cylinderPart(f.start,add(f.start,head),f.headRadius)];
-  if(f.endHead)parts.push(cylinderPart(sub(f.end,head),f.end,f.headRadius));
+  if(f.endHead)parts.push(cylinderPart(f.end,add(f.end,mul(f.endNormal,.3*f.headRadius)),f.headRadius));
   if(f.spacerStart)parts.push(cylinderPart(f.spacerStart,f.spacerEnd,f.spacerRadius));
   if(f.capCenter)parts.push(cylinderPart(f.capCenter,add(f.capCenter,mul(f.capNormal,f.capThickness)),f.capRadius));
   return parts;

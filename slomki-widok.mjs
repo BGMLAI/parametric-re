@@ -134,8 +134,10 @@ function fittingMesh(layer){
     tube([joint.start,joint.end],joint.radius,false,plane);
     const thickness=joint.headDepth??joint.headRadius*.3;
     tube([along(joint.start,axis,-thickness),joint.start],joint.headRadius,false,plane);
-    if(joint.endHead!==false)
-      tube([joint.end,along(joint.end,axis,thickness)],joint.headRadius,false,plane);
+    if(joint.endHead!==false){
+      const normal=joint.endNormal??axis;
+      tube([joint.end,along(joint.end,normal,thickness)],joint.headRadius,false,transverse(normal));
+    }
   }
   return {vertices:new Float32Array(vertices),indices:new Uint32Array(indices),railCount};
 }
@@ -409,7 +411,7 @@ export function createStrawView(canvas) {
     const joint=layer.fasteners.reduce((best,j)=>dot(j.start,front)>dot(best.start,front)?j:best);
     const towardsPost=unit(sub(joint.end,joint.start));
     const sign=joint.endHead===false||dot(towardsPost,front)<0?-1:1;
-    const face=towardsPost.map(n=>n*sign);
+    const face=sign>0&&joint.endNormal?joint.endNormal:towardsPost.map(n=>n*sign);
     // Look slightly across the face, showing the connection's depth and the rail beside it.
     const phi=Math.atan2(face[0],-face[1]);
     if(Math.hypot(face[0],face[1])>.01)yaw=phi+.38;
