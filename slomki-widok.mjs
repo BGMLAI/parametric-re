@@ -31,6 +31,7 @@ function prepareLayer(layer) {
   }
 
   return {rods,slat,diameter,loops:layer.ringLoops||[layer.ringLoop],
+    closed:layer.railClosed??(layer.settings.arcSpan??360)===360,fasteners:layer.fasteners??[],
     baseLoop:layer.baseLoop,railRadius:layer.railRadius??clamp(diameter*.47,8,42)};
 }
 
@@ -58,25 +59,85 @@ function profileMesh(slat,contacts=[]) {
   return new Float32Array(verts);
 }
 
-// Continuous toroidal rails; no independent segment end caps at the bends.
-function railMesh(layer){
+// The same indexed solids are drawn by WebGL and the software depth buffer.
+function fittingMesh(layer){
   const vertices=[],indices=[];
-  for(const loop of layer.loops){
-    if(!loop||loop.length<3)continue;
-    const count=loop.length, start=vertices.length/7, sides=8;
-    const plane=unit(cross(sub(loop[1],loop[0]),sub(loop[Math.floor(count/2)],loop[0])));
-    for(let i=0;i<count;i++){
-      const tangent=unit(sub(loop[(i+1)%count],loop[(i+count-1)%count]));
-      const out=unit(cross(tangent,plane));
+  const sides=12;
+  function tube(loop,radius,closed,plane,roundEnds=false){
+    const count=loop.length,start=vertices.length/7;
+    if(count<2)return;
+    function cap(i,normal) {
+      if(roundEnds) {
+        let previous=start+i*sides;
+        for(let band=1;band<=3;band++){
+          const first=vertices.length/7,angle=Math.PI*band/8;
+          for(let j=0;j<sides;j++){
+            const side=(start+i*sides+j)*7+3;
+            const n=normal.map((v,k)=>v*Math.sin(angle)+vertices[side+k]*Math.cos(angle));
+            vertices.push(...along(loop[i],n,radius),...n,0);
+            const next=(j+1)%sides;
+            indices.push(previous+j,previous+next,first+next,previous+j,first+next,first+j);
+          }
+          previous=first;
+        }
+        const tip=vertices.length/7;
+        vertices.push(...along(loop[i],normal,radius),...normal,0);
+        for(let j=0;j<sides;j++)indices.push(previous+j,previous+(j+1)%sides,tip);
+        return;
+      }
+      const center=vertices.length/7;
+      vertices.push(...loop[i],...normal,0);
       for(let j=0;j<sides;j++){
-        const a=TAU*j/sides, normal=out.map((v,k)=>v*Math.cos(a)+plane[k]*Math.sin(a));
-        vertices.push(...along(loop[i],normal,layer.railRadius),...normal,0);
+        const offset=(start+i*sides+j)*7;
+        vertices.push(vertices[offset],vertices[offset+1],vertices[offset+2],...normal,0);
+      }
+      for(let j=0;j<sides;j++)indices.push(center,center+1+j,center+1+(j+1)%sides);
+    }
+    let firstTangent,lastTangent;
+    for(let i=0;i<count;i++){
+      const before=closed?(i+count-1)%count:Math.max(0,i-1);
+      const after=closed?(i+1)%count:Math.min(count-1,i+1);
+      const tangent=unit(sub(loop[after],loop[before]));
+      if(i===0)firstTangent=tangent;
+      if(i===count-1)lastTangent=tangent;
+      const out=unit(cross(tangent,plane));
+      const up=cross(out,tangent);
+      for(let j=0;j<sides;j++){
+        const a=TAU*j/sides, normal=out.map((v,k)=>v*Math.cos(a)+up[k]*Math.sin(a));
+        vertices.push(...along(loop[i],normal,radius),...normal,0);
+        if(!closed&&i===count-1)continue;
         const row=i*sides, next=(i+1)%count*sides, j1=(j+1)%sides;
         indices.push(start+row+j,start+row+j1,start+next+j1,start+row+j,start+next+j1,start+next+j);
       }
     }
+    if(!closed){cap(0,firstTangent.map(n=>-n));cap(count-1,lastTangent);}
   }
-  return {vertices:new Float32Array(vertices),indices:new Uint32Array(indices)};
+  const transverse=axis=>unit(cross(axis,Math.abs(axis[2])<.8?[0,0,1]:[0,1,0]));
+  for(const loop of layer.loops){
+    if(!loop||loop.length<2)continue;
+    const t=unit(sub(loop[1],loop[0]));
+    const middle=loop[Math.max(1,Math.floor(loop.length/2))];
+    const normal=cross(t,sub(middle,loop[0]));
+    tube(loop,layer.railRadius,layer.closed,Math.hypot(...normal)>.00001?unit(normal):transverse(t),true);
+  }
+  for(const joint of layer.fasteners){
+    if(joint.capCenter)
+      tube([joint.capCenter,along(joint.capCenter,joint.capNormal,joint.capThickness)],
+        joint.capRadius,false,transverse(joint.capNormal));
+    if(joint.spacerStart && Math.hypot(...sub(joint.spacerEnd,joint.spacerStart))>.00001)
+      tube([joint.spacerStart,joint.spacerEnd],joint.spacerRadius,false,
+        transverse(unit(sub(joint.spacerEnd,joint.spacerStart))));
+  }
+  const railCount=indices.length;
+  for(const joint of layer.fasteners){
+    const axis=unit(sub(joint.end,joint.start)),plane=transverse(axis);
+    tube([joint.start,joint.end],joint.radius,false,plane);
+    const thickness=joint.headDepth??joint.headRadius*.3;
+    tube([along(joint.start,axis,-thickness),joint.start],joint.headRadius,false,plane);
+    if(joint.endHead!==false)
+      tube([joint.end,along(joint.end,axis,thickness)],joint.headRadius,false,plane);
+  }
+  return {vertices:new Float32Array(vertices),indices:new Uint32Array(indices),railCount};
 }
 
 function gpuRenderer(target) {
@@ -147,15 +208,16 @@ function gpuRenderer(target) {
       const profile=key?uploadProfile(false,group[0].contacts):profiles[Number(layer.slat)];
       batches.push({instances:buffer(gl.ARRAY_BUFFER,rods),profile,count:group.length,ownProfile:!!key});
     }
-    const rail=railMesh(layer);
+    const rail=fittingMesh(layer);
     return {batches,
-      rails:buffer(gl.ARRAY_BUFFER,rail.vertices),indices:buffer(gl.ELEMENT_ARRAY_BUFFER,rail.indices),indexCount:rail.indices.length};
+      rails:buffer(gl.ARRAY_BUFFER,rail.vertices),indices:buffer(gl.ELEMENT_ARRAY_BUFFER,rail.indices),
+      indexCount:rail.indices.length,railCount:rail.railCount};
   }
   function release(l){
     for(const batch of l.batches){gl.deleteBuffer(batch.instances);if(batch.ownProfile)gl.deleteBuffer(batch.profile.buffer);}
     gl.deleteBuffer(l.rails);gl.deleteBuffer(l.indices);
   }
-  function render(layers,selected,center,basis,scale,w,h,depthSpan){
+  function render(layers,selected,center,basis,scale,w,h,depthSpan,highlightConnections){
     gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
     for(const [i,key] of ['right','down','front'].entries())gl.uniform3fv(uniforms[key],basis[i]);
@@ -171,13 +233,17 @@ function gpuRenderer(target) {
       for(let loc=3;loc<=7;loc++){gl.disableVertexAttribArray(loc);gl.vertexAttribDivisor(loc,0);}
       gl.uniform1i(uniforms.rail,1);gl.uniform3fv(uniforms.material,i===selected?ACTIVE_RAIL:RAIL);
       shapeAttrs(layer.rails);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,layer.indices);
-      gl.drawElements(gl.TRIANGLES,layer.indexCount,gl.UNSIGNED_INT,0);
+      gl.drawElements(gl.TRIANGLES,layer.railCount,gl.UNSIGNED_INT,0);
+      gl.uniform3fv(uniforms.material,jointColor(highlightConnections,i===selected));
+      gl.drawElements(gl.TRIANGLES,layer.indexCount-layer.railCount,gl.UNSIGNED_INT,layer.railCount*4);
     }
   }
   return {upload,release,render,dispose(){profiles.forEach(p=>gl.deleteBuffer(p.buffer));gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();}};
 }
 
 const WOOD=[.92,.73,.50], ACTIVE_RAIL=[.43,.55,.46], RAIL=[.60,.54,.43];
+const PIN=[.57,.56,.50], ACTIVE_PIN=[.05,.68,.61], OTHER_PIN=[.19,.53,.49];
+const jointColor=(highlight,selected)=>highlight?(selected?ACTIVE_PIN:OTHER_PIN):PIN;
 
 function contactKey(rod){
   return rod.contacts?.map(a=>Math.round(a*1e7)).sort((a,b)=>a-b).join(',')||'';
@@ -194,7 +260,7 @@ function indexedProfile(slat,contacts){
 }
 
 function softwareMesh(layer) {
-  const vertices=[],faces=[],profiles=new Map(),rail=railMesh(layer);
+  const vertices=[],faces=[],profiles=new Map(),rail=fittingMesh(layer);
   function light(normal){return .73+.21*dot(normal,LIGHT)+.06*Math.max(normal[2],0);}
   for(const rod of layer.rods){
     const key=contactKey(rod);
@@ -216,7 +282,8 @@ function softwareMesh(layer) {
     vertices.push([rail.vertices.subarray(i,i+3),light(rail.vertices.subarray(i+3,i+6))]);
   for(let i=0;i<rail.indices.length;i+=3)
     faces.push([offset+rail.indices[i],offset+rail.indices[i+1],offset+rail.indices[i+2]]);
-  return {vertices,faces,railStart,projected:vertices.map(([,light])=>[0,0,0,light])};
+  return {vertices,faces,railStart,jointStart:railStart+rail.railCount/3,
+    projected:vertices.map(([,light])=>[0,0,0,light])};
 }
 
 // A depth value at every sample keeps crossing rods and both halves of the ring
@@ -287,7 +354,7 @@ export function createStrawView(canvas) {
   const layer=document.createElement('canvas');
   let gpu=gpuRenderer(layer),fallback,layerCtx;
   let model,layers=[],assets=[],frame,zoom=1,yaw=HOME_YAW,pitch=HOME_PITCH,raf=0,depth,pixels;
-  let disposed=false;
+  let disposed=false,highlightConnections=true,focusedJoint=null;
   const active=new Map(),abort=new AbortController();
   const previousTouch=canvas.style.touchAction;
   canvas.style.touchAction='none';
@@ -330,8 +397,32 @@ export function createStrawView(canvas) {
     frame={center,spanX:Math.max(1,max[0]-min[0]),spanY:Math.max(1,max[1]-min[1])};
   }
   function fit() {
+    focusedJoint=null;
     yaw=layers.length>1?.01:HOME_YAW;pitch=layers.length>1?.09:HOME_PITCH;
     zoom=1;adjustFrame();queue();
+  }
+  function focusConnection() {
+    const selected=model?.settings.selected??0,layer=layers[selected];
+    if(!layer?.fasteners.length)return false;
+    const front=orient()[2];
+    // Pick the joint nearest the viewer so intervening rows rarely mask it.
+    const joint=layer.fasteners.reduce((best,j)=>dot(j.start,front)>dot(best.start,front)?j:best);
+    const towardsPost=unit(sub(joint.end,joint.start));
+    const sign=joint.endHead===false||dot(towardsPost,front)<0?-1:1;
+    const face=towardsPost.map(n=>n*sign);
+    // Look slightly across the face, showing the connection's depth and the rail beside it.
+    const phi=Math.atan2(face[0],-face[1]);
+    if(Math.hypot(face[0],face[1])>.01)yaw=phi+.38;
+    pitch=clamp(Math.asin(clamp(face[2],-1,1))+.12,.07,1.05);
+    focusedJoint=layer.fasteners.indexOf(joint);
+    frameConnection(joint,layer);
+    return true;
+  }
+  function frameConnection(joint,layer) {
+    const center=joint.start.map((n,k)=>(n+joint.end[k])/2);
+    const span=Math.max(40,layer.diameter*7.5);
+    frame={center,spanX:span,spanY:span};
+    zoom=1;queue();
   }
   function render() {
     raf=0;
@@ -351,7 +442,7 @@ export function createStrawView(canvas) {
     if(gpu){
       if(layer.width!==w||layer.height!==h){layer.width=w;layer.height=h;}
       const depthSpan=Math.max(100,Math.hypot(...sub(model.bounds.max,model.bounds.min))*2+Math.hypot(...sub(frame.center,model.bounds.min)));
-      gpu.render(assets,selected,frame.center,basis,scale,w,h,depthSpan);ctx.drawImage(layer,0,0);
+      gpu.render(assets,selected,frame.center,basis,scale,w,h,depthSpan,highlightConnections);ctx.drawImage(layer,0,0);
     }else{
       if(!pixels||fallback.width!==w||fallback.height!==h){
         fallback.width=w;fallback.height=h;pixels=layerCtx.createImageData(w,h);depth=new Float32Array(w*h);
@@ -368,7 +459,9 @@ export function createStrawView(canvas) {
           q[2]=x*basis[2][0]+y*basis[2][1]+z*basis[2][2];
         }
         const metal=(k===selected?ACTIVE_RAIL:RAIL).map(n=>255*n);
-        mesh.faces.forEach(([a,b,c],j)=>drawFace(points[a],points[b],points[c],j<mesh.railStart?wood:metal,w,h,depth,pixels.data));
+        const pin=jointColor(highlightConnections,k===selected).map(n=>255*n);
+        mesh.faces.forEach(([a,b,c],j)=>drawFace(points[a],points[b],points[c],
+          j<mesh.railStart?wood:j<mesh.jointStart?metal:pin,w,h,depth,pixels.data));
       });
       layerCtx.putImageData(pixels,0,0);ctx.drawImage(fallback,0,0);
     }
@@ -419,13 +512,20 @@ export function createStrawView(canvas) {
         if(gpu&&assets[i])gpu.release(assets[i]);
       }
       if(gpu)for(let i=next.length;i<assets.length;i++)gpu.release(assets[i]);
+      const selectionChanged=model?.settings.selected!==newModel.settings.selected;
       layers=nextLayers;assets=nextAssets;model=newModel;
-      if(!frame)fit();
+      const selected=layers[newModel.settings.selected??0];
+      if(focusedJoint!==null && selected?.fasteners.length){
+        if(selectionChanged)focusConnection();
+        else frameConnection(selected.fasteners[Math.min(focusedJoint,selected.fasteners.length-1)],selected);
+      }
+      else if(!frame||focusedJoint!==null)fit();
       else if(old.length!==next.length)adjustFrame();
       else if(zoom<=1 && layers.some((l,i)=>l!==old[i]))adjustFrame(true);
       queue();
     },
-    resetView:fit,
+    resetView:fit,focusConnection,
+    setShowConnections(value){highlightConnections=Boolean(value);queue();},
     dispose() {
       disposed=true;observer.disconnect();abort.abort();cancelAnimationFrame(raf);active.clear();
       if(gpu){assets.forEach(gpu.release);gpu.dispose();}

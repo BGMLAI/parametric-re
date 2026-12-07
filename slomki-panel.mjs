@@ -44,7 +44,7 @@ export function mountStraws(main) {
   const abort = new AbortController();
   main.innerHTML = `<section class="straw-editor" aria-labelledby="straw-title">
     <header class="straw-title"><h1 id="straw-title">Generator słomkowy</h1>
-      <p>Wybierz pierścień i zmień jego położenie. Proste słomki biegną od podstawy do obręczy.</p></header>
+      <p>Wybierz pierścień i zmień jego położenie. W otwartym wachlarzu obręcz spina słupki od pierwszego do ostatniego.</p></header>
     <div class="straw-examples" role="group" aria-label="Przykłady do edycji">
       <span>Przykłady</span><button type="button" data-example="single">Jeden pierścień</button>
       <button type="button" data-example="photo">Pawilon ze zdjęć</button><button type="button" data-example="wall">Ściana z tub</button>
@@ -53,9 +53,11 @@ export function mountStraws(main) {
     <div class="straw-layout"><div class="straw-stage">
       <div class="straw-scene"><canvas tabindex="0" aria-label="Model 3D ze słomek. Obrót strzałkami lub przeciągnięciem, zbliżenie klawiszami plus i minus.">Podgląd bryły ze słomek</canvas>
         <p class="straw-empty" hidden>Popraw ustawienia, aby wyświetlić bryłę.</p>
-        <button class="straw-fit" type="button" data-camera>Dopasuj widok</button>
+        <div class="straw-camera-tools"><button type="button" data-detail>Zbliż mocowanie</button>
+          <button type="button" data-camera>Dopasuj widok</button></div>
       </div>
-      <div class="straw-readout"><span data-stats></span><span class="straw-legend"><i></i><span data-selection></span></span></div>
+      <div class="straw-readout"><span data-stats></span><label class="straw-connections"><input type="checkbox" data-connections checked>Wyróżnij mocowania</label>
+        <span class="straw-legend"><i></i><span data-selection></span></span></div>
       <div class="straw-warning" hidden><div role="status" data-errors></div><button type="button" data-restore>Cofnij błędną zmianę</button></div>
     </div><section class="straw-inspector" aria-label="Ustawienia modelu">
       <section class="straw-rings" aria-labelledby="rings-title"><div class="straw-rings-heading"><h2 id="rings-title">Pierścienie</h2><button type="button" data-remove>Usuń wybrany</button></div>
@@ -154,7 +156,8 @@ export function mountStraws(main) {
       root.querySelector('[data-restore]').hidden=!displayed;
     }
     root.querySelector('.straw-empty').hidden=!!displayed;
-    root.querySelector('[data-camera]').hidden=!displayed;
+    root.querySelector('.straw-camera-tools').hidden=!displayed;
+    root.querySelector('.straw-connections').hidden=!displayed;
     root.querySelector('.straw-legend').hidden=!displayed;
     if (displayed) {
       const count=displayed.layers.reduce((sum,l)=>sum+l.straws.length,0);
@@ -204,6 +207,7 @@ export function mountStraws(main) {
   });
   on(root,'change',e=>{
     const el=e.target;
+    if(el.hasAttribute('data-connections')) {view.setShowConnections(el.checked);return;}
     if(el.matches('[type=range],[type=number]')) {updateInput(el,true);return;}
     if(!el.matches('[type=radio]'))return;
     let changes;
@@ -218,6 +222,7 @@ export function mountStraws(main) {
   on(root,'click',e=>{
     const b=e.target.closest('button');
     if(!b)return;
+    if(b.hasAttribute('data-detail')) {view.focusConnection();return;}
     if(b.hasAttribute('data-camera')) {view.resetView();return;}
     if(b.dataset.tab){activate(b.dataset.tab);return;}
     if(b.hasAttribute('data-ring')) {

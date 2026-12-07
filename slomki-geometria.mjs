@@ -215,6 +215,48 @@ function touchingCircleRows(s,span) {
   return best;
 }
 
+// A slat is broad along u; v points through its narrow thickness. Use the same
+// material frame for the bolt, the solid collision test, and the displayed post.
+function postFrame(rod) {
+  const axis=unit(sub(rod.tip,rod.base));
+  let tangent=[-rod.base[1],rod.base[0],0];
+  tangent=sub(tangent,mul(axis,dot(tangent,axis)));
+  if(sq(tangent)<1e-6)tangent=cross(axis,Math.abs(axis[2])<.8?basis[2]:basis[1]);
+  const u=unit(tangent);
+  return {axis,u,v:cross(axis,u)};
+}
+
+function postJoint(rod,s,railRadius,railTangent,topMounted) {
+  const {axis,u,v}=postFrame(rod), d=s.diameter;
+  const radius=Math.min(d*.071,railRadius*.40);
+  const headRadius=radius*2.15;
+  if(topMounted) {
+    // Touching rows leave no free side face. Mount the rail to a plug in
+    // each real tube end, with an axial screw through the top of the rail.
+    const capThickness=Math.min(3,d*.044);
+    const railPoint=add(rod.tip,mul(axis,railRadius+capThickness));
+    return {railPoint,start:add(railPoint,mul(axis,railRadius)),end:sub(rod.tip,mul(axis,Math.min(d*.36,rod.length*.4))),
+      radius,headRadius,endHead:false,capCenter:rod.tip,capNormal:axis,capRadius:d*.42,capThickness};
+  }
+  // Common normal to the inclined post and its local rail tangent. Offset
+  // the rail beyond the *entire* rectangular post, including its corners.
+  let normal=cross(axis,railTangent);
+  if(sq(normal)<1e-14)normal=v; else normal=unit(normal);
+  if(dot(normal,v)<0)normal=mul(normal,-1);
+  const nu=Math.abs(dot(normal,u)), nv=Math.abs(dot(normal,v));
+  const isSlat=s.profile==='slat', ru=d*.5, rv=d*.18;
+  const support=isSlat?nu*ru+nv*rv:ru;
+  const sideDepth=isSlat?Math.min(ru/(nu||1e-12),rv/(nv||1e-12)):ru;
+  // Reserve solid material above a transverse bore even when the stock
+  // finishes exactly at the design guide. An exposed pin spans the setback.
+  const height=Math.min(rod.reach,rod.length-headRadius*1.5);
+  const center=add(rod.base,mul(axis,height));
+  const railPoint=add(center,mul(normal,support+railRadius+d*.025));
+  return {railPoint,start:add(railPoint,mul(normal,railRadius)),end:sub(center,mul(normal,sideDepth)),
+    spacerStart:add(center,mul(normal,sideDepth)),spacerEnd:sub(railPoint,mul(normal,railRadius)),
+    spacerRadius:headRadius*.91,radius,headRadius,endHead:true};
+}
+
 function buildLayer(s,index) {
   const rows=s.wallMode?s.wallRows:1;
   const start=radians(s.arcStart),span=radians(s.arcSpan),closed=s.arcSpan===360;
@@ -225,42 +267,51 @@ function buildLayer(s,index) {
   const stations=pack?{intervals:pack.intervals,angle:f=>start+span*f}:
     s.wallMode?wallStations(contours(s,offsets.at(-1)),start,span,s.diameter):null;
   const intervals=stations?Math.min(MAX_WALL_INTERVALS,stations.intervals):s.count-(closed?0:1);
-  const issues=[],bounds=emptyBounds(),straws=[],ringLoops=[],baseLoops=[];
+  const issues=[],bounds=emptyBounds(),straws=[],ringLoops=[],baseLoops=[],fasteners=[];
   if(stations?.intervals>MAX_WALL_INTERVALS) issues.push('Obwód wymaga więcej niż '+MAX_WALL_INTERVALS+' tub w rzędzie. Zwiększ średnicę tub albo zmniejsz obwód.');
-  const [ux,uy]=ringAxes(s.yaw,s.tiltX,s.tiltY);
-  const radiusY=s.ringRadius*(s.ringShape==='oval'?s.ringAspect:1);
-  // The support function of an outward-offset ellipse is the support of
-  // the ellipse plus the offset distance. Its lowest point need not be a mark.
-  const minRailZ=s.z-Math.hypot(s.ringRadius*ux[2],radiusY*uy[2])
-    -offsets.at(-1)*Math.hypot(ux[2],uy[2])-railRadius;
-  let tooLow=minRailZ < -1e-7,shortCount=0,degenerate=0;
+  let tooLow=false,shortCount=0,degenerate=0;
   for (let row=0;row<rows;row++) {
     const contour=contours(s,offsets[row]);
     const shift=row%2/2;
     const count=intervals+(closed||shift?0:1);
-    const marks=new Map();
-    // A rod and a regular display sample can coincide to roundoff. Keep one
-    // vertex there, with the exact position used by the rod.
-    const markKey=t=>Math.round((t%TAU+TAU)%TAU*1e10)%Math.round(TAU*1e10);
-    for(let j=0;j<count;j++) {
-      const fraction=(j+shift)/intervals;
-      const angle=stations?stations.angle(fraction):start+fraction*span;
+    const stationsOnRow=[];
+    const stationAngle=j=>stations?stations.angle((j+shift)/intervals):start+(j+shift)*span/intervals;
+    // A plug belongs on a real end. If any stock projects past the design
+    // guide, retain the editable ring height and use transverse joints instead.
+    const topMounted=s.wallMode && (s.stockLength?
+      Array.from({length:count},(_,j)=>stationAngle(j)).every(t=>
+        Math.abs(s.stockLength-length3(contour.base(t),contour.guide(t)))<1e-6):s.overhang===0);
+    function at(angle) {
       const rod=rodBetween(contour.base(angle),contour.guide(angle),s);
+      const tangent=unit(sub(contour.guide(angle+.0001),contour.guide(angle-.0001)));
+      return {angle,rod,joint:postJoint(rod,s,railRadius,tangent,topMounted)};
+    }
+    for(let j=0;j<count;j++) {
+      const station=at(stationAngle(j));
+      const {angle,rod,joint}=station;
       if(!rod.axisDefined)degenerate++; else if(!rod.fits)shortCount++;
       if(rod.tip[2]<-1e-8)tooLow=true;
-      marks.set(markKey(angle),{base:rod.base,guide:rod.guide});
+      fasteners.push({...joint,row,rodIndex:straws.length});
       straws.push({...rod,angle,row,ringIndex:index});
       extend(bounds,rod.base,s.diameter/2);extend(bounds,rod.tip,s.diameter/2);
+      extend(bounds,joint.start,joint.headRadius);extend(bounds,joint.end,joint.headRadius);
+      stationsOnRow.push(station);
     }
-    // Include every exact attachment in the displayed guide. Sparse sectors
-    // still get a full closed ring; no path closes across a gap with a chord.
-    for(let j=0;j<120;j++) {
-      const t=TAU*j/120;
-      const key=markKey(t);
-      if(!marks.has(key))marks.set(key,{base:contour.base(t),guide:contour.guide(t)});
+    // Sample between consecutive real fixings in their unwrapped order.
+    // On an open row the last fixing is the physical end of the rail.
+    const ring=[],base=[];
+    for(let j=0;j<count;j++) {
+      const entry=stationsOnRow[j];
+      ring.push(entry.joint.railPoint);base.push(entry.rod.base);
+      if(j+1===count && !closed)break;
+      const next=stationsOnRow[(j+1)%count].angle+(j+1===count?TAU:0);
+      const width=next-entry.angle;
+      const divisions=Math.max(1,Math.ceil(width/(TAU/120)));
+      for(let i=1;i<divisions;i++){
+        const between=at(entry.angle+width*i/divisions);
+        ring.push(between.joint.railPoint);base.push(between.rod.base);
+      }
     }
-    const sorted=[...marks].sort((a,b)=>a[0]-b[0]).map(v=>v[1]);
-    const ring=sorted.map(p=>p.guide),base=sorted.map(p=>p.base);
     for(const p of ring) {extend(bounds,p,railRadius); if(p[2]<railRadius)tooLow=true;}
     for(const p of base)extend(bounds,p);
     ringLoops.push(ring);baseLoops.push(base);
@@ -268,7 +319,7 @@ function buildLayer(s,index) {
   if(tooLow)issues.push('Obręcz lub koniec tuby schodzi poniżej podłoża. Podnieś pierścień lub zmniejsz pochylenie.');
   if(shortCount)issues.push('Za krótki materiał. Do obręczy nie sięga '+shortCount+' elementów.');
   if(degenerate)issues.push('Punkt podstawy pokrywa się z mocowaniem obręczy. Podnieś lub przesuń pierścień.');
-  const layer={settings:s,ringLoops,baseLoops,ringLoop:ringLoops[0],baseLoop:baseLoops[0],straws,bounds,railRadius,issues};
+  const layer={settings:s,railClosed:closed,fasteners,ringLoops,baseLoops,ringLoop:ringLoops[0],baseLoop:baseLoops[0],straws,bounds,railRadius,issues};
   if(s.wallMode) {
     layer.wallCoverage=wallCoverage(layer);
     Object.assign(layer.wallCoverage,pack?contactChain(layer,closed):{solidBarrier:false});
@@ -432,11 +483,7 @@ function axesDistance(a,b) {
 }
 
 function rodSolid(rod,settings) {
-  const axis=unit(sub(rod.tip,rod.base)), d=settings.diameter;
-  let tangent=[-rod.base[1],rod.base[0],0];
-  tangent=sub(tangent,mul(axis,dot(tangent,axis)));
-  if(sq(tangent)<1e-6)tangent=cross(axis,Math.abs(axis[2])<.8?basis[2]:basis[1]);
-  const u=unit(tangent),v=cross(axis,u), slat=settings.profile==='slat';
+  const {axis,u,v}=postFrame(rod), d=settings.diameter, slat=settings.profile==='slat';
   const ru=d/2-inset, rv=(slat?d*.18:d/2)-inset;
   const supportRadius=(x,y)=>slat?Math.abs(x)+Math.abs(y):Math.hypot(x,y);
   const topDrop=supportRadius(ru*u[2],rv*v[2]);
@@ -461,6 +508,28 @@ function railSolid(a,b,r) {
   return {start:a,delta,axisSq:sq(delta),radius,
     min:a.map((v,i)=>Math.min(v,b[i])-radius),max:a.map((v,i)=>Math.max(v,b[i])+radius),
     support:d=>add(dot(d,delta)>0?b:a,mul(unit(d),radius))};
+}
+
+// Finite cylinders have flat caps. In a touching wall, a rounded collision
+// envelope around the cap of a plug would incorrectly enter the adjacent row.
+function cylinderPart(start,end,outerRadius) {
+  const direction=unit(sub(end,start)),radius=outerRadius-inset;
+  const a=add(start,mul(direction,inset)),b=sub(end,mul(direction,inset)),delta=sub(b,a);
+  const support=d=>{
+    const radial=sub(d,mul(direction,dot(d,direction)));
+    return add(dot(d,delta)>0?b:a,mul(unit(radial),radius));
+  };
+  return {start:a,delta,axisSq:sq(delta),radius,support,
+    min:basis.map((v,i)=>support(mul(v,-1))[i]),max:basis.map((v,i)=>support(v)[i])};
+}
+
+function fixingParts(f) {
+  const axis=unit(sub(f.start,f.end)),head=mul(axis,.3*f.headRadius);
+  const parts=[cylinderPart(f.end,f.start,f.radius),cylinderPart(f.start,add(f.start,head),f.headRadius)];
+  if(f.endHead)parts.push(cylinderPart(sub(f.end,head),f.end,f.headRadius));
+  if(f.spacerStart)parts.push(cylinderPart(f.spacerStart,f.spacerEnd,f.spacerRadius));
+  if(f.capCenter)parts.push(cylinderPart(f.capCenter,add(f.capCenter,mul(f.capNormal,f.capThickness)),f.capRadius));
+  return parts;
 }
 
 function segmentOrigin(a,b) {
@@ -519,10 +588,12 @@ function clashes(parts) {
       if(own && a.rail && b.rail)continue;
       const closest=axesDistance(a,b),radius=a.radius+b.radius;
       if(closest.square>=radius*radius)continue;
-      if(own && a.rail!==b.rail) {
-        const rail=a.rail?a:b,rod=a.rail?b:a;
+      if(own && a.index!==undefined && a.index===b.index && (a.fixing||b.fixing))continue;
+      if(own && ((a.rail&&b.fixing)||(b.rail&&a.fixing))) {
+        const rail=a.rail?a:b,fixture=a.fixing?a:b;
         const p=add(rail.start,mul(rail.delta,a.rail?closest.s:closest.t));
-        if(sq(sub(p,rod.guide))<=9*radius*radius)continue;
+        // Only the local portion of the designated rail is drilled for this fixing.
+        if(sq(sub(p,fixture.railPoint))<=4*radius*radius)continue;
       }
       if((a.rail&&b.rail)||intersect(a,b))return [a,b];
     }
@@ -541,8 +612,14 @@ export function checkedAssembly(input) {
       if(!solid)return reject('Pierścień '+(layer+1)+': koniec słomki dochodzi do gruntu. Podnieś pierścień.');
       parts.push({...solid,rail:false,row:rod.row,layer,index});
     }
+    for(const f of group.fasteners) {
+      for(const solid of fixingParts(f)){
+        if(solid.min[2]<-inset)return reject('Pierścień '+(layer+1)+': mocowanie słupka schodzi poniżej podłoża.');
+        parts.push({...solid,fixing:true,railPoint:f.railPoint,row:f.row,layer,index:f.rodIndex});
+      }
+    }
     for(const [row,loop] of group.ringLoops.entries()) {
-      for(let i=0;i<loop.length;i++) {
+      for(let i=0;i<loop.length-(group.railClosed?0:1);i++) {
         const a=loop[i],b=loop[(i+1)%loop.length];
         if(Math.min(a[2],b[2]) < group.railRadius-inset)return reject('Pierścień '+(layer+1)+': obręcz wchodzi w grunt. Podnieś ją lub zmniejsz pochylenie.');
         const solid=railSolid(a,b,group.railRadius);
@@ -552,7 +629,7 @@ export function checkedAssembly(input) {
   }
   const collision=clashes(parts);
   if(collision){
-    const describe=p=>(p.rail?'obręcz':'słomka '+(p.index+1))+' (pierścień '+(p.layer+1)+', rząd '+(p.row+1)+')';
+    const describe=p=>(p.rail?'obręcz':(p.fixing?'mocowanie słupka ':'słomka ')+(p.index+1))+' (pierścień '+(p.layer+1)+', rząd '+(p.row+1)+')';
     return reject('Kolizja: '+collision.map(describe).join(' i ')+'. Zmień rozstaw, skręt lub położenie pierścienia.');
   }
   return model;

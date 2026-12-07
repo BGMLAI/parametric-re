@@ -10,9 +10,12 @@
 .straw-scene{position:relative;height:clamp(340px,60vh,700px)}
 .straw-scene canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-4px}
 .straw-scene canvas:active{cursor:grabbing}
-.straw-fit,.straw-tabs button,.straw-number input{font:inherit;color:inherit}
-.straw-fit{position:absolute;bottom:12px;right:12px;min-height:38px;padding:5px 12px;border:1px solid #aebdb4;border-radius:24px;background:#fffef9ed;font-size:.8rem;cursor:pointer}
-.straw-readout{min-height:41px;padding:8px 16px;display:flex;align-items:center;justify-content:space-between;gap:9px;border-top:1px solid var(--st-line);background:#fbfbf5;color:#384c44;font-size:.84rem;font-variant-numeric:tabular-nums}
+.straw-camera-tools{position:absolute;bottom:12px;right:12px;display:flex;gap:6px}
+.straw-camera-tools button,.straw-tabs button,.straw-number input{font:inherit;color:inherit}
+.straw-camera-tools button{min-height:38px;padding:5px 12px;border:1px solid #aebdb4;border-radius:24px;background:#fffef9ed;font-size:.8rem;cursor:pointer}
+.straw-readout{min-height:41px;padding:8px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;border-top:1px solid var(--st-line);background:#fbfbf5;color:#384c44;font-size:.84rem;font-variant-numeric:tabular-nums}
+.straw-connections{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.straw-connections input{accent-color:var(--st-accent);margin:0}
 .straw-legend{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .straw-legend i{width:17px;height:3px;border-radius:2px;background:#326a60}
 .straw-inspector{padding:0 0 12px;border:1px solid var(--st-line);border-radius:12px;background:#fffefa;min-width:0}
@@ -67,7 +70,8 @@
   .straw-scene{height:clamp(185px,33svh,355px)}
   .straw-readout{min-height:32px;padding:5px 10px;font-size:.76rem}
   .straw-title{margin-bottom:14px}.straw-title p{margin-top:6px}
-  .straw-fit{font-size:.73rem;bottom:6px;right:6px;min-height:31px}
+  .straw-camera-tools{bottom:6px;right:6px;gap:4px}
+  .straw-camera-tools button{min-height:31px;padding-inline:8px;font-size:.73rem}
   .straw-examples{gap:5px}.straw-examples>span{width:100%;font-size:.78rem}
   .straw-examples button{font-size:.8rem;min-height:32px;padding-inline:9px}
   .straw-warning{display:block;padding:6px 10px;max-height:20svh;overflow:auto}
