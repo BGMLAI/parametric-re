@@ -244,7 +244,7 @@ export function applyBuildingSurfaceTools(surface,state){
 
 // The projection belongs to the editor. Both hit tests and displacements
 // therefore keep working after a camera orbit, object rotation, or plane cut.
-export function bindBuildingSurfaceTools(dialog,host,{getState,change,sampleHit,project,getBaseSurface,getEditedSurface,lockFrame,highlightFaces}){
+export function bindBuildingSurfaceTools(dialog,host,{getState,change,previewChange,commit,selectForHistory,sampleHit,project,getBaseSurface,getEditedSurface,lockFrame,highlightFaces}){
   const state=getState();state.surfaceEdits??=[];
   const canvas=dialog.querySelector('[data-building-preview]');
   // This canvas handles its own one-finger drags. A CAD context-menu
@@ -303,12 +303,12 @@ export function bindBuildingSurfaceTools(dialog,host,{getState,change,sampleHit,
       e.stopPropagation();const entry=selectedEntry(),n=input.valueAsNumber;
       if(!entry||!Number.isFinite(n)||(attr==='radius'&&n<10))return;
       if(attr==='radius')entry.radius=n;else entry.offset['xyz'.indexOf(attr)]=n;
-      change();paint();
+      change(input);paint();
     });
   }
   const remove=document.createElement('button');remove.type='button';remove.textContent='Usuń element';
   remove.onclick=()=>{state.surfaceEdits=state.surfaceEdits.filter(e=>e.id!==selected);selected=state.surfaceEdits.at(-1)?.id;change();refreshControls();paint();};
-  editor.append(remove);choose.onchange=()=>{selected=choose.value;refreshControls();paint();};
+  editor.append(remove);choose.onchange=()=>{selected=choose.value;selectForHistory(selected);refreshControls();paint();};
   function refreshControls(){
     undoMove.disabled=!state.meshMoves.length;
     for(const [id,b] of [['point',addPoint],['line',addLine],['hole',addHole]])b.setAttribute('aria-pressed',String(mode===id));
@@ -480,7 +480,7 @@ export function bindBuildingSurfaceTools(dialog,host,{getState,change,sampleHit,
     if(!item){setTarget(null);return;}
     const plane=localPlane(item.p);if(!plane)return;
     e.preventDefault();e.stopImmediatePropagation();setTarget(item.part??null);
-    if(item.entry)selected=item.entry.id;
+    if(item.entry){selected=item.entry.id;selectForHistory(selected);}
     grab={id:e.pointerId,item,origin:[e.clientX,e.clientY],base:item.entry?.offset.slice(),plane,
       anchors:item.entry?.anchors.slice()};
     lockFrame(true);canvas.setPointerCapture(e.pointerId);canvas.style.cursor='grabbing';
@@ -511,7 +511,7 @@ export function bindBuildingSurfaceTools(dialog,host,{getState,change,sampleHit,
       if(!feature(db,{...entry,anchors}))return;
       entry.anchors=anchors;
     }else entry.offset=add(base,plane(dx,dy));
-    change();refreshControls();paint();
+    previewChange();refreshControls();paint();
   },true);
   const release=e=>{
     if(stroke?.id===e.pointerId){
@@ -528,8 +528,8 @@ export function bindBuildingSurfaceTools(dialog,host,{getState,change,sampleHit,
     if(e.type!=='pointerup'&&current.changed){
       if(current.move)state.meshMoves=state.meshMoves.filter(m=>m!==current.move);
       else if(current.item.entry){current.item.entry.offset=current.base;current.item.entry.anchors=current.anchors;}
-      change();refreshControls();
-    }
+      previewChange();refreshControls();
+    }else if(current.changed)commit();
     status.textContent=help;
   };
   canvas.addEventListener('pointerleave',()=>{if(!grab)setTarget(null);});
@@ -538,4 +538,12 @@ export function bindBuildingSurfaceTools(dialog,host,{getState,change,sampleHit,
   canvas.addEventListener('parametric:preview-drawn',paint);
   dialog.addEventListener('parametric:geometry-changed',paint);
   refreshControls();paint();
+  return {
+    selected:()=>selected,
+    busy:()=>Boolean(grab||stroke),
+    reset(id){
+      selected=state.surfaceEdits.some(entry=>entry.id===id)?id:state.surfaceEdits.at(-1)?.id;
+      mode='';draft=[];setTarget(null);status.textContent=help;refreshControls();
+    }
+  };
 }

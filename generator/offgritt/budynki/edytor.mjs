@@ -2,7 +2,7 @@ import {buildingGeometry as originalGeometry,presets as originalPresets} from '.
 import {buildingGeometry as additionalGeometry,presets as additionalPresets} from './Kolejne/budynki-kolejne.mjs';
 import {buildingSurface} from './Kolejne/trzy-czesci.mjs';
 import {shapePicker,createBuildingPreview} from './wybor-bryly.mjs';
-import './chwyt-linii.mjs?v=gest-2';
+import './chwyt-linii.mjs?v=rada-20261210';
 import './poza-bryly.mjs';
 import {bindRolledControls,nazwyFormZwijanych as rolledNames} from './wstega-zwijana.mjs';
 import {generatorSurfaceMM} from './powierzchnia-mm.mjs';
@@ -58,12 +58,12 @@ function switchShape(app,dialog,id){
 
 import {angleFields,rotateXYZ} from './poza-bryly.mjs';
 import {boundsCenter,cropPositions,cropSurface,worldPoint} from './operacje-budynku.mjs';
-import {applyBuildingSurfaceTools,bindBuildingSurfaceTools} from './narzedzia-powierzchni-budynku.mjs?v=gest-2';
+import {applyBuildingSurfaceTools,bindBuildingSurfaceTools} from './narzedzia-powierzchni-budynku.mjs?v=historia-1';
 
 function editBuilding(app,id,source=null){
   const p=presets[id], drafts=(app.offgrittBuildingDrafts??=new Map()), draftKey=String(app.designId)+'/'+id;
   const state=structuredClone(source?.params.offgrittBuilding?.state??drafts.get(draftKey)??p);
-  state.rotation??=[0,0,0];state.planeCuts??=[];
+  state.rotation??=[0,0,0];state.planeCuts??=[];state.meshMoves??=[];state.surfaceEdits??=[];
   const modelMatrix=source?.matrix;
   let base,edited,world,visible,center,geometryValid=false;
   const dialog=element('dialog'),form=element('form');
@@ -87,10 +87,50 @@ function editBuilding(app,id,source=null){
   const generate=Object.hasOwn(additionalPresets,id)?additionalGeometry:originalGeometry;
   const dimensions=()=>Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.valueAsNumber]));
   const rotationHost=element('div'),surfaceHost=element('div');
+  const historyButtons=element('div');historyButtons.style.cssText='display:flex;gap:6px;flex-wrap:wrap';
+  const undo=element('button',{type:'button'},'Cofnij'),redo=element('button',{type:'button'},'Ponów');
+  undo.dataset.buildingAction='undo';redo.dataset.buildingAction='redo';
+  undo.setAttribute('aria-keyshortcuts','Control+Z Meta+Z');redo.setAttribute('aria-keyshortcuts','Control+Shift+Z Meta+Shift+Z');
+  historyButtons.append(undo,redo);
+  const history=[];
+  let step=-1,mergeControl=null,surfaceTools;
+  function updateButtons(){undo.disabled=step<1;redo.disabled=step>=history.length-1;}
+  function remember(control=null){
+    // Store the editable parameters only. One drag may redraw hundreds of times.
+    const data=JSON.stringify({
+      dimensions:Object.fromEntries(Object.entries(inputs).map(([key,input])=>[key,input.value])),
+      rotation:state.rotation,planeCuts:state.planeCuts,surfaceEdits:state.surfaceEdits,meshMoves:state.meshMoves
+    });
+    if(history[step]?.data===data)return;
+    history.splice(step+1);
+    if(!control||mergeControl!==control||step<1)step++;
+    history[step]={data,selected:surfaceTools?.selected()};
+    if(history.length>100){history.shift();step--;}
+    mergeControl=control;updateButtons();
+  }
+  function restore(delta){
+    const target=history[step+delta];
+    if(!target||surfaceTools?.busy())return;
+    const {dimensions:values,...properties}=JSON.parse(target.data);
+    for(const [key,value] of Object.entries(values))inputs[key].value=value;
+    Object.assign(state,properties);step+=delta;mergeControl=null;
+    surfaceTools.reset(target.selected);
+    update();updateButtons();
+  }
+  undo.onclick=()=>restore(-1);redo.onclick=()=>restore(1);
+  dialog.addEventListener('focusout',event=>{if(mergeControl===event.target)mergeControl=null;});
+  dialog.addEventListener('keydown',event=>{
+    if(event.defaultPrevented||event.isComposing||event.altKey||!(event.ctrlKey||event.metaKey)||event.key.toLowerCase()!=='z')return;
+    if(event.target.isContentEditable||event.target.closest('input,textarea,[role="textbox"]'))return;
+    event.preventDefault();event.stopPropagation();restore(event.shiftKey?1:-1);
+  });
+  function change(control){update();remember(control);}
   dialog.parametricRotation=()=>state.rotation.slice();
   dialog.setParametricRotation=value=>{
     if(!Array.isArray(value)||value.length!==3||!value.every(Number.isFinite))throw Error('Podaj trzy kąty w stopniach.');
-    state.rotation=value.slice();update();return state.rotation.slice();
+    state.rotation=value.slice();
+    const field=document.activeElement;
+    change(field?.matches('[data-rotation-axis]')?field:null);return state.rotation.slice();
   };
   const syncRotation=angleFields(rotationHost,dialog.parametricRotation,dialog.setParametricRotation);
   const nativeCuts=globalThis.offgrittPlaneTools;
@@ -98,7 +138,7 @@ function editBuilding(app,id,source=null){
     getState:()=>state,
     getWorldBase:()=>nativeCuts.geometry(world.faces.flatMap(f=>f.flatMap(i=>world.vertices[i].map(x=>x/sceneScale)))),
     clipGeometry:(geometry,cuts)=>nativeCuts.geometry(cropPositions(geometry.attributes.position.array,null,cuts).positions),
-    onChange:()=>update()
+    onChange:()=>change()
   });
   const planeOptions=element('details',{},element('summary',{},'Zapisane cięcia'),planeTools);
   const addCut=planeTools.querySelector('[data-plane-tool="add"]');addCut.textContent='Tnij płaszczyzną';
@@ -133,8 +173,8 @@ function editBuilding(app,id,source=null){
     dialog.dispatchEvent(new Event('parametric:geometry-changed'));
   }
   if(!source||generatorSurface)form.append(shapePicker(choices,id,next=>switchShape(app,dialog,next)));
-  form.append(element('h2',{},p.title),preview.canvas,rotationHost,addCut,planeOptions,surfaceHost,grid,error,buttons);
-  grid.addEventListener('input',update);update();
+  form.append(element('h2',{},p.title),preview.canvas,historyButtons,rotationHost,addCut,planeOptions,surfaceHost,grid,error,buttons);
+  grid.addEventListener('input',event=>change(event.target));update();
   form.onsubmit=e=>{
     e.preventDefault();
     try{
@@ -156,12 +196,14 @@ function editBuilding(app,id,source=null){
   };
   cancel.onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();
   dialog.append(form);document.body.append(dialog);dialog.showModal();
-  bindBuildingSurfaceTools(dialog,surfaceHost,{getState:()=>state,change:update,sampleHit,project:p=>center?preview.project(toWorld(p)):null,getBaseSurface:()=>base,getEditedSurface:()=>edited,
+  surfaceTools=bindBuildingSurfaceTools(dialog,surfaceHost,{getState:()=>state,change,previewChange:update,commit:remember,
+    selectForHistory:id=>{if(history[step])history[step].selected=id;},
+    sampleHit,project:p=>center?preview.project(toWorld(p)):null,getBaseSurface:()=>base,getEditedSurface:()=>edited,
     lockFrame:preview.lockFrame,highlightFaces:faces=>preview.highlightFaces(faces?i=>{
       const editedFace=visible.sourceFaces?.[i]??i;
       return faces.has(edited.surfaceSource?.[editedFace]?.faceIndex??editedFace);
     }:null)});
-  attachTubeWalls(app,dialog,preview.setWalls);
+  remember();attachTubeWalls(app,dialog,preview.setWalls);
   return dialog;
 }
 

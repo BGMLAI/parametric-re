@@ -82,6 +82,8 @@ function exposeEditingTools(dialog) {
     }
   }
   const actions = [
+    ["[data-building-action=undo]", null],
+    ["[data-building-action=redo]", null],
     ["[data-sphere-action=form]", null],
     ["[data-sphere-action=control-points]", null],
     ["[data-ribbon-add-line],[data-sphere-action=add-line],[data-building-action=add-line]", null],
@@ -287,7 +289,7 @@ async function add(document) {
 
 export async function openRevision(id) {
   const row = await get(id);
-  if (!row) throw Error("Tej wersji CAD nie znaleziono w tej przeglądarce.");
+  if (!row) throw Error("Tej wersji nie ma w pamięci tej przeglądarki. Użyj przeglądarki i adresu witryny, pod którym projekt został zapisany.");
   editedNodeId = row.nodeId;
   return new Response(row.blob, {headers:{"Content-Length":String(row.blob.size), "Content-Type":"application/json"}});
 }

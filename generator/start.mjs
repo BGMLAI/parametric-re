@@ -1,4 +1,4 @@
-import {openRevision} from './zapis-dabblecad.mjs';
+import {openRevision} from './zapis-dabblecad.mjs?v=rada-20261210';
 
 async function start() {
   const until = performance.now() + 60000;

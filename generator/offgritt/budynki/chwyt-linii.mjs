@@ -1,4 +1,4 @@
-import {addVisibleStroke,installStrokeInteraction} from "./linie-gest.mjs?v=gest-2";
+import {addVisibleStroke,installStrokeInteraction} from "./linie-gest.mjs?v=rada-20261210";
 
 function makeGuides(mesh,state,matrix,lattice,surfaceGeometry,scene,curves,shell,handleMaterial) {
   const cuts=(state.planeCuts||[]).filter(c=>c.enabled), m=matrix.elements;

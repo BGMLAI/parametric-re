@@ -3,7 +3,8 @@
   "use strict";
   if (window.parent === window || new URLSearchParams(location.search).get("surface") !== "generator") return;
   const generator = "dialog:is([data-ribbon-dialog],[data-building-editor],[data-rolled-editor])";
-  const triangleInterface = import("../siatka-interfejs.mjs");
+  const triangleInterface = import("../siatka-interfejs.mjs?v=rada-20261210");
+  const committedView = import("./podglad-projektu.mjs");
   const detail = "dialog[data-plane-cut-dialog]";
   let trianglesRequested = new URLSearchParams(location.search).get("step") === "triangles";
   let enterStep = () => {};
@@ -35,6 +36,13 @@
       justify-items:center; gap:14px; box-sizing:border-box; padding:20px; text-align:center;
       color:#17434a; background:#f5f8fa; font:16px/1.45 system-ui,sans-serif }
     #parametric-generator-state p { margin:0 }
+    #parametric-generator-state:has([data-committed-shape]) {
+      display:flex;flex-flow:row wrap;align-items:center;justify-content:center;align-content:center;
+      gap:8px 12px;overflow:auto;padding:8px 12px}
+    #parametric-generator-state [data-committed-shape]{width:100%;height:clamp(120px,calc(100% - 114px),600px);
+      display:block;touch-action:none;cursor:grab;border-radius:4px}
+    #parametric-generator-state [data-committed-shape]:active{cursor:grabbing}
+    #parametric-generator-state p{flex-basis:100%}
     #parametric-generator-state button { padding:10px 16px; border:0; border-radius:5px;
       background:#115c63; color:white; font:600 16px/1.35 system-ui,sans-serif; cursor:pointer }
     #parametric-generator-state button[hidden] { display:none }
@@ -81,10 +89,27 @@
     const triangles = document.createElement("button");
     triangles.type = "button";
     triangles.textContent = "Generuj trójkąty";
-    state.append(status,triangles,button);
+    const nameProject = document.createElement('button');
+    nameProject.type='button';
+    nameProject.textContent='Nazwij i zapisz wersję';
+    nameProject.onclick=()=>window.parent.postMessage({type:'parametric:name-project'},location.origin);
+    state.append(status,nameProject,button,triangles);
     document.body.append(state);
     let lastShape = new URLSearchParams(location.search).get("shape") || "wstega";
-    let editRequested = false;
+    let editRequested = false, requestedPreview = false, clearPreview;
+    function previewAppliedModel(visible) {
+      if (!visible) {
+        requestedPreview=false;
+        if(clearPreview){clearPreview();clearPreview=null;}
+        return;
+      }
+      if(requestedPreview) return;
+      requestedPreview=true;
+      committedView.then(({previewDocument})=>{
+        if (state.hidden || !requestedPreview || clearPreview) return;
+        clearPreview=previewDocument(state,window.dabble.editor);
+      }).catch(()=>{status.textContent='Podgląd 3D jest niedostępny. Wybierz „Edytuj kształt”, aby obejrzeć model.';});
+    }
     // The native revision bridge already opens its saved node on first load.
     // A second open here would replace an asynchronously mounted rolled form.
     let openingRevision = new URLSearchParams(location.search).has("revision");
@@ -134,6 +159,7 @@
       const active = document.querySelector(generator+"[open]");
       const cut = document.querySelector(detail+"[open]");
       state.hidden = Boolean(active || cut);
+      if (state.hidden) previewAppliedModel(false);
       if (cut) hideFloor(cut.planePreview);
       if (active) {
         editRequested = false;
@@ -155,10 +181,11 @@
       const hasModel = editableNodeCount() > 0;
       const error = document.querySelector("body > [role=alert]");
       const text = error ? "Nie udało się otworzyć projektu w generatorze." :
-        !ready ? "Otwieranie generatora…" : hasModel ? "Kształt jest w projekcie. Możesz teraz podzielić go na trójkąty." : "Wybierz kształt, aby rozpocząć projekt.";
+        !ready ? "Otwieranie generatora…" : hasModel ? "Kształt zastosowany. Zapisz wersję, żeby móc do niej wrócić." : "Wybierz kształt, aby rozpocząć projekt.";
       if (status.textContent !== text) status.textContent = text;
       button.hidden = !ready || !!error;
-      triangles.hidden = button.hidden || !hasModel;
+      previewAppliedModel(ready && hasModel && !error);
+      triangles.hidden = nameProject.hidden = button.hidden || !hasModel;
       button.textContent = hasModel ? "Edytuj kształt" : "Otwórz generator";
       enterStep();
     }

@@ -1,4 +1,4 @@
-import {addVisibleStroke,installStrokeInteraction} from "./budynki/linie-gest.mjs?v=gest-2";
+import {addVisibleStroke,installStrokeInteraction} from "./budynki/linie-gest.mjs?v=rada-20261210";
 
 // The same eight corner controls define six editable faces on the cube and six
 // curved patches on the sphere. All positions are in the native parameter space.
@@ -139,6 +139,8 @@ export function installRoundedStroke(dialog, status, adapter) {
   const createAnchor = direction => ({direction, offset:[0,0,0]});
   installStrokeInteraction(dialog, canvas, status, {
     drawing:adapter.drawing,
+    action:adapter.action,
+    guideHint:()=> 'Chwyć niebieską linię, aby zmienić kształt. Pomarańczowy uchwyt zmienia wymiar.',
     editing:adapter.editing,
     pointMode:adapter.pointMode,
     lines:() => dialog.sphereState?.lines,

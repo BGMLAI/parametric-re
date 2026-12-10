@@ -6,6 +6,13 @@ const mm=v=>num.format(v)+" mm";
 const mmError=v=>v>0 && v<.001?"poniżej 0,001 mm":mm(v);
 const element=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e;};
 const button=(label,fn)=>{const b=element("button",label);b.type="button";b.onclick=fn;return b;};
+const runningJobs=new Set();
+function reportMeshBusy(){
+  window.parent.postMessage({type:"parametric:mesh-busy",busy:runningJobs.size>0},location.origin);
+}
+function saveProject(){
+  window.parent.postMessage({type:"parametric:save-from-mesh"},location.origin);
+}
 const css=document.createElement("style");
 css.textContent=`
 .ptri-controls{display:flex;align-items:end;gap:8px 12px;flex-wrap:wrap;margin:8px 0;color:#213f43;font:15px/1.4 system-ui}
@@ -52,6 +59,18 @@ function hasMesh(result){
   return result?.fitStatus!=="unsupported" && Boolean(result?.vertices?.length && result?.faces?.length);
 }
 
+function sourceEdgeRange(surface){
+  let shortest=Infinity,longest=0;
+  for(const face of surface.faces){
+    for(let i=0;i<3;i++){
+      const a=surface.vertices[face[i]],b=surface.vertices[face[(i+1)%3]];
+      const length=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+      shortest=Math.min(shortest,length);longest=Math.max(longest,length);
+    }
+  }
+  return num.format(shortest)+"–"+mm(longest);
+}
+
 export function installTriangleUI(dialog) {
   if(dialog.parametricMeshSettings || !dialog.open)return;
   const controls=element("div");controls.className="ptri-controls";
@@ -78,6 +97,7 @@ export function installTriangleUI(dialog) {
   const heading=host.querySelector("h2");
   if(heading)heading.after(controls);else host.prepend(controls);
   const view=element("section");view.className="ptri-view";view.hidden=true;
+  view.setAttribute("aria-label","Wynik generowania trójkątów");
   dialog.append(view);
   let worker=null, result=null, baseline=null, previews=[], tick=0, revealWhenReady=false;
 
@@ -87,8 +107,11 @@ export function installTriangleUI(dialog) {
     if(focus)side.focus({preventScroll:false});
   }
   function stop(){
-    if(worker) worker.terminate();
-    worker=null;cancel.hidden=true;generate.disabled=false;controls.removeAttribute("aria-busy");
+    if(worker){
+      worker.terminate();runningJobs.delete(worker);worker=null;
+      if(!runningJobs.size)reportMeshBusy();
+    }
+    cancel.hidden=true;generate.disabled=false;generate.removeAttribute("aria-busy");
   }
   function invalidate(message){
     stop();result=null;baseline=null;revealWhenReady=false;show.hidden=true;back(false);status.textContent=message;
@@ -128,22 +151,25 @@ export function installTriangleUI(dialog) {
     try{
       baseline=surfaceCopy(dialog);
       const job=new Worker(new URL("./oblicz-siatke.worker.mjs",import.meta.url),{type:"module"});
-      worker=job;
+      worker=job;runningJobs.add(job);
+      if(runningJobs.size===1)reportMeshBusy();
       const failed=message=>{
-        if(worker!==job || !dialog.isConnected)return;
+        if(worker!==job)return;
         invalidate(message||"Nie udało się wygenerować siatki.");
       };
       job.onerror=()=>failed("Nie udało się uruchomić obliczeń siatki.");
+      job.onmessageerror=()=>failed("Nie udało się odczytać wyniku obliczeń siatki.");
       job.onmessage=({data})=>{
-        if(worker!==job || !dialog.isConnected || !dialog.open)return;
+        if(worker!==job)return;
+        if(!dialog.isConnected || !dialog.open){stop();return;}
         if(data.error){failed(data.error);return;}
         if(sideMM!==side.valueAsNumber||!unchanged(dialog,baseline)){failed("Bryła lub bok uległy zmianie. Wygeneruj siatkę ponownie.");return;}
         result=data.result;stop();show.hidden=false;
-        show.textContent=hasMesh(result)?"Pokaż siatkę":"Pokaż wynik próby";
-        status.textContent=hasMesh(result)?"Siatka ma "+num.format(result.faces.length)+" trójkątów.":"Nie udało się ułożyć siatki dla boku "+mm(result.sideMM)+".";
+        show.textContent=hasMesh(result)?"Pokaż siatkę":"Pokaż podział modelu";
+        status.textContent=hasMesh(result)?"Siatka ma "+num.format(result.faces.length)+" trójkątów.":"Brak rozwinięcia dla boku "+mm(result.sideMM)+". Możesz obejrzeć podział modelu lub zapisać bryłę.";
         if(!restoring || revealWhenReady){revealWhenReady=false;showResult();}
       };
-      generate.disabled=true;cancel.hidden=false;controls.setAttribute("aria-busy","true");
+      generate.disabled=true;cancel.hidden=false;generate.setAttribute("aria-busy","true");
       status.textContent=restoring?"Odtwarzanie siatki zapisanej wersji…":"Wyznaczanie równobocznych pól…";
       job.postMessage({surface:baseline,sideMM});
     }catch(error){invalidate(error.message);}
@@ -154,19 +180,29 @@ export function installTriangleUI(dialog) {
     const header=element("div");header.className="ptri-heading";
     const available=hasMesh(result);
     const approximate=result.fitStatus==="approximation";
-    const title=element("h2",!available?"Nie udało się pokryć bryły trójkątami":approximate?"Siatka przybliża kształt bryły":"Siatka trójkątów");title.tabIndex=-1;
-    const ret=button("Wróć do kształtu",()=>back());header.append(title,ret);
+    const title=element("h2",!available?"Podgląd trójkątów modelu":approximate?"Siatka przybliża kształt bryły":"Siatka trójkątów");title.tabIndex=-1;
+    const ret=button(available?"Wróć do kształtu":"Edytuj bryłę",()=>{
+      back();
+      if(!available)host.querySelector('select[aria-label="Kształt początkowy"]')?.focus();
+    });header.append(title,ret);
     const stage=element("div"),turn=element("div");stage.className="ptri-stage";turn.className="ptri-actions";
     turn.append(button("Obróć w lewo",()=>previews[0]?.rotate(-.24,0)),button("Obróć w prawo",()=>previews[0]?.rotate(.24,0)));
     if(!available){
-      const reason=element("p",result.fitReason||result.reason||"Generator nie znalazł układu równobocznych pól dla tej powierzchni i długości boku.");
+      const outcome=element("p","Generator nie znalazł jednego rozwinięcia na płasko z trójkątów o boku "+mm(result.sideMM)+". Zapis zachowa kształt bryły.");
+      const measurements=element("p","Liczba trójkątów modelu: "+num.format(baseline.faces.length)+". Długości ich boków: "+sourceEdgeRange(baseline)+".");
       const figure=element("figure"),canvas=element("canvas");
-      canvas.setAttribute("role","img");canvas.setAttribute("aria-label","Bryła wyjściowa. Przeciągnij lub użyj strzałek, aby obrócić widok.");canvas.tabIndex=0;
-      figure.append(canvas,element("figcaption","Bryła wyjściowa"));stage.append(figure);
+      canvas.setAttribute("role","img");canvas.setAttribute("aria-label","Podział powierzchni modelu na trójkąty. Przeciągnij lub użyj strzałek, aby obrócić widok.");canvas.tabIndex=0;
+      figure.append(canvas,element("figcaption","Podział powierzchni modelu"));stage.append(figure);
+      const edgeLabel=element("label"),edge=element("input");edge.type="checkbox";edge.checked=true;
+      edgeLabel.append(edge,document.createTextNode("Pokaż krawędzie modelu"));
+      edge.addEventListener("change",()=>previews[0]?.setEdges(edge.checked));turn.prepend(edgeLabel);
       const change=button("Zmień długość boku",()=>{back();side.select();});
-      const actions=element("div");actions.className="ptri-actions";actions.append(change);
-      view.append(header,element("p","Wybrany bok trójkąta: "+mm(result.sideMM)),reason,actions,stage,turn);
-      try{previews.push(meshView(canvas,baseline,{source:true}));}
+      const actions=element("div");actions.className="ptri-actions";actions.append(button("Zapisz bryłę",saveProject),change);
+      view.append(header,outcome,measurements,actions,stage,turn);
+      if(result.fitReason||result.reason){
+        const explanation=element("details");explanation.append(element("summary","Wynik próby rozwinięcia"),element("p",result.fitReason||result.reason));view.append(explanation);
+      }
+      try{previews.push(meshView(canvas,baseline,{edges:true}));}
       catch(error){figure.append(element("p",error.message));}
       title.focus({preventScroll:true});
       return;
@@ -252,8 +288,7 @@ export function installTriangleUI(dialog) {
     if(result.unresolvedCrossings)notes.push("Miejsca, w których obliczenie nie rozdzieliło warstw: "+num.format(result.unresolvedCrossings)+".");
     if(notes.length){const alert=element("p",notes.join(" "));alert.className="ptri-warnings";view.append(alert);}
     const next=element("div");next.className="ptri-actions";
-    const parentOrigin=location.origin;
-    next.append(button("Zapisz projekt",()=>window.parent.postMessage({type:"parametric:save-from-mesh"},parentOrigin)));
+    next.append(button("Zapisz projekt",saveProject));
     view.append(next);
     title.focus({preventScroll:true});
   }

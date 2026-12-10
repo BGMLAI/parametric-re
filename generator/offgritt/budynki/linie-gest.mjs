@@ -104,12 +104,20 @@ export function installStrokeInteraction(dialog,canvas,status,editor) {
   const hints=()=>{
     const drawing=editor.drawing();
     const points=editor.pointMode?.() ?? (canvas.dataset.ribbonGrip==='points');
-    tip.textContent=drawing?'Narysuj linię jednym ruchem':points?'Chwyć punkt':(editor.lines?.() ?? dialog.ribbonState?.lines)?.length?'Chwyć niebieską lub brązową linię':'Chwyć niebieską linię';
+    const action = editor.action?.();
+    const placement = action === 'hole' ? 'Wskaż miejsce otworu na powierzchni' :
+      action === 'point' ? 'Wskaż miejsce nowego punktu' : '';
+    const editingHint=editor.guideHint?.();
+    tip.textContent=placement || (drawing?'Narysuj linię jednym ruchem':points?'Chwyć punkt':(editor.lines?.() ?? dialog.ribbonState?.lines)?.length?'Chwyć niebieską lub brązową linię':(editingHint || 'Chwyć niebieską linię'));
     dialog.dataset.ribbonTool=drawing?'draw':editor.editing()?'move':'other';
-    tip.hidden=!drawing&&!editor.editing();
+    tip.hidden=!placement&&!drawing&&!editor.editing();
     canvas.style.cursor=drawing?'crosshair':'';
   };
   hints();dialog.addEventListener('parametric:geometry-changed',hints);
+  dialog.addEventListener('click',hints);
+  const toolStatus = new MutationObserver(hints);
+  toolStatus.observe(status,{childList:true,subtree:true,characterData:true});
+  dialog.addEventListener('close',()=>toolStatus.disconnect(),{once:true});
   let stroke=null, hovered=null, lastMove=null, frame=0;
   function highlight(line) {
     if (line===hovered) return;
