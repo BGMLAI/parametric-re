@@ -48,7 +48,7 @@ function stations(path,pitch) {
 }
 
 function contourDeviation(a,b) {
-  let max=0,sum=0,count=0;
+  let max=0,sum=0,count=0,where=a[0];
   for(const [from,to] of [[a,b],[b,a]])for(let i=0;i<from.length;i++){
     const samples=[from[i]];
     if(i)samples.push(from[i].map((n,k)=>(n+from[i-1][k])/2));
@@ -59,10 +59,11 @@ function contourDeviation(a,b) {
         const u=Math.max(0,Math.min(1,((p[0]-q[0])*dx+(p[1]-q[1])*dy)/(dx*dx+dy*dy)));
         nearest=Math.min(nearest,Math.hypot(p[0]-q[0]-u*dx,p[1]-q[1]-u*dy));
       }
-      max=Math.max(max,nearest);sum+=nearest*nearest;count++;
+      if(nearest>max){max=nearest;where=p;}
+      sum+=nearest*nearest;count++;
     }
   }
-  return {max,rms:Math.sqrt(sum/count)};
+  return {max,rms:Math.sqrt(sum/count),where};
 }
 
 function fittedProfile(half,pitch) {
@@ -77,10 +78,10 @@ function fittedProfile(half,pitch) {
     const right=crown.slice(0,j+1).reverse();
     if(closure<eps)right.shift();
     const profile=[...feet.slice(0,i+1),...right];
-    const {max,rms}=contourDeviation(half,profile);
+    const {max,rms,where}=contourDeviation(half,profile);
     candidates++;
     if(!selected || max<selected.max-eps || (Math.abs(max-selected.max)<eps && rms<selected.rms-eps)){
-      selected={profile,max,rms,closure:closure<pitch-eps?closure:0,
+      selected={profile,max,rms,where,closure:closure<pitch-eps?closure:0,
         closureHeight:(end[1]+crown[j][1])/2};
     }
   }
@@ -208,7 +209,7 @@ export function smoothHallModules(state={},side=300) {
   const closure=fitted.closure>eps ? ' Pas docinek na każdej połaci ma '+cm(fitted.closure)+' cm szerokości. Jego środek leży '+cm(fitted.closureHeight)+' cm nad podstawą.' : '';
   const {vertices,faces,groups,extraTriangles,extraGroups,extraPieceIds,extraPieceCount}=mesh;
   return {vertices,faces,groups,extraTriangles,extraGroups,extraPieceIds,extraPieceCount,changes,
-    fitSummary:'Porównano '+fitted.candidates+' układów pasów. Największa odległość między próbkami przekroju i obrysem CAD wynosi '+cm(fitted.max)+' cm.'+closure,
+    fitSummary:'Porównano '+fitted.candidates+' układów pasów. Największa zmierzona odchyłka od obrysu CAD wynosi '+cm(fitted.max)+' cm na wysokości '+cm(fitted.where[1])+' cm, po obu stronach hali.'+closure,
     steps:[
       {group:'tyl',label:'Pełny szczyt',detail:'Ułóż płaską siatkę i domknij obrys docinkami.'},
       {group:'przod',label:'Szczyt z bramą',detail:'Prowadź docinki po źródłowym łuku bramy.'},

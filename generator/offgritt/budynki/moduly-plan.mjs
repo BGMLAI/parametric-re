@@ -1,4 +1,4 @@
-import {smoothHallModules} from './moduly-hala-gladka.mjs';
+import {smoothHallModules} from './moduly-hala-gladka.mjs?v=luk-2';
 import {smoothPavilionModules} from './moduly-pawilon-gladki.mjs';
 import {hallModules} from './moduly-hala.mjs?v=powloki-3';
 import {pavilionModules} from './moduly-pawilon.mjs?v=powloki-3';
