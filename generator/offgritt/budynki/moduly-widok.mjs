@@ -1,4 +1,4 @@
-import {comparisonFrame, meshView} from '../podglad-siatki.mjs';
+import {comparisonFrame, meshView} from '../podglad-siatki.mjs?v=powloki-3';
 
 const number = new Intl.NumberFormat('pl-PL', {maximumFractionDigits: 2});
 const signed = new Intl.NumberFormat('pl-PL', {maximumFractionDigits: 2, signDisplay: 'exceptZero'});
@@ -30,7 +30,7 @@ function addStyle() {
   if (document.querySelector('link[data-module-plan-style]')) return;
   const style = el('link');
   style.rel = 'stylesheet';
-  style.href = new URL('./moduly-widok.css', import.meta.url).href;
+  style.href = new URL('./moduly-widok.css?v=powloki-3', import.meta.url).href;
   style.dataset.modulePlanStyle = '';
   document.head.append(style);
 }
@@ -118,7 +118,7 @@ function moduleLookup(plan, choose, reveal) {
     controls.forEach((neighbor, edge) => {
       const target = plan.neighbors[index][edge];
       neighbor.disabled = target < 0;
-      neighbor.textContent = 'Wolny brzeg';
+      neighbor.textContent = plan.extraTriangles ? 'Krawędź przy docince, szwie lub otworze' : 'Wolny brzeg';
       if (target >= 0) {
         const face = plan.faces[index];
         const farId = plan.faces[target].find(vertex => !face.includes(vertex));
@@ -197,6 +197,30 @@ export function showModulePlan(host, plan, source, onBack) {
   const heading = el('header', undefined, 'mod-heading');
   heading.append(title, button('Wróć do kształtu', onBack));
   section.append(heading);
+  const smooth = Array.isArray(plan.extraTriangles);
+  if (smooth) {
+    const box = el('div', undefined, 'mod-fit');
+    box.dataset.moduleFit = '';
+    box.append(el('strong', number.format(plan.faces.length) + ' pełnych trójkątów 30 cm · ' +
+      number.format(plan.extraPieceCount) + ' docinek'), el('p',plan.fitSummary));
+    section.append(box);
+  } else if (plan.fit) {
+    const fit = plan.fit, box = el('div', undefined, 'mod-fit');
+    box.dataset.moduleFit = '';
+    const errorSummary = el('strong','Największa zmierzona odchyłka od projektu: ' +
+      cm(fit.previousMaxMM) + ' → ' + cm(fit.maxMM));
+    const details = el('details');
+    details.append(el('summary','Jak wybrano układ'),
+      el('p','Liczba porównanych układów: ' + number.format(fit.candidates) +
+        '. Wygrywa układ z najmniejszą maksymalną odchyłką. Przy remisie decyduje pierwiastek ze średniej kwadratów odchyłek (RMS).'),
+      el('p',fit.metricLabel),
+      el('p','RMS odchyłek: ' + cm(fit.previousRmsMM) + ' → ' + cm(fit.rmsMM) + '.'));
+    if (fit.openingPolicy) details.append(el('p',fit.openingPolicy));
+    const worst = fit.worstFeature || fit.regions?.find(region => Math.abs(region.maxMM-fit.maxMM)<1e-6)?.label;
+    const caption = 'Układ początkowy → wybrany układ modułów 30 cm.';
+    box.append(errorSummary,el('p',worst ? caption + ' Miejsce pomiaru: ' + worst + '.' : caption),details);
+    section.append(box);
+  }
 
   const stepFaces = new Map(plan.steps.map(step => [step.group, []]));
   const indices = new Map();
@@ -205,12 +229,35 @@ export function showModulePlan(host, plan, source, onBack) {
     indices.set(face, i);
   });
 
+  const trimsByGroup = new Map(plan.steps.map(step => [step.group, []]));
+  const trimIds = new Map();
+  plan.extraTriangles?.forEach((face, i) => {
+    trimsByGroup.get(plan.extraGroups[i]).push(face);
+    trimIds.set(face,plan.extraPieceIds[i]);
+  });
   const modes = groupLabel(el('div', undefined, 'mod-modes'), 'Widok modelu');
   const single = button('Moduły', () => selectMode(false));
   const paired = button('Porównaj z bryłą', () => selectMode(true));
   single.dataset.moduleMode = 'assembly';
   paired.dataset.moduleMode = 'compare';
   modes.append(single, paired);
+  let highlightCuts = false, drawJoints = true;
+  if (smooth) {
+    const joints = button('Linie podziału', () => {
+      drawJoints = !drawJoints;
+      joints.setAttribute('aria-pressed',String(drawJoints));
+      assemblyView?.setEdges(drawJoints);
+    });
+    joints.setAttribute('aria-pressed','true');
+    modes.append(joints);
+    const toggle = button('Wyróżnij docinki', () => {
+      highlightCuts = !highlightCuts;
+      toggle.setAttribute('aria-pressed',String(highlightCuts));
+      assemblyView?.setHighlightCuts(highlightCuts);
+    });
+    toggle.setAttribute('aria-pressed','false');
+    modes.append(toggle);
+  }
 
   const stage = el('div', undefined, 'mod-stage');
   const before = el('figure');
@@ -264,7 +311,7 @@ export function showModulePlan(host, plan, source, onBack) {
   const frame = comparisonFrame(source, plan);
   let stepIndex = -1;
   let originalView, assemblyView;
-  let angles = {yaw: -.79, pitch: .61};
+  let angles = {yaw: -2.48, pitch: .53};
   let faceIndex = 0;
   let markerFrame = 0;
   const svgNS = 'http://www.w3.org/2000/svg';
@@ -316,7 +363,8 @@ export function showModulePlan(host, plan, source, onBack) {
     figure.querySelector('[data-render-error]')?.remove();
     figure.append(canvas);
     try {
-      const view = meshView(canvas, geometry, {frame, ...angles, source: original, edges: !original, onRotate: synchronize});
+      const view = meshView(canvas, geometry, {frame, ...angles, source: original, edges: !original && drawJoints, onRotate: synchronize,
+        panelFinish: smooth && !original, highlightCuts});
       if (lookup && !original) {
         let start = null;
         canvas.addEventListener('pointerdown', event => {
@@ -360,12 +408,19 @@ export function showModulePlan(host, plan, source, onBack) {
     next.textContent = step ? 'Następny' : 'Rozpocznij';
     const total = plan.faces.length;
     let displayed = plan.faces;
+    let trims = plan.extraTriangles ?? [];
     if (step) {
       const currentFaces = stepFaces.get(step.group);
       const throughStep = plan.steps.slice(0, stepIndex + 1).flatMap(s => stepFaces.get(s.group));
       displayed = isolate.checked ? currentFaces : throughStep;
       counts.textContent = 'W tym etapie ' + number.format(currentFaces.length) + ' szt. · Łącznie ' +
         number.format(throughStep.length) + ' z ' + number.format(total) + ' szt.';
+      if (smooth) {
+        trims = isolate.checked ? trimsByGroup.get(step.group) :
+          plan.steps.slice(0,stepIndex+1).flatMap(s => trimsByGroup.get(s.group));
+        counts.textContent = 'Widoczne pełne pola: ' + number.format(displayed.length) + ' z ' + number.format(total) +
+          ' · Docinki: ' + number.format(new Set(trims.map(face => trimIds.get(face))).size) + ' z ' + number.format(plan.extraPieceCount);
+      }
       detail.textContent = step.detail;
       caption.textContent = (isolate.checked ? 'Etap ' : 'Po etapie ') + (stepIndex + 1) + ' · ' + step.label;
     } else {
@@ -375,7 +430,9 @@ export function showModulePlan(host, plan, source, onBack) {
     }
     after.dataset.visibleFaces = String(displayed.length);
     assemblyView?.destroy();
-    assemblyView = draw(after, {vertices: plan.vertices, faces: displayed}, false);
+    const geometry = smooth ? {vertices:plan.vertices, faces:displayed.concat(trims), fullCount:displayed.length,
+      trimIds:trims.map(face => trimIds.get(face))} : {vertices:plan.vertices,faces:displayed};
+    assemblyView = draw(after, geometry, false);
     if (step && lookup && stepFaces.get(step.group).length) faceIndex = plan.groups.indexOf(step.group);
     lookup?.update(faceIndex);
     updateMarker();

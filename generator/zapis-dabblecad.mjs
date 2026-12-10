@@ -228,7 +228,15 @@ function commitShape(modal, editor, reopen=true) {
   const capturesMesh = typeof modal.parametricMeshSettings === "function";
   const meshSettings = capturesMesh ? modal.parametricMeshSettings() : null;
   committingNativeAction = true;
-  try { action.click(); } finally { committingNativeAction = false; }
+  try {
+    if (modal.hasAttribute("data-building-editor") && action.form && action.type === "submit") {
+      // The originating click can still be active. Invoke the validated building
+      // form handler once without recursively clicking the same submit button.
+      action.form.dispatchEvent(new SubmitEvent("submit", {bubbles:true, cancelable:true, submitter:action}));
+    } else {
+      action.click();
+    }
+  } finally { committingNativeAction = false; }
   if (modal.open) throw Error(status());
   const added = editor.doc.nodes.find(node => !before.has(node.id) && isGeneratorNode(node));
   const target = added || previous || currentShape(editor);

@@ -1,9 +1,13 @@
 import {comparisonFrame,meshView} from "./podglad-siatki.mjs";
 
-import {showModulePlan} from './budynki/moduly-widok.mjs?v=kat-1';
+import {showModulePlan} from './budynki/moduly-widok.mjs?v=powloki-3';
 
 const method="fixed-equilateral-v1";
-const moduleMethod="building-modules-v1";
+const legacyModules="building-modules-v1";
+const oldFit="building-fit-v2";
+const fittedModules="building-skin-v3";
+const isFitted=plan=>[fittedModules,oldFit].includes(plan?.method);
+const isModulePlan=plan=>[legacyModules,oldFit,fittedModules].includes(plan?.method);
 const num=new Intl.NumberFormat("pl-PL",{maximumFractionDigits:3});
 const mm=v=>num.format(v)+" mm";
 const mmError=v=>v>0 && v<.001?"poniżej 0,001 mm":mm(v);
@@ -93,7 +97,7 @@ export function installTriangleUI(dialog) {
   const supportsModules=typeof dialog.parametricModuleInput === 'function';
   const moduleSelected=()=>supportsModules && side.valueAsNumber === 300;
   if (supportsModules) side.value='300';
-  function nameAction() { generate.textContent=moduleSelected()?'Pokaż montaż z modułów 30 cm':'Generuj trójkąty'; }
+  function nameAction() { generate.textContent=moduleSelected()?'Dopasuj kształt do modułów 30 cm':'Generuj trójkąty'; }
   syncPresets();nameAction();
   const sourceOnly=button("Sprawdź samą powierzchnię",()=>start(false,true));sourceOnly.hidden=true;
   const show=button("Pokaż siatkę",showResult);show.hidden=true;
@@ -109,7 +113,7 @@ export function installTriangleUI(dialog) {
   dialog.append(view);
   let worker=null, result=null, baseline=null, previews=[], tick=0, revealWhenReady=false;
 
-  let unmountPlan;
+  let unmountPlan, localFit=null, fitApplied=false;
   function clearPreviews(){
     if(unmountPlan){unmountPlan();unmountPlan=null;}
     for(const p of previews)p.destroy();previews=[];
@@ -126,14 +130,20 @@ export function installTriangleUI(dialog) {
     cancel.hidden=true;generate.disabled=false;generate.removeAttribute("aria-busy");
   }
   function invalidate(message){
-    stop();result=null;baseline=null;revealWhenReady=false;show.hidden=true;sourceOnly.hidden=true;back(false);status.textContent=message;
+    stop();result=null;baseline=null;localFit=null;fitApplied=false;revealWhenReady=false;show.hidden=true;sourceOnly.hidden=true;back(false);status.textContent=message;
   }
   function valid(){
     if(result && baseline && result.sideMM===side.valueAsNumber && unchanged(dialog,baseline))return true;
     if(result)invalidate("Bryła lub bok uległy zmianie. Wygeneruj siatkę ponownie.");
     return false;
   }
-  dialog.parametricMeshSettings=()=>valid()&&hasMesh(result)?{method:result.method===moduleMethod?moduleMethod:method,sideMM:result.sideMM}:null;
+  dialog.parametricMeshSettings=()=>{
+    if(!valid() || !hasMesh(result))return null;
+    const settings={method:isModulePlan(result)?result.method:method,sideMM:result.sideMM};
+    if(isFitted(result))settings.applied=fitApplied;
+    return settings;
+  };
+  dialog.parametricFittedSurface=()=>fitApplied && valid() ? localFit : null;
   dialog.parametricMeshPending=()=>Boolean(worker);
   dialog.parametricMeshResult=()=>valid()&&hasMesh(result)?result:null;
   dialog.enterParametricTriangles=()=>{
@@ -145,17 +155,18 @@ export function installTriangleUI(dialog) {
     revealWhenReady=true;
     controls.scrollIntoView({block:"nearest",inline:"nearest"});
     side.focus({preventScroll:true});
-    if(!worker)status.textContent=moduleSelected()?"Wybierz „Pokaż montaż z modułów 30 cm”, aby zobaczyć proponowany kształt i zmiany wymiarów.":"Wybierz 30 cm, 60 cm lub wpisz własną długość boku, a następnie wygeneruj trójkąty.";
+    if(!worker)status.textContent=moduleSelected()?"Wybierz „Dopasuj kształt do modułów 30 cm”, aby porównać bryłę z układem pełnych pól i docinek.":"Wybierz 30 cm, 60 cm lub wpisz własną długość boku, a następnie wygeneruj trójkąty.";
   };
   if(supportsModules) dialog.openModuleExample=()=>{side.value='300';syncPresets();nameAction();start();};
   dialog.restoreParametricMesh=settings=>{
-    if(!dialog.open||![method,moduleMethod].includes(settings?.method)||!(Number.isFinite(settings.sideMM)&&settings.sideMM>0))return;
+    if(!dialog.open||![method,legacyModules,oldFit,fittedModules].includes(settings?.method)||!(Number.isFinite(settings.sideMM)&&settings.sideMM>0))return;
     side.value=String(settings.sideMM);syncPresets();nameAction();
-    if(settings.method===moduleMethod)revealWhenReady=true;
-    start(true,settings.method===method);
+    if(isModulePlan(settings))revealWhenReady=true;
+    start(true,settings.method===method,settings);
   };
 
-  function start(restoring=false, fixedSurfaceOnly=false){
+  function start(restoring=false, fixedSurfaceOnly=false, savedSettings=null){
+    localFit=null;fitApplied=false;
     stop();result=null;baseline=null;show.hidden=true;sourceOnly.hidden=true;back(false);
     const sideMM=side.valueAsNumber;
     if(!Number.isFinite(sideMM)||sideMM<=0){
@@ -166,7 +177,8 @@ export function installTriangleUI(dialog) {
     try{
       baseline=surfaceCopy(dialog);
       const building=moduleSelected() && !fixedSurfaceOnly ? dialog.parametricModuleInput() : null;
-      const job=new Worker(new URL("./oblicz-siatke.worker.mjs?v=modul30-1",import.meta.url),{type:"module"});
+      if(building){building.fit=savedSettings?.method!==legacyModules;building.method=savedSettings?.method;}
+      const job=new Worker(new URL("./oblicz-siatke.worker.mjs?v=powloki-3",import.meta.url),{type:"module"});
       worker=job;runningJobs.add(job);
       if(runningJobs.size===1)reportMeshBusy();
       const failed=message=>{
@@ -181,10 +193,14 @@ export function installTriangleUI(dialog) {
         if(data.error){failed(data.error);sourceOnly.hidden=!building;return;}
         if(sideMM!==side.valueAsNumber||!unchanged(dialog,baseline)){failed("Bryła lub bok uległy zmianie. Wygeneruj siatkę ponownie.");return;}
         result=data.result;stop();show.hidden=false;
-        if(result.method===moduleMethod){
+        if(isModulePlan(result)){
+          if(isFitted(result)){
+            localFit={vertices:result.vertices,faces:result.faces.concat(result.extraTriangles || [])};
+            fitApplied=savedSettings ? savedSettings.applied===true : true;
+          }
           result.vertices=dialog.placeParametricModules(result.vertices);
           show.textContent="Otwórz plan montażu";
-          status.textContent=num.format(result.faces.length)+" modułów o boku 30 cm. Plan zawiera zmiany wymiarów i kolejność składania.";
+          status.textContent=num.format(result.faces.length)+" pełnych trójkątów 30 cm"+(result.extraPieceCount ? " i "+num.format(result.extraPieceCount)+" docinek brzegowych" : "")+".";
           if(!restoring || revealWhenReady){revealWhenReady=false;showResult();}
           return;
         }
@@ -193,16 +209,30 @@ export function installTriangleUI(dialog) {
         if(!restoring || revealWhenReady){revealWhenReady=false;showResult();}
       };
       generate.disabled=true;cancel.hidden=false;generate.setAttribute("aria-busy","true");
-      status.textContent=restoring?"Odtwarzanie siatki zapisanej wersji…":"Wyznaczanie równobocznych pól…";
+      status.textContent=restoring?"Odtwarzanie siatki zapisanej wersji…":building?"Układanie trójkątów na połaciach i ścianach…":"Wyznaczanie równobocznych pól…";
       job.postMessage(building?{building,sideMM}:{surface:baseline,sideMM});
     }catch(error){invalidate(error.message);}
   }
   function showResult(){
     if(!valid())return;
     back(false);view.hidden=false;dialog.dataset.meshView="result";
-    if(result.method===moduleMethod){
-      unmountPlan=showModulePlan(view,result,baseline,()=>back());
-      view.append(button("Zapisz projekt z planem montażu",saveProject));
+    if(isModulePlan(result)){
+      const useOriginal=()=>{
+        fitApplied=false;back();
+      };
+      unmountPlan=showModulePlan(view,result,baseline,useOriginal);
+      const heading=view.querySelector(".mod-heading");
+      if(isFitted(result)){
+        const apply=button("Zastosuj dopasowany kształt",()=>{
+          fitApplied=true;
+          host.querySelector('button[type="submit"]').click();
+        });
+        heading.append(apply);
+      }else heading.append(button("Dopasuj kształt do modułów 30 cm",()=>start()));
+      view.append(button("Zapisz projekt z planem montażu",()=>{
+        fitApplied=isFitted(result);
+        saveProject();
+      }));
       return;
     }
     const header=element("div");header.className="ptri-heading";

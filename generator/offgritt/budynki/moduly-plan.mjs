@@ -1,5 +1,7 @@
-import {hallModules} from './moduly-hala.mjs';
-import {pavilionModules} from './moduly-pawilon.mjs';
+import {smoothHallModules} from './moduly-hala-gladka.mjs';
+import {smoothPavilionModules} from './moduly-pawilon-gladki.mjs';
+import {hallModules} from './moduly-hala.mjs?v=powloki-3';
+import {pavilionModules} from './moduly-pawilon.mjs?v=powloki-3';
 
 const shapes = new Map([
   ['hala-kolebkowa', hallModules],
@@ -9,7 +11,7 @@ const shapes = new Map([
 const edgeId = (a,b) => a < b ? a + '/' + b : b + '/' + a;
 const topologyError = () => Error('Proponowany układ nie tworzy ciągłej powłoki. Zmień wymiary budynku.');
 
-function connectPanels(plan, side) {
+function connectPanels(plan, side, hasTrims) {
   const {vertices,faces,groups,steps} = plan;
   const stepIds = new Set(steps.map(s => s.group));
   const neighbors = faces.map(() => [-1,-1,-1]);
@@ -34,6 +36,21 @@ function connectPanels(plan, side) {
       neighbors[first.i][first.k] = i;
     }
   }
+  if (hasTrims) {
+    // At a cut or a dihedral seam a full side can meet several shorter edges.
+    // Neighbours here describe full side-to-side connections between stock panels.
+    if (plan.extraTriangles.length !== plan.extraGroups.length ||
+        plan.extraTriangles.length !== plan.extraPieceIds.length ||
+        new Set(plan.extraPieceIds).size !== plan.extraPieceCount) throw topologyError();
+    for (const [i,face] of plan.extraTriangles.entries()) {
+      if (!stepIds.has(plan.extraGroups[i]) || face.length !== 3 || new Set(face).size !== 3 ||
+          face.some(v => !vertices[v]?.every(Number.isFinite))) throw topologyError();
+      const id = [...face].sort((a,b) => a-b).join('/');
+      if (triangles.has(id)) throw topologyError();
+      triangles.add(id);
+    }
+    return {neighbors,maxEdgeErrorMM};
+  }
   const boundaryDegrees = new Map();
   for (const {i,k} of edges.values()) {
     if (neighbors[i][k] !== -1) continue;
@@ -51,10 +68,12 @@ function connectPanels(plan, side) {
   return {neighbors,maxEdgeErrorMM};
 }
 
-export function buildModulePlan({id,state},side) {
+export function buildModulePlan({id,state,fit=true,method},side) {
   const generate = shapes.get(id);
   if (!generate || side !== 300) throw Error('Ten układ wymaga hali kolebkowej lub pawilonu z dziedzińcem i modułu 30 cm.');
-  const plan = generate(state,side);
+  const smooth = fit && method !== 'building-fit-v2';
+  const smoothBuilder = id === 'hala-kolebkowa' ? smoothHallModules : smoothPavilionModules;
+  const plan = smooth ? smoothBuilder(state,side) : generate(state,side,{fit});
   if (!plan) throw Error('Brak rozwiązania modułowego dla tych zmian bryły.');
-  return {...plan,...connectPanels(plan,side),method:'building-modules-v1',side,sideMM:side};
+  return {...plan,...connectPanels(plan,side,smooth),method:smooth?'building-skin-v3':fit?'building-fit-v2':'building-modules-v1',side,sideMM:side};
 }

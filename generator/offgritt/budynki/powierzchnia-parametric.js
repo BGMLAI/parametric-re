@@ -3,7 +3,7 @@
   "use strict";
   if (window.parent === window || new URLSearchParams(location.search).get("surface") !== "generator") return;
   const generator = "dialog:is([data-ribbon-dialog],[data-building-editor],[data-rolled-editor])";
-  const triangleInterface = import("../siatka-interfejs.mjs?v=modul30-2");
+  const triangleInterface = import("../siatka-interfejs.mjs?v=powloki-3");
   const committedView = import("./podglad-projektu.mjs");
   const detail = "dialog[data-plane-cut-dialog]";
   let trianglesRequested = new URLSearchParams(location.search).get("step") === "triangles";

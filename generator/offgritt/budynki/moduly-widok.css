@@ -7,6 +7,9 @@
   color: #173c3d;
   font: 15px/1.45 system-ui, sans-serif;
 }
+.mod-fit {padding: 10px 14px; border-left: 3px solid #347167; background: #e6eeea;}
+.mod-fit summary {width: fit-content; padding-block: 4px; cursor: pointer;}
+.mod-fit details p {margin-block: 4px;}
 .mod-plan [hidden] { display: none !important; }
 .mod-plan h2, .mod-plan h3, .mod-plan p, .mod-plan figure { margin: 0; }
 .mod-plan h3 { font: 650 18px/1.3 system-ui, sans-serif; }

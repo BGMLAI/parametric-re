@@ -207,9 +207,11 @@ function editBuilding(app,id,source=null){
     e.preventDefault();
     try{
       if(!geometryValid || !form.reportValidity())return;
-      const full=buildingSurface(edited),lib=window.dabbleLib.doc;
+      const fit=dialog.parametricFittedSurface?.();
+      const full=fit ? {positions:fit.faces.flatMap(face=>face.flatMap(i=>fit.vertices[i]))} : buildingSurface(edited);
+      const lib=window.dabbleLib.doc;
       const surface=cropPositions(full.positions,full.colors,state.planeCuts,{matrix:modelMatrix,scale:sceneScale,center,rotation:state.rotation});
-      const params={offgrittBuilding:{version:2,id,state:{...dimensions(),rotation:state.rotation.slice(),planeCuts:structuredClone(state.planeCuts),surfaceEdits:structuredClone(state.surfaceEdits),meshMoves:structuredClone(state.meshMoves??[])}},mesh:{id:lib.uid('m'),positions:Float32Array.from(surface.positions,x=>x/sceneScale),colors:Float32Array.from(surface.colors)}};
+      const params={offgrittBuilding:{version:2,id,state:{...dimensions(),rotation:state.rotation.slice(),planeCuts:structuredClone(state.planeCuts),surfaceEdits:structuredClone(state.surfaceEdits),meshMoves:structuredClone(state.meshMoves??[])}},mesh:{id:lib.uid('m'),positions:Float32Array.from(surface.positions,x=>x/sceneScale),...(surface.colors ? {colors:Float32Array.from(surface.colors)} : {})}};
       if(source){
         const current=app.editor.node(source.id);
         if(!current||current.locked)throw Error('Odblokuj model, aby zapisać wymiary');
