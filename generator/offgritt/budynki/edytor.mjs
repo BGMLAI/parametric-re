@@ -60,9 +60,22 @@ import {angleFields,rotateXYZ} from './poza-bryly.mjs';
 import {boundsCenter,cropPositions,cropSurface,worldPoint} from './operacje-budynku.mjs';
 import {applyBuildingSurfaceTools,bindBuildingSurfaceTools} from './narzedzia-powierzchni-budynku.mjs?v=historia-1';
 
+// Editable examples used in the two published module comparisons, in physical millimetres.
+function moduleExample(id, fallback) {
+  if (id === 'pawilon-z-dziedzincem') return {width:4800,length:6600,height:3300,opening:1500};
+  if (id !== 'hala-kolebkowa') return fallback;
+  return {width:5000,length:7000,height:3200,opening:2300,surfaceEdits:[{
+    id:'swietlik-hali',type:'hole',radius:750,offset:[0,0,0],
+    anchors:[{faceIndex:303,barycentric:[.5235387134989243,.20399778740199387,.2724634990990818],
+      group:'kolebka-prawa',s:'546/301/5000/7000/3200/2300',normalized:[.6665887725259778,.6003331489501662,.9362074892881742]}]
+  }]};
+}
+
 function editBuilding(app,id,source=null){
   const p=presets[id], drafts=(app.offgrittBuildingDrafts??=new Map()), draftKey=String(app.designId)+'/'+id;
-  const state=structuredClone(source?.params.offgrittBuilding?.state??drafts.get(draftKey)??p);
+  const savedState=source?.params.offgrittBuilding?.state ?? drafts.get(draftKey);
+  const example = !savedState && generatorSurface && new URLSearchParams(location.search).get('przyklad') === id;
+  const state=structuredClone(savedState ?? (example ? moduleExample(id,p) : p));
   state.rotation??=[0,0,0];state.planeCuts??=[];state.meshMoves??=[];state.surfaceEdits??=[];
   const modelMatrix=source?.matrix;
   let base,edited,world,visible,center,geometryValid=false;
@@ -153,6 +166,21 @@ function editBuilding(app,id,source=null){
     const source=edited.surfaceSource?.[face],faceIndex=source?.faceIndex??face;
     const barycentric=source?compose(bary,source.barycentric):bary;
     return {faceIndex,barycentric,point:baryPoint(edited.vertices,edited.faces[face],bary),basePoint:baryPoint(base.vertices,base.faces[faceIndex],barycentric)};
+  }
+  if (id === 'hala-kolebkowa' || id === 'pawilon-z-dziedzincem') {
+    dialog.parametricModuleInput = () => {
+      if (!geometryValid) throw Error(error.textContent || 'Sprawdź wymiary budynku.');
+      // The construction is computed in the local frame. Both comparison meshes
+      // must then undergo exactly the same rigid scene transform.
+      const origin=toWorld([0,0,0]);
+      const axes=[[1,0,0],[0,1,0],[0,0,1]].map(p=>toWorld(p).map((v,k)=>v-origin[k]));
+      for (let i=0;i<3;i++) for (let j=i;j<3;j++) {
+        const dot=axes[i].reduce((sum,n,k)=>sum+n*axes[j][k],0);
+        if (Math.abs(dot-(i===j?1:0))>1e-6) throw Error('Skala sceny zmienia długość modułów. Ustaw skalę 1:1 i podaj wymiary w edytorze budynku.');
+      }
+      return {id,state:{...structuredClone(state),rotation:[0,0,0]}};
+    };
+    dialog.placeParametricModules = points => points.map(toWorld);
   }
   dialog.parametricSurfaceMM=()=>{
     if(!geometryValid)throw Error(error.textContent||'Brak powierzchni.');

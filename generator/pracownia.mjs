@@ -58,12 +58,20 @@ function load() {
       open.querySelector('button').disabled=false;
       save.elements.name.value = versions().find(r => r.id === id).name;
     }
-  } else url.searchParams.set('shape',params.get('shape') || 'wstega');
+  } else {
+    const example=params.get('przyklad');
+    if (['hala-kolebkowa','pawilon-z-dziedzincem'].includes(example)) {
+      url.searchParams.set('shape',example);
+      url.searchParams.set('przyklad',example);
+      url.searchParams.set('step','moduly');
+    } else url.searchParams.set('shape',params.get('shape') || 'wstega');
+  }
   frame.src = url.href;
 }
 function revisionUrl(id) {
   const url = new URL(location.href);
   url.searchParams.delete('shape');
+  url.searchParams.delete('przyklad');
   url.searchParams.set('revision', id);
   return url;
 }

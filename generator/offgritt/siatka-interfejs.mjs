@@ -1,6 +1,9 @@
 import {comparisonFrame,meshView} from "./podglad-siatki.mjs";
 
+import {showModulePlan} from './budynki/moduly-widok.mjs';
+
 const method="fixed-equilateral-v1";
+const moduleMethod="building-modules-v1";
 const num=new Intl.NumberFormat("pl-PL",{maximumFractionDigits:3});
 const mm=v=>num.format(v)+" mm";
 const mmError=v=>v>0 && v<.001?"poniżej 0,001 mm":mm(v);
@@ -87,11 +90,16 @@ export function installTriangleUI(dialog) {
     preset.dataset.sideMm=String(length);presets.append(preset);
   }
   function syncPresets(){for(const p of presets.children)p.setAttribute("aria-pressed",String(Number(p.dataset.sideMm)===side.valueAsNumber));}
-  syncPresets();
+  const supportsModules=typeof dialog.parametricModuleInput === 'function';
+  const moduleSelected=()=>supportsModules && side.valueAsNumber === 300;
+  if (supportsModules) side.value='300';
+  function nameAction() { generate.textContent=moduleSelected()?'Pokaż montaż z modułów 30 cm':'Generuj trójkąty'; }
+  syncPresets();nameAction();
+  const sourceOnly=button("Sprawdź samą powierzchnię",()=>start(false,true));sourceOnly.hidden=true;
   const show=button("Pokaż siatkę",showResult);show.hidden=true;
   const cancel=button("Anuluj obliczenia",()=>invalidate("Przerwano obliczenia."));cancel.hidden=true;
   const status=element("p");status.setAttribute("role","status");status.setAttribute("aria-live","polite");
-  controls.append(label,presets,generate,show,cancel,status);
+  controls.append(label,presets,generate,show,cancel,status,sourceOnly);
   const host=dialog.querySelector("[data-ribbon-body],[data-sphere-body]")||dialog.querySelector("form");
   if(!host)return;
   const heading=host.querySelector("h2");
@@ -101,7 +109,11 @@ export function installTriangleUI(dialog) {
   dialog.append(view);
   let worker=null, result=null, baseline=null, previews=[], tick=0, revealWhenReady=false;
 
-  function clearPreviews(){for(const p of previews)p.destroy();previews=[];}
+  let unmountPlan;
+  function clearPreviews(){
+    if(unmountPlan){unmountPlan();unmountPlan=null;}
+    for(const p of previews)p.destroy();previews=[];
+  }
   function back(focus=true){
     clearPreviews();view.replaceChildren();view.hidden=true;delete dialog.dataset.meshView;
     if(focus)side.focus({preventScroll:false});
@@ -114,14 +126,14 @@ export function installTriangleUI(dialog) {
     cancel.hidden=true;generate.disabled=false;generate.removeAttribute("aria-busy");
   }
   function invalidate(message){
-    stop();result=null;baseline=null;revealWhenReady=false;show.hidden=true;back(false);status.textContent=message;
+    stop();result=null;baseline=null;revealWhenReady=false;show.hidden=true;sourceOnly.hidden=true;back(false);status.textContent=message;
   }
   function valid(){
     if(result && baseline && result.sideMM===side.valueAsNumber && unchanged(dialog,baseline))return true;
     if(result)invalidate("Bryła lub bok uległy zmianie. Wygeneruj siatkę ponownie.");
     return false;
   }
-  dialog.parametricMeshSettings=()=>valid()&&hasMesh(result)?{method,sideMM:result.sideMM}:null;
+  dialog.parametricMeshSettings=()=>valid()&&hasMesh(result)?{method:result.method===moduleMethod?moduleMethod:method,sideMM:result.sideMM}:null;
   dialog.parametricMeshPending=()=>Boolean(worker);
   dialog.parametricMeshResult=()=>valid()&&hasMesh(result)?result:null;
   dialog.enterParametricTriangles=()=>{
@@ -133,15 +145,18 @@ export function installTriangleUI(dialog) {
     revealWhenReady=true;
     controls.scrollIntoView({block:"nearest",inline:"nearest"});
     side.focus({preventScroll:true});
-    if(!worker)status.textContent="Wybierz 30 cm, 60 cm lub wpisz własną długość boku, a następnie wygeneruj trójkąty.";
+    if(!worker)status.textContent=moduleSelected()?"Wybierz „Pokaż montaż z modułów 30 cm”, aby zobaczyć proponowany kształt i zmiany wymiarów.":"Wybierz 30 cm, 60 cm lub wpisz własną długość boku, a następnie wygeneruj trójkąty.";
   };
+  if(supportsModules) dialog.openModuleExample=()=>{side.value='300';syncPresets();nameAction();start();};
   dialog.restoreParametricMesh=settings=>{
-    if(!dialog.open||settings?.method!==method||!(Number.isFinite(settings.sideMM)&&settings.sideMM>0))return;
-    side.value=String(settings.sideMM);syncPresets();start(true);
+    if(!dialog.open||![method,moduleMethod].includes(settings?.method)||!(Number.isFinite(settings.sideMM)&&settings.sideMM>0))return;
+    side.value=String(settings.sideMM);syncPresets();nameAction();
+    if(settings.method===moduleMethod)revealWhenReady=true;
+    start(true,settings.method===method);
   };
 
-  function start(restoring=false){
-    stop();result=null;baseline=null;show.hidden=true;back(false);
+  function start(restoring=false, fixedSurfaceOnly=false){
+    stop();result=null;baseline=null;show.hidden=true;sourceOnly.hidden=true;back(false);
     const sideMM=side.valueAsNumber;
     if(!Number.isFinite(sideMM)||sideMM<=0){
       side.setAttribute("aria-invalid","true");status.textContent="Wpisz dodatnią długość boku w milimetrach.";
@@ -150,7 +165,8 @@ export function installTriangleUI(dialog) {
     side.removeAttribute("aria-invalid");
     try{
       baseline=surfaceCopy(dialog);
-      const job=new Worker(new URL("./oblicz-siatke.worker.mjs",import.meta.url),{type:"module"});
+      const building=moduleSelected() && !fixedSurfaceOnly ? dialog.parametricModuleInput() : null;
+      const job=new Worker(new URL("./oblicz-siatke.worker.mjs?v=modul30-1",import.meta.url),{type:"module"});
       worker=job;runningJobs.add(job);
       if(runningJobs.size===1)reportMeshBusy();
       const failed=message=>{
@@ -162,21 +178,33 @@ export function installTriangleUI(dialog) {
       job.onmessage=({data})=>{
         if(worker!==job)return;
         if(!dialog.isConnected || !dialog.open){stop();return;}
-        if(data.error){failed(data.error);return;}
+        if(data.error){failed(data.error);sourceOnly.hidden=!building;return;}
         if(sideMM!==side.valueAsNumber||!unchanged(dialog,baseline)){failed("Bryła lub bok uległy zmianie. Wygeneruj siatkę ponownie.");return;}
         result=data.result;stop();show.hidden=false;
+        if(result.method===moduleMethod){
+          result.vertices=dialog.placeParametricModules(result.vertices);
+          show.textContent="Otwórz plan montażu";
+          status.textContent=num.format(result.faces.length)+" modułów o boku 30 cm. Plan zawiera zmiany wymiarów i kolejność składania.";
+          if(!restoring || revealWhenReady){revealWhenReady=false;showResult();}
+          return;
+        }
         show.textContent=hasMesh(result)?"Pokaż siatkę":"Pokaż podział modelu";
         status.textContent=hasMesh(result)?"Siatka ma "+num.format(result.faces.length)+" trójkątów.":"Brak rozwinięcia dla boku "+mm(result.sideMM)+". Możesz obejrzeć podział modelu lub zapisać bryłę.";
         if(!restoring || revealWhenReady){revealWhenReady=false;showResult();}
       };
       generate.disabled=true;cancel.hidden=false;generate.setAttribute("aria-busy","true");
       status.textContent=restoring?"Odtwarzanie siatki zapisanej wersji…":"Wyznaczanie równobocznych pól…";
-      job.postMessage({surface:baseline,sideMM});
+      job.postMessage(building?{building,sideMM}:{surface:baseline,sideMM});
     }catch(error){invalidate(error.message);}
   }
   function showResult(){
     if(!valid())return;
     back(false);view.hidden=false;dialog.dataset.meshView="result";
+    if(result.method===moduleMethod){
+      unmountPlan=showModulePlan(view,result,baseline,()=>back());
+      view.append(button("Zapisz projekt z planem montażu",saveProject));
+      return;
+    }
     const header=element("div");header.className="ptri-heading";
     const available=hasMesh(result);
     const approximate=result.fitStatus==="approximation";
@@ -304,7 +332,7 @@ export function installTriangleUI(dialog) {
   for(const event of ["input","change","click","pointerup","keyup","parametric:geometry-changed"])
     dialog.addEventListener(event,compareAfterEdit,{capture:true,signal:events.signal});
   side.addEventListener("input",()=>{
-    syncPresets();
+    syncPresets();nameAction();sourceOnly.hidden=true;
     side.removeAttribute("aria-invalid");
     if(baseline)invalidate("Zmieniono długość boku. Wygeneruj siatkę ponownie.");
     else status.textContent="";

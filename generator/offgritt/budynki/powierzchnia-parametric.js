@@ -3,10 +3,12 @@
   "use strict";
   if (window.parent === window || new URLSearchParams(location.search).get("surface") !== "generator") return;
   const generator = "dialog:is([data-ribbon-dialog],[data-building-editor],[data-rolled-editor])";
-  const triangleInterface = import("../siatka-interfejs.mjs?v=rada-20261210");
+  const triangleInterface = import("../siatka-interfejs.mjs?v=modul30-1");
   const committedView = import("./podglad-projektu.mjs");
   const detail = "dialog[data-plane-cut-dialog]";
   let trianglesRequested = new URLSearchParams(location.search).get("step") === "triangles";
+  let requestedModule = new URLSearchParams(location.search).get("step") === "moduly"
+    ? new URLSearchParams(location.search).get("przyklad") : null;
   let enterStep = () => {};
   window.addEventListener("message", event => {
     if (event.origin !== location.origin || event.source !== window.parent ||
@@ -129,13 +131,19 @@
       }
     }
     enterStep = function() {
-      if (!trianglesRequested || !root.dataset.parametricReady) return;
+      if ((!trianglesRequested && !requestedModule) || !root.dataset.parametricReady) return;
       if (document.querySelector(detail+"[open]")) return;
       const active = document.querySelector(generator+"[open]");
       if (active) {
         triangleInterface.then(({installTriangleUI})=>{
-          if(!trianglesRequested || !active.open)return;
+          if(!active.open)return;
           installTriangleUI(active);
+          if(requestedModule && active.dataset.buildingEditor === requestedModule && active.openModuleExample) {
+            requestedModule=null;
+            active.openModuleExample();
+            return;
+          }
+          if(!trianglesRequested)return;
           if(!active.enterParametricTriangles)return;
           trianglesRequested = false;
           active.enterParametricTriangles();

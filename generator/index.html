@@ -17,6 +17,8 @@
     .cad-workshop [type=submit]{background:var(--st-accent);color:white}
     .cad-workshop button:disabled{opacity:.55;cursor:default}
     .cad-workshop #open{margin-block:12px}
+    .cad-plans{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:.88rem}
+    .cad-plans a{display:inline-flex;align-items:center;min-height:44px;color:var(--st-accent);font-weight:600}
     .cad-latest{display:flex;align-items:center;min-height:44px;width:fit-content;max-width:100%;margin-bottom:6px;color:var(--st-accent);overflow-wrap:anywhere;font-weight:600}
     .cad-latest[hidden]{display:none}
     .cad-workshop [role=status]{font-size:.88rem;margin:4px 0}
@@ -47,9 +49,10 @@
     <p role="status" aria-live="polite"></p>
     <a id="fresh" class="cad-latest" hidden>Otwórz nowy projekt</a>
     <iframe title="Edycja bryły i ścian z tub" allowfullscreen></iframe>
+    <nav class="cad-plans" aria-label="Przykładowe plany montażu z modułów 30 cm"><span>Montaż z modułów 30 cm</span><a href="?przyklad=hala-kolebkowa" target="_blank" rel="noopener">Hala z bramą</a><a href="?przyklad=pawilon-z-dziedzincem" target="_blank" rel="noopener">Pawilon z dziedzińcem</a></nav>
     <form id="open"><label>Wersje zapisane na tym urządzeniu<select name="revision"></select></label><button type="submit" disabled>Otwórz wersję</button></form>
     <footer><a href="./licencje/THIRD_PARTY_NOTICES.md">Licencje komponentów edytora</a></footer>
   </main>
-  <script type="module" src="./pracownia.mjs?v=rada-1"></script>
+  <script type="module" src="./pracownia.mjs?v=modul30-1"></script>
 </body>
 </html>
