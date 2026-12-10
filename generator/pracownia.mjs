@@ -3,6 +3,8 @@ const save = document.querySelector('#save'), open = document.querySelector('#op
 const status = document.querySelector('[role=status]');
 const key = 'parametric.generator.versions';
 const params = new URLSearchParams(location.search);
+const embedded = params.get('osadzenie') === '1' && window !== window.parent;
+document.body.classList.toggle('cad-embedded', embedded);
 const recordId = /^[a-f0-9]{32}$/;
 let pending;
 
@@ -34,13 +36,17 @@ function load() {
   } else url.searchParams.set('shape',params.get('shape') || 'wstega');
   frame.src = url.href;
 }
+function revisionUrl(id) {
+  const url = new URL(location.href);
+  url.searchParams.delete('shape');
+  url.searchParams.set('revision', id);
+  return url;
+}
 open.addEventListener('submit',e => {
   e.preventDefault();
   const id = open.elements.revision.value;
   if (!recordId.test(id)) return;
-  const url = new URL(location.href);
-  url.search = new URLSearchParams({revision:id});
-  location.assign(url);
+  location.assign(revisionUrl(id));
 });
 save.addEventListener('submit',e => {
   e.preventDefault();
@@ -68,9 +74,7 @@ window.addEventListener('message',e => {
   save.querySelector('button').disabled = false;
   if (message.type === 'parametric:error') {status.textContent = message.message;return;}
   if (!recordId.test(message.cadId)) {status.textContent = 'Brak potwierdzenia wersji projektu.';return;}
-  const url = new URL(location.href);
-  url.search = new URLSearchParams({revision:message.cadId});
-  history.replaceState(null,'',url);
+  history.replaceState(null,'',revisionUrl(message.cadId));
   try {
     localStorage.setItem(key,JSON.stringify([{id:message.cadId,name,time:Date.now()},...versions()]));
     showVersions(); open.elements.revision.value = message.cadId;

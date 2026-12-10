@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kafelki i formy · parametric.re</title>
+  <meta name="description" content="Sześciokątne kafelki z odzyskanego tworzywa. Zdjęcia gotowych kafelków, części dwóch form oraz dokumentacja źródłowa Precious Plastic.">
+  <link rel="canonical" href="https://parametric.re/projekty/formy-kafli/">
+  <link rel="icon" href="../../identyfikacje/brand/odlew/znak/favicon.svg">
+  <link rel="stylesheet" href="../../architektura.css">
+  <link rel="stylesheet" href="../../identyfikacje/odlew-domy.css">
+  <style>
+    .tiles{max-width:1240px;padding-block:clamp(28px,5vw,70px)}
+    .tiles h1{font-size:clamp(42px,8vw,106px);line-height:1.04}
+    .tiles p,.tiles figcaption,.tiles footer{font:400 1rem/1.55 Arial,sans-serif}
+    .tile-lead{max-width:62ch;margin:.8rem 0 1.4rem}
+    .tiles figcaption{margin-top:.6rem;color:var(--muted)}
+    .tile-hero img{max-height:65vh;object-fit:contain;object-position:left center}
+    .tiles h2{margin-bottom:1rem;font-size:clamp(28px,3.8vw,48px)}
+    .tiles section{margin-top:clamp(32px,5vw,70px);border-top:2px solid currentColor;padding-top:1.3rem}
+    .tile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:clamp(18px,3vw,42px)}
+    .tile-grid img{aspect-ratio:3/2;object-fit:contain;background:#d9d8d6}
+    .tile-grid h3{margin:1rem 0 .3rem;font-size:clamp(22px,2.1vw,30px)}
+    .tile-link{display:inline-block;padding:12px 16px;margin:.9rem 0;background:var(--ink);color:var(--paper);font-weight:bold;text-decoration:none}
+    .tiles footer{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--line);color:var(--muted)}
+  </style>
+</head>
+<body>
+  <a class="skip" href="#tresc">Przejdź do treści</a>
+  <header class="mast wrap">
+    <a class="wordmark" href="../../" aria-label="parametric.re, strona główna"><img src="../../identyfikacje/brand/odlew/znak/podpis.svg" width="209" height="32" alt="parametric.re"></a>
+    <nav aria-label="Nawigacja"><a href="../../#plyty">Płyty z odzysku</a></nav>
+  </header>
+  <main class="tiles wrap" id="tresc">
+    <h1>Kafelki i formy</h1>
+    <p class="tile-lead">Sześciokątne kafelki układają się krawędź przy krawędzi. W każdym tworzywo z odzysku zostawia inny układ smug.</p>
+    <figure class="tile-hero">
+      <img src="kafelki.webp" alt="Sześciokątne kafelki z błękitnymi, różowymi i grafitowymi smugami ułożone na szarej powierzchni." width="1280" height="739" fetchpriority="high">
+      <figcaption>Kafelki wykonane w projekcie Precious Plastic. Fotografia z zestawu Download Kit.</figcaption>
+    </figure>
+    <section aria-labelledby="formy">
+      <h2 id="formy">Dwie formy do kafelka</h2>
+      <div class="tile-grid">
+        <article><a href="forma-spawana.webp"><img src="forma-spawana.webp" width="960" height="627" loading="lazy" alt="Dwie sześciokątne stalowe płyty i sześć krótkich odcinków stali przed zespawaniem."></a><h3>Forma spawana</h3><p>Sześć stalowych odcinków tworzy obwód kafelka. Na fotografii Taco rozłożył je obok dwóch sześciokątnych płyt. W filmie pokazuje <a href="https://www.youtube.com/watch?v=dYG7qcGp5mc&amp;t=40s">wyznaczanie kształtu na stali</a> i <a href="https://www.youtube.com/watch?v=dYG7qcGp5mc&amp;t=269s">wyjęcie kafelka z tej formy</a>.</p></article>
+        <article><a href="lasercut.jpg"><img src="forma-warstwowa.webp" width="960" height="677" loading="lazy" alt="Trzy okrągłe płyty. Na środkowej zaznaczono 100 mm między bokami i 115 mm między wierzchołkami sześciokątnego gniazda."></a><h3>Forma cięta laserowo</h3><p>Środkowa płyta nadaje kafelkowi kształt. Gniazdo ma 100 mm między przeciwległymi bokami i 115 mm między wierzchołkami. Dwie zewnętrzne płyty zamykają je z obu stron.</p></article>
+      </div>
+    </section>
+    <section aria-labelledby="odbicie">
+      <h2 id="odbicie">Od gniazda do kafelka</h2>
+      <div class="tile-grid">
+        <figure><a href="forma-otwarta.webp"><img src="forma-otwarta.webp" width="960" height="720" loading="lazy" alt="Jasnozielony sześciokątny kafelek w otwartej prostokątnej formie."></a><figcaption>Na fotografii z biblioteki Precious Plastic dolna część prostokątnej formy wciąż trzyma zielony kafelek. Widać, jak jego sześć krawędzi powtarza obrys gniazda.</figcaption></figure>
+        <figure><a href="kafelek-szesciokat.webp"><img src="kafelek-szesciokat.webp" width="900" height="900" loading="lazy" alt="Gotowy sześciokątny kafelek z czerwonymi smugami na białym tle."></a><figcaption>Gotowy kafelek z tej samej publikacji. Kształt widać na brzegu, a układ czerwonych i białych smug na licu.</figcaption></figure>
+      </div>
+    </section>
+    <section aria-labelledby="pliki">
+      <h2 id="pliki">Dokumentacja form</h2>
+      <p><a href="lasercut.jpg" download>Oryginalna fotografia trzech płyt z wymiarami gniazda · JPG</a></p>
+      <p><a href="gniazdo-100x115.dxf" download>Edytowalny obrys gniazda 100 × 115 mm · DXF</a>. Rysunek parametric.re w skali 1:1, w milimetrach. Zachowuje oba wymiary z fotografii. Dla pozostałych narożników przyjęliśmy układ symetryczny. Plik obejmuje wewnętrzny obrys jednej płyty. W źródle nie podano grubości płyt ani wymiarów mocowań.</p>
+      <p>W paczce są oryginalne fotografie części i gotowych kafelków, angielski podręcznik Precious Plastic V3.1 (opis na stronach 42–43), licencja oraz nasz obrys DXF. Autorzy pokazują budowę w filmie. Do tej instrukcji nie dołączyli projektu CAD całej formy.</p>
+      <a class="tile-link" href="dokumentacja-form-precious-plastic.zip" download>Pobierz dokumentację · ZIP, 2,1 MiB</a>
+      <p><a href="https://www.youtube.com/watch?v=dYG7qcGp5mc">Obejrzyj film Taco o wykonaniu formy</a> · <a href="https://community.preciousplastic.com/library/weld-a-mould-to-make-colourful-tiles-from-plastic-">Otwórz projekt w bibliotece Precious Plastic</a></p>
+    </section>
+    <footer>Fotografie i materiały źródłowe © Precious Plastic / Stichting One Army. Na tej stronie fotografie pomniejszono i zapisano w WebP. Rysunek DXF opracowała pracownia parametric.re na podstawie fotografii autorów. <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pl">Licencja źródeł i opracowania CC BY-SA 4.0</a>.</footer>
+  </main>
+</body>
+</html>

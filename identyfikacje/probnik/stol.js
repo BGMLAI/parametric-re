@@ -7,7 +7,17 @@ const largePhoto = document.getElementById('lightbox-photo');
 const largeName = document.getElementById('lightbox-name');
 const largeCredit = document.getElementById('lightbox-credit');
 
-function showDetail(image, title, source) {
+const facade = document.getElementById('lightbox-facade');
+
+function showDetail(image, title, source, sample) {
+  facade.hidden = !sample?.dataset.facade;
+  if (!facade.hidden) {
+    facade.href = '../../index.html#' + sample.dataset.facade;
+    facade.textContent = sample.dataset.facadeLabel + ' ↗';
+  } else {
+    facade.removeAttribute('href');
+    facade.textContent = '';
+  }
   largePhoto.src = image.currentSrc || image.src;
   largePhoto.alt = image.alt;
   largeName.textContent = title;
@@ -24,12 +34,12 @@ function selectSample(button) {
   photo.alt = img.alt;
   sampleName.textContent = name;
   caption.textContent = button.dataset.caption;
-  showDetail(img, name, 'Fotografia powierzchni · Precious Plastic');
+  showDetail(img, name, 'Fotografia powierzchni · Precious Plastic', button);
 }
 
 chips.forEach(chip => chip.addEventListener('click', () => selectSample(chip)));
 document.querySelector('.macro-button').addEventListener('click', () => {
-  showDetail(photo, sampleName.textContent, 'Fotografia powierzchni · Precious Plastic');
+  showDetail(photo, sampleName.textContent, 'Fotografia powierzchni · Precious Plastic', chips.find(chip => chip.getAttribute('aria-pressed') === 'true'));
 });
 document.querySelector('.show-house').addEventListener('click', () => {
   showDetail(document.querySelector('.house'), 'Dwie pochylone bryły', 'Wizualizacja projektu · parametric.re');

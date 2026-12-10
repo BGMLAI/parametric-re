@@ -17,6 +17,13 @@
     .cad-workshop [role=status]{font-size:.9rem;margin:4px 0}
     .cad-workshop footer{margin-top:18px;font-size:.78rem}.cad-workshop footer a{color:var(--st-muted)}
     @media(max-width:600px){.cad-workshop iframe{height:63dvh;min-height:340px}.cad-workshop label{min-width:0}.cad-workshop select{max-width:75vw}}
+    .cad-embedded .straw-mast,.cad-embedded h1,.cad-embedded footer{display:none}
+    .cad-embedded .cad-workshop{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));grid-template-rows:minmax(260px,1fr) auto;gap:6px 12px;min-height:100dvh;height:100dvh;padding:0 6px 6px}
+    .cad-embedded iframe{grid-column:1/-1;height:100%;min-height:0}
+    .cad-embedded form{margin:0;gap:4px 8px}
+    .cad-embedded form label{max-width:100%}
+    .cad-embedded form :is(input,select){max-width:100%}
+    .cad-embedded [role=status]{grid-column:1/-1;margin:0}
   </style>
 </head>
 <body class="straw-public">
@@ -29,6 +36,6 @@
     <p role="status" aria-live="polite"></p>
     <footer><a href="./licencje/THIRD_PARTY_NOTICES.md">Licencje komponentów edytora</a></footer>
   </main>
-  <script type="module" src="./pracownia.mjs"></script>
+  <script type="module" src="./pracownia.mjs?v=f21c1d1813"></script>
 </body>
 </html>
