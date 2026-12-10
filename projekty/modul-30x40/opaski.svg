@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="1048" viewBox="0 0 640 1048" role="img" aria-labelledby="nazwa opis" xml:lang="pl">
+  <title id="nazwa">Opaska w każdym kanale</title>
+  <metadata>Inspiracja układem ukośnych połączeń w szkielecie Euplectella aspergillum: Fernandes i in., Nature Materials, DOI 10.1038/s41563-020-0798-1. Układ opasek na planszy jest propozycją parametric.re.</metadata>
+  <desc id="opis">W każdym kanale granatowa opaska biegnie wzdłuż szarej tuby, między pierścieniami. Romb oznacza połączenie opaski z następną opaską. Kwadrat oznacza sporadyczne ustalenie opaski na tubie, pokazane w jednym przykładowym miejscu. Niżej osobna propozycja skośnych spięć między równoległymi torami, inspirowana szkieletem gąbki szklanej.</desc>
+  <defs>
+    <linearGradient id="tuba" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#a8acb1"/><stop offset=".26" stop-color="#e5e5e5"/><stop offset=".52" stop-color="#fafafa"/><stop offset="1" stop-color="#a5a2a2"/></linearGradient>
+    <pattern id="tasmal" patternUnits="userSpaceOnUse" width="6" height="8"><rect width="6" height="8" fill="#263f68"/><path d="M2 1.6v4.8" stroke="#7186a4" stroke-width=".8"/></pattern>
+    <marker id="grot" viewBox="0 0 7 6" refX="6.4" refY="3" markerWidth="7" markerHeight="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L7 3 0 6Z" fill="#101315"/></marker>
+    <g id="wezel"><circle r="26" fill="#a5a2a2" stroke="#3b3e42" stroke-width="1.5"/><circle r="13" fill="#fff" stroke="#64676d" stroke-width="1.5"/></g>
+    <g id="spiecie"><path d="M0 -10l10 10L0 10 -10 0Z" fill="#263f68" stroke="white" stroke-width="1.6"/><path d="M-3.5 0h7" stroke="white" stroke-width="2"/></g>
+    <g id="ustalenie"><rect x="-7" y="-7" width="14" height="14" fill="white" stroke="#0d0c0c" stroke-width="2.5"/><circle r="2" fill="#0d0c0c"/></g>
+    <g id="kanal">
+      <rect x="17" y="-7.5" width="233" height="15" rx="1" fill="url(#tuba)" stroke="#676a6d" stroke-width="1"/>
+      <rect x="19" y="12" width="229" height="8" fill="url(#tasmal)" stroke="#263f68" stroke-width=".8"/>
+    </g>
+    <style>text{font-family:Arial,Helvetica,sans-serif;fill:#0d0c0c}.nad{fill:#263f68;font-weight:700;font-size:17px}.opis{font-size:19px}.podpis{font-weight:bold;font-size:21px}.linia{fill:none;stroke:#101315;stroke-width:1.55;marker-end:url(#grot)}</style>
+  </defs>
+  <rect width="640" height="1048" fill="white"/>
+  <text x="22" y="38" font-size="31" font-weight="bold">Opaska w każdym kanale</text>
+  <text x="22" y="66" class="opis">Biegnie równolegle do tuby, między pierścieniami.</text>
+  <text x="22" y="115" class="nad">WIDOK WZDŁUŻ JEDNEGO KANAŁU</text>
+  <g transform="translate(66 213)">
+    <use href="#kanal"/><use href="#kanal" x="250"/>
+    <use href="#wezel"/><use href="#wezel" x="250"/><use href="#wezel" x="500"/>
+    <rect x="215" y="12" width="69" height="8" fill="url(#tasmal)" stroke="#263f68" stroke-width=".8"/>
+    <use href="#spiecie" x="250" y="16"/>
+    <path d="M385 6v10" stroke="#0d0c0c" stroke-width="2"/><use href="#ustalenie" x="385" y="4"/>
+  </g>
+  <text x="24" y="295" class="podpis">Pierścień</text>
+  <path class="linia" d="M74 273v-29"/>
+  <text x="149" y="161" class="podpis">Tuba</text>
+  <path class="linia" d="M167 167v33"/>
+  <text x="181" y="295" class="podpis" style="fill:#263f68">Opaska</text>
+  <path class="linia" d="M209 273v-37"/>
+  <text x="22" y="365" class="opis">Granatowa taśma biegnie równolegle do osi tuby.</text>
+  <path d="M22 406H618" stroke="#a5a2a2"/>
+  <text x="22" y="447" class="nad">POŁĄCZENIE KOLEJNYCH OPASEK</text>
+  <g transform="translate(57 521)">
+    <use href="#kanal"/><use href="#kanal" x="267"/>
+    <use href="#wezel"/><use href="#wezel" x="267"/><use href="#wezel" x="534"/>
+    <rect x="234" y="12" width="66" height="8" fill="url(#tasmal)" stroke="#263f68" stroke-width=".8"/>
+    <use href="#spiecie" x="267" y="16"/>
+  </g>
+  <use href="#spiecie" x="35" y="591"/><text x="57" y="598" class="podpis">Połączenie opaska–opaska.</text>
+  <use href="#ustalenie" x="35" y="627"/><text x="57" y="634" class="podpis">Sporadyczne mocowanie do tuby.</text>
+  <text x="22" y="672" class="opis">Symbole wskazują relacje. Położenie i rozstaw</text>
+  <text x="22" y="697" class="opis">ustaleń oraz sposób zapięcia są do opracowania.</text>
+  <path d="M22 728H618" stroke="#a5a2a2"/>
+  <text x="22" y="767" class="nad">PROPOZYCJA INSPIROWANA GĄBKĄ SZKLANĄ</text>
+  <text x="22" y="799" class="podpis">Ukośne spięcia sąsiednich torów</text>
+  <g stroke-linecap="butt">
+    <path d="M48 842H592M48 905H592" stroke="#676a6d" stroke-width="12"/>
+    <path d="M48 842H592M48 905H592" stroke="#e5e5e5" stroke-width="9"/>
+    <path d="M48 855H592M48 918H592" stroke="#263f68" stroke-width="7"/>
+    <path d="M187 855l85 63 85-63" fill="none" stroke="#263f68" stroke-width="3.3" stroke-dasharray="6 3"/>
+    <use href="#spiecie" x="187" y="855"/><use href="#spiecie" x="272" y="918"/><use href="#spiecie" x="357" y="855"/>
+  </g>
+  <text x="22" y="971" class="opis">Krótkie, osobne łączniki mogą spinać sąsiednie opaski.</text>
+  <text x="22" y="997" class="opis">Główne taśmy zachowują kierunek tub. Zachowanie</text>
+  <text x="22" y="1023" class="opis">takiego połączenia wymaga próby na module.</text>
+</svg>

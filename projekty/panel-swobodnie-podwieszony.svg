@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="300" viewBox="0 0 720 300" role="img" aria-labelledby="name detail">
+  <title id="name">Swobodnie podwieszony panel, widok z boku</title>
+  <desc id="detail">Krawędź płaskiego panelu wisi przy pionowej powierzchni. Jej górny koniec znajduje się przy strefie podwieszenia, a dolny odstaje od powierzchni. Kształt łącznika i odchylenie pozostają otwarte.</desc>
+  <defs>
+    <pattern id="section" patternUnits="userSpaceOnUse" width="10" height="10" patternTransform="rotate(32)">
+      <path d="M0 0v10" stroke="#887d6e" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <rect width="720" height="300" fill="#eeeae0"/>
+  <path d="M172 14h23v272h-23z" fill="#d9d4c7"/>
+  <path d="M172 14h23v272h-23z" fill="url(#section)" stroke="#655d51" stroke-width="2"/>
+  <path d="M200 45l12-3 56 198-12 3z" fill="#bf7e58" stroke="#493326" stroke-width="2.5"/>
+  <ellipse cx="198" cy="48" rx="33" ry="27" stroke="#7b7859" fill="none" stroke-width="1.8" stroke-dasharray="5 6"/>
+  <g stroke="#594d40" stroke-width="1.5" fill="none">
+    <path d="M231 45h61l18 13h59"/>
+    <path d="m261 241 55-22h53"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#292820" font-size="21">
+    <text x="383" y="65">Strefa podwieszenia</text>
+    <text x="383" y="226">Wolna krawędź panelu</text>
+  </g>
+</svg>

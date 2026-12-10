@@ -18,7 +18,7 @@ function layer(state,u,v,p,top,ribbonSurface) {
   if (!state.formaZwijana) {if (top) p[2]+=state.thickness;return p;}
   const base=sampler(state.formaZwijana);
   let n;
-  if (state.points?.length || state.lines?.some(l=>l.path?.length>=2)) {
+  if (state.railOffsets || state.points?.length || state.lines?.some(l=>l.path?.length>=2)) {
     if (!caches.has(state)) begin(state);
     const cache=caches.get(state),key=u+','+v;
     n=cache.get(key);

@@ -23,10 +23,11 @@ export function shapePicker(options, current, select){
 export function createBuildingPreview(id){
   const canvas=document.createElement('canvas');
   canvas.width=640;canvas.height=370;canvas.dataset.buildingPreview=id;
-  canvas.style.cssText='width:100%;height:auto;display:block;background:#edf3f0;border:1px solid #c1cec9;border-radius:5px;touch-action:pan-y';
+  canvas.style.cssText='width:100%;height:auto;display:block;background:#edf3f0;border:1px solid #c1cec9;border-radius:5px;touch-action:none';
   canvas.setAttribute('role','img');
   const ctx=canvas.getContext('2d');
   let geometry, angle=-.65, dragging,projection,screenPoints,wallTubes=[],inspectWalls=false;
+  let fixedFrame=null,highlightFace=null;
   function projected([x,y,z]){
     const {ca,sa}=projection,depth=-x*sa+y*ca;
     return [x*ca+y*sa,depth*.38-z*.925,depth*.925+z*.38];
@@ -61,10 +62,10 @@ export function createBuildingPreview(id){
     const pts=vertices.map(projected);screenPoints=pts;
     const xs=pts.map(p=>p[0]), ys=pts.map(p=>p[1]);
     const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
-    const scale=Math.min(596/Math.max(1,right-left),326/Math.max(1,bottom-top));
-    const dx=(640-(right+left)*scale)/2,dy=(370-(bottom+top)*scale)/2;
+    const scale=fixedFrame?.scale??Math.min(596/Math.max(1,right-left),326/Math.max(1,bottom-top));
+    const dx=fixedFrame?.dx??(640-(right+left)*scale)/2,dy=fixedFrame?.dy??(370-(bottom+top)*scale)/2;
     Object.assign(projection,{dx,dy,scale});
-    const ordered=faces.map(face=>{const pts3=face.map(i=>pts[i]);return {pts3,z:(pts3[0][2]+pts3[1][2]+pts3[2][2])/3};});
+    const ordered=faces.map((face,faceIndex)=>{const pts3=face.map(i=>pts[i]);return {faceIndex,pts3,z:(pts3[0][2]+pts3[1][2]+pts3[2][2])/3};});
     for(const tube of wallTubes){
       const a=projected([tube.x,tube.y,tube.z]),b=projected([tube.x,tube.y,tube.z+tube.height]);
       ordered.push({a,b,tube,z:inspectWalls?1e15+(a[2]+b[2])/2:(a[2]+b[2])/2});
@@ -84,7 +85,7 @@ export function createBuildingPreview(id){
       const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
       const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
       const light=Math.abs((-.25*nx-.72*ny+.64*nz)/(Math.hypot(nx,ny,nz)||1));
-      ctx.fillStyle='hsl(157 16% '+(49+30*light)+'%)';
+      ctx.fillStyle=highlightFace?.(item.faceIndex)?'hsl(162 42% '+(46+24*light)+'%)':'hsl(157 16% '+(49+30*light)+'%)';
       ctx.beginPath();ctx.moveTo(dx+a[0]*scale,dy+a[1]*scale);ctx.lineTo(dx+b[0]*scale,dy+b[1]*scale);ctx.lineTo(dx+c[0]*scale,dy+c[1]*scale);ctx.closePath();ctx.fill();ctx.stroke();
     }
     canvas.setAttribute('aria-label',title+' · widok przestrzenny');
@@ -94,5 +95,7 @@ export function createBuildingPreview(id){
   canvas.onpointermove=e=>{if(dragging){angle=dragging.angle+(e.clientX-dragging.x)*.012;draw();}};
   canvas.onlostpointercapture=()=>{dragging=null;};
   return {canvas,hit,project,update(next){geometry=next;draw();},
+    lockFrame(active){fixedFrame=active&&projection?{...projection}:null;},
+    highlightFaces(test){highlightFace=test;draw();},
     setWalls(walls,inspect){wallTubes=walls.flatMap(w=>layoutTubeWall(w).tubes);inspectWalls=inspect;draw();}};
 }

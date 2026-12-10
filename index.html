@@ -4,30 +4,356 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <base href="/">
-  <title>Generator słomkowy · Parametric.re</title>
-  <meta name="description" content="Zbuduj układ prostych słomek lub ścianę z tub. Ustaw kolumny obok siebie, zagnieżdżaj pierścienie i zmieniaj skręt w podglądzie 3D.">
-  <link rel="stylesheet" href="slomki.css?v=sciana-ruch2">
-  <script type="importmap">
-    {"imports":{
-      "/slomki-panel.mjs":"/slomki-panel.mjs?v=sciana-ruch2",
-      "/slomki-geometria.mjs":"/slomki-geometria.mjs?v=sciana-ruch2",
-      "/slomki-widok.mjs":"/slomki-widok.mjs?v=sciana-ruch2"
-    }}
+  <meta name="theme-color" content="#E5E5E5">
+  <meta name="description" content="Domy, lokale i pawilony z materiałów z odzysku. Zobacz, jak trójkątne panele układają się na zakrzywionych powierzchniach.">
+  <link rel="icon" type="image/svg+xml" href="identyfikacje/brand/odlew/znak/favicon.svg">
+  <title>parametric.re — Domy z odzysku</title>
+  <script>
+    function openGeneratorBookmark() {
+      const { hash } = location;
+      let destination;
+      if (/^#generator(?:\/|$)/.test(hash)) {
+        destination = new URL('generator/', location.href);
+        const shape = hash.slice('#generator/'.length);
+        if (shape) destination.searchParams.set('shape', shape);
+      } else if (['#wejscie', '#sciana', '#sciany', '#slomki'].includes(hash)) {
+        destination = new URL('slomki/', location.href);
+        if (hash !== '#slomki') destination.hash = hash === '#sciany' ? '#sciana' : hash;
+      }
+      if (destination) location.replace(destination);
+    }
+    openGeneratorBookmark();
+    addEventListener('hashchange', openGeneratorBookmark);
   </script>
+  <link rel="stylesheet" href="architektura.css?v=c72d479649">
+  <link rel="stylesheet" href="modele/galeria.css">
+  <link rel="stylesheet" href="precious-plastic.css">
+  <link rel="stylesheet" href="identyfikacje/odlew-domy.css">
+<link rel="canonical" href="https://parametric.re/">
 </head>
-<body class="straw-public">
-  <header class="straw-mast"><div><a href="/" aria-label="Parametric.re — strona główna">Parametric.re</a><a class="straw-main-editor" href="/#generator">Generator brył</a></div></header>
-  <main><h1>Generator słomkowy</h1><noscript>Włącz JavaScript, aby zmieniać położenie pierścienia w podglądzie 3D.</noscript></main>
-  <script type="module">
-    import {mountStraws} from './slomki-panel.mjs';
-    if (location.port !== '8828') document.querySelector('.straw-main-editor').href = '/generator/';
-    if (location.pathname === '/' && /^#generator(?:\/|$)/.test(location.hash)) {
-      const dest = new URL('/generator/', location.origin);
-      const shape = location.hash.slice(11);
-      if (shape) dest.searchParams.set('shape', shape);
-      location.replace(dest);
-    } else mountStraws(document.querySelector('main'));
+<body id="gora">
+  <a class="skip" href="#tresc">Przejdź do treści</a>
+  <header class="mast wrap" aria-label="parametric.re">
+    <div class="od-signature"><a class="wordmark" href="#gora" aria-label="parametric.re, strona główna"><img src="identyfikacje/brand/odlew/znak/podpis.svg" width="209" height="32" alt="parametric.re"></a><a class="od-token" href="#panel-elewacyjny" aria-label="Zobacz ten błękitny panel na Owalu"><img src="projekty/panel-na-domu/panel.webp?v=b7338aecb7" width="1280" height="1024" alt=""></a></div>
+    <nav aria-label="Główna nawigacja"><a href="#domy">Domy</a><a href="#plyty">Płyty z odzysku</a><a href="generator/">Generator brył ↗</a><a href="slomki/">Generator słomkowy ↗</a></nav>
+  </header>
+  <main id="tresc">
+    <section class="od-opening wrap" aria-labelledby="heading">
+      <div class="lead od-heading"><h1 id="heading">Domy z odzysku</h1><p>Czas na tanie, piękne budownictwo.</p></div>
+      <div class="od-spread">
+        <article class="od-project" id="dom-dwie-bryly" data-project="Dwie pochylone bryły">
+          <a class="od-window" href="modele/dwie-bryly/" aria-label="Obejrzyj Dwie pochylone bryły, model domu w 3D"><img src="modele/dwie-bryly/widok.webp" alt="Dwa domy nad wodą o skośnych dachach. Przez szerokie przeszklenia widać ciepłe światło wnętrz." width="1360" height="802" fetchpriority="high"><span class="od-open">Wejdź do modelu 3D ↗</span></a>
+          <div class="od-project-foot"><h2><a href="modele/dwie-bryly/">Dwie pochylone bryły</a></h2><p>Dwa domy nad wodą. Przeszklony parter otwiera miejsce do siedzenia na brzeg.</p></div>
+        </article>
+        <section class="od-specimens" id="plyty" aria-labelledby="od-sample-title">
+          <div class="od-headband"><h2 id="od-sample-title">Płyty z odzysku</h2><a href="identyfikacje/probnik/#probki">Próbnik ↗</a></div>
+          <div class="od-specimen-grid">
+            <a class="od-sample detail-zoom" href="projekty/precious-plastic/detal-plyty-blekit-i-biel.webp" data-title="Błękit · płyta z recyklatu · fotografia Precious Plastic"><img src="projekty/precious-plastic/detal-plyty-blekit-i-biel.webp" alt="Niebieskie i białe płatki tworzywa." width="619" height="623"><span>Błękit</span></a>
+            <a class="od-sample detail-zoom" href="projekty/precious-plastic/detal-plyty-grafit.webp" data-title="Grafit · płyta z recyklatu · fotografia Precious Plastic"><img src="projekty/precious-plastic/detal-plyty-grafit.webp" alt="Wielobarwne drobiny w grafitowej płycie." width="619" height="623"><span>Grafit</span></a>
+            <a class="od-sample detail-zoom" href="projekty/precious-plastic/detal-plyty-karmin-i-biel.webp" data-title="Karmin · płyta z recyklatu · fotografia Precious Plastic"><img src="projekty/precious-plastic/detal-plyty-karmin-i-biel.webp" alt="Czerwone smugi między białymi płatkami." width="619" height="623"><span>Karmin</span></a>
+            <a class="od-sample detail-zoom" href="projekty/precious-plastic/detal-plyty-morska-zielen.webp" data-title="Morska zieleń · płyta z recyklatu · fotografia Precious Plastic"><img src="projekty/precious-plastic/detal-plyty-morska-zielen.webp" alt="Niejednorodna zieleń morskiej płyty." width="619" height="623"><span>Morska zieleń</span></a>
+            <a class="od-sample detail-zoom" href="projekty/precious-plastic/detal-plyty-bursztyn.webp" data-title="Bursztyn · płyta z recyklatu · fotografia Precious Plastic"><img src="projekty/precious-plastic/detal-plyty-bursztyn.webp" alt="Ciepłe bursztynowe plamy w płycie." width="619" height="623"><span>Bursztyn</span></a>
+            <a class="od-sample detail-zoom" href="projekty/precious-plastic/detal-plyty-fiolet.webp" data-title="Fiolet · płyta z recyklatu · fotografia Precious Plastic"><img src="projekty/precious-plastic/detal-plyty-fiolet.webp" alt="Fioletowe i różowe fragmenty tworzywa." width="619" height="623"><span>Fiolet</span></a>
+          </div>
+          <a class="od-see-facade" href="#panel-elewacyjny">Zobacz te płyty na domach ↓</a>
+          <p class="od-credit">Próbki referencyjne · Precious Plastic</p>
+        </section>
+      </div>
+    </section>
+    <section class="wrap od-facades" id="panel-elewacyjny" aria-labelledby="fasada-tytul">
+      <header><h2 id="fasada-tytul">Z płyty na elewację</h2><p>Na Owalu spotykają się dwie partie płyt. Ukośna granica błękitu i grafitu biegnie po powierzchni kaset.</p></header>
+      <div class="od-facade-pair">
+        <figure><a class="detail-zoom" href="projekty/panel-na-domu/dom.webp?v=0a217e8dc6" data-title="Owal · panele z recyklatu"><img src="projekty/panel-na-domu/dom.webp?v=0a217e8dc6" alt="Grafitowe i błękitno-białe kasety pokrywają zakrzywioną elewację Owalu." loading="lazy" width="1280" height="781"></a><figcaption><a href="modele/r27-kasety/">Owal z kasetami R27 ↗</a></figcaption></figure>
+        <figure class="od-cut-panel"><a class="detail-zoom" href="projekty/panel-na-domu/panel.webp?v=b7338aecb7" data-title="Owal · pojedyncza kaseta B503"><img src="projekty/panel-na-domu/panel.webp?v=b7338aecb7" alt="Pojedynczy panel z Owalu. Wypukłe błękitno-białe lico i jego boczna krawędź." loading="lazy" width="1280" height="1024"></a><figcaption>Błękit i biel · kaseta z tej elewacji</figcaption></figure>
+      </div>
+      <div class="od-facade-details">
+        <figure><a class="detail-zoom" href="projekty/panel-na-domu/detal.webp?v=b72cfc87e7" data-title="Owal · styk płyt w zbliżeniu"><img src="projekty/panel-na-domu/detal.webp?v=b72cfc87e7" alt="Zbliżenie powierzchni Owalu z widocznymi spoinami między trójkątnymi kasetami." loading="lazy" width="1280" height="909"></a><figcaption>Owal · styk sąsiednich kaset</figcaption></figure>
+        <figure><a class="detail-zoom" href="projekty/panel-na-domu/drugi-dom.webp?v=ac186cae4c" data-title="Between Waves · płyty bursztynowe"><img src="projekty/panel-na-domu/drugi-dom.webp?v=ac186cae4c" alt="Zbliżenie elewacji Between Waves od strony wachlarza tub. Bursztynowe płyty biegną po łuku obok okien." loading="lazy" width="1024" height="625"></a><figcaption><a href="modele/between-waves/">Between Waves ↗</a> · płyta bursztynowa</figcaption></figure>
+      </div>
+      <p class="od-credit">Wizualizacje na modelach pracowni. Wzory lica pochodzą z fotografii płyt Precious Plastic.</p>
+    </section>
+    <section class="od-origins wrap" aria-label="Materiały i koszt domu">
+      <div><h2>Po co wyrzucać coś, <br>z czego można budować?</h2></div>
+      <div><p>Chcesz zbudować dom, a w rozmowie o kosztach pada pół miliona złotych. Przyglądamy się temu, co masz pod ręką. Karton po przesyłce wciąż ma falę, która chroniła zawartość. Chcemy zachować całe arkusze w rdzeniu ściany.</p><p>Z odzyskanego tworzywa można sprasować barwne płyty. Projektujemy z nich wymienne lico. Żeby poznać koszt domu, trzeba policzyć także sortowanie, obróbkę i montaż.</p><a href="identyfikacje/odzysk/">Zajrzyj do wnętrza ściany ↗</a></div>
+    </section>
+    <section class="works wrap" id="projekty" aria-label="Projekty architektoniczne">
+      <div class="od-gallery-head" id="domy"><h2>Jak chcesz mieszkać?</h2><p>Dom z patio, z widokiem na wodę albo z oknami pod samym dachem. Otwórz model, żeby obejrzeć bryłę z każdej strony.</p></div>
+      <div class="houses">
+
+        <article class="house house-wide" id="dom-kamyk" data-project="Kamyk"><div class="kamyk-views"><figure><a class="photo-link" href="modele/kamyk/widok.webp?v=005902beb5" data-title="Kamyk" aria-label="Powiększ widok — Kamyk"><img src="modele/kamyk/widok.webp?v=005902beb5" width="1360" height="802" loading="lazy" decoding="async" alt="Wydłużony Kamyk z pasem przezroczystych tub wokół parteru. Trójkątne okna otaczają otwarte patio."></a></figure><figure><a class="photo-link" href="modele/kamyk/patio.webp?v=d631b1acb8" data-title="Kamyk · Widok na patio" aria-label="Powiększ widok — Kamyk · Widok na patio"><img src="modele/kamyk/patio.webp?v=d631b1acb8" width="1080" height="637" loading="lazy" decoding="async" alt="Gładka opaska wokół otworu styka się z pełnymi trójkątnymi panelami dachu."></a><figcaption>Widok na patio</figcaption></figure></div><div class="house-caption"><h2>Kamyk</h2><p>Wydłużony dom otacza otwarte patio. Pełne trójkąty dochodzą do osobnego, gładkiego obrzeża otworu.</p></div><a class="house-model" href="modele/kamyk/?v=eab2201799">Obejrzyj model w 3D <span aria-hidden="true">↗</span></a></article>
+        <article class="house" id="dom-between-waves" data-project="Between Waves"><a class="photo-link" href="modele/between-waves/widok.webp?v=63ca0ca4b8" data-title="Between Waves" aria-label="Powiększ widok — Between Waves"><img src="modele/between-waves/widok.webp?v=63ca0ca4b8" width="1220" height="769" loading="lazy" decoding="async" alt="Widok Between Waves od zewnątrz. Trzy wachlarze tub osłaniają szeroki parter i dwie cofnięte kondygnacje."></a><div class="house-caption"><h2>Between Waves</h2><p>Trzy wachlarze tub otaczają szeroki parter. Dwie kolejne kondygnacje cofają się w głąb bryły.</p></div><a class="house-model" href="modele/between-waves/?v=a447782326">Obejrzyj model w 3D <span aria-hidden="true">↗</span></a></article>
+        <article class="house" id="dom-r27" data-project="Wstęga R27"><a id="dom-lesny" class="photo-link" href="modele/r27-wstega/widok.webp?v=de13f1b397" data-title="Wstęga R27" aria-label="Powiększ widok R27"><img src="modele/r27-wstega/widok.webp?v=de13f1b397" width="1440" height="870" loading="lazy" decoding="async" alt="Zaokrąglony dach Wstęgi R27 opada do gruntu. Pod jego uniesionymi krawędziami widać trójkątne okna."></a><div class="house-caption"><h2>Wstęga R27</h2><p>Pod uniesionym brzegiem Wstęgi ciągnie się pas okien. Trójkątne komory PET łączą przezroczyste tuby i pierścienie.</p></div><a class="house-model" href="modele/r27-wstega/?v=7df1f50a63">Obejrzyj model w 3D <span aria-hidden="true">↗</span></a></article>
+        <article class="house" id="owal-r27" data-project="Owal z kasetami R27"><a class="photo-link" href="modele/r27-kasety/widok.webp?v=7c9aecc9e2" data-title="Owal z kasetami R27" aria-label="Powiększ widok owalu"><img src="modele/r27-kasety/widok.webp?v=7c9aecc9e2" width="1440" height="870" loading="lazy" decoding="async" alt="Owalna powłoka z wypukłych trójkątnych kaset."></a><div class="house-caption"><h2>Owal z kasetami R27</h2><p>Wypukłe trójkątne kasety pokrywają owalną powłokę.</p></div><a class="house-model" href="modele/r27-kasety/?v=307598583a">Obejrzyj model w 3D <span aria-hidden="true">↗</span></a></article>
+      </div>
+    <details class="od-archive"><summary>Jaskinia · model archiwalny</summary><p>Trwa rozpoznanie pierwotnego kształtu Jaskini. Ten wcześniejszy widok służy wyłącznie do porównania.</p><article class="cover" id="dom-jaskinia" data-project="Jaskinia"><a class="photo-link" href="modele/jaskinia/widok.webp?v=5ff531012f" data-title="Jaskinia" aria-label="Powiększ widok — Jaskinia"><img src="modele/jaskinia/widok.webp?v=5ff531012f" width="1350" height="796" loading="lazy" alt="Łuk Jaskini obejmuje miejsce do siedzenia. Nad przejściem widać spód trójkątnej powłoki."></a><div class="cover-caption"><h2>Jaskinia</h2><p>Pod szerokim łukiem stoją sofa i stół. Przez dwa otwory w powłoce widać ogród po obu stronach domu.</p></div><a class="house-model" href="modele/jaskinia/?v=3a78ad7e49">Obejrzyj model w 3D <span aria-hidden="true">↗</span></a></article></details>
+    </section>
+    <section class="wrap live-tools" id="edytory" aria-label="Generatory 3D">
+      <div class="live-tools__bar">
+        <div class="live-tools__switch" role="group" aria-label="Wybierz generator">
+          <button type="button" aria-pressed="true" aria-controls="bryly-live" data-live="bryly">Generator brył</button>
+          <button type="button" aria-pressed="false" aria-controls="slomki-live" data-live="slomki">Generator słomkowy</button>
+        </div>
+        <a id="open-live" href="generator/" aria-label="Otwórz generator brył na osobnej stronie">Otwórz osobno ↗</a>
+      </div>
+      <iframe id="bryly-live" loading="lazy" title="Generator brył — edycja modelu 3D" src="generator/edytor/?surface=generator&amp;shape=wstega" allowfullscreen></iframe>
+      <iframe id="slomki-live" title="Generator słomkowy — edycja układu tub" data-src="slomki/?osadzenie=1" allowfullscreen hidden></iframe>
+      <noscript><a href="slomki/">Otwórz generator słomkowy</a></noscript>
+    </section>
+    <section class="garden-program wrap" id="wczesniejsze-projekty" aria-labelledby="wczesniejsze-tytul"><h2 id="wczesniejsze-tytul">Wcześniejsze projekty</h2><div class="houses">
+      <article class="house" id="skrzydlo" data-project="Skrzydło"><a class="photo-link" href="modele/skrzydlo/widok.webp?v=b345582a45" data-title="Skrzydło" aria-label="Powiększ widok — Skrzydło"><img src="modele/skrzydlo/widok.webp?v=b345582a45" width="1200" height="750" loading="lazy" decoding="async" alt="Uniesiona krawędź tworzy prześwit pod skrzydłem. Posadzka biegnie między jego stopami."></a><div class="house-caption"><h3>Skrzydło</h3><p>Uniesiona krawędź tworzy prześwit pod skrzydłem. Posadzka biegnie między jego stopami.</p></div><a class="house-model" href="modele/skrzydlo/">Obejrzyj model w 3D <span aria-hidden="true">↗</span></a></article>
+      <article class="house" id="wstega-dwie-krzywizny" data-project="Wstęga z dwiema krzywiznami"><a class="photo-link" href="modele/wstega-dwie-krzywizny/widok.webp?v=24a9fedb1f" data-title="Wstęga z dwiema krzywiznami" aria-label="Powiększ widok — Wstęga z dwiema krzywiznami"><img src="modele/wstega-dwie-krzywizny/widok.webp?v=24a9fedb1f" width="1260" height="728" loading="lazy" decoding="async" alt="Wstęga wygina się w dwóch kierunkach. Pod powłoką biegną rzędy tub."></a><div class="house-caption"><h3>Wstęga z dwiema krzywiznami</h3><p>Wstęga wygina się w dwóch kierunkach. Pod powłoką biegną rzędy tub.</p></div><a class="house-model" href="modele/wstega-dwie-krzywizny/">Obejrzyj model w 3D <span aria-hidden="true">↗</span></a></article>
+    </div></section>
+    <section class="garden-program wrap" id="lokale" aria-labelledby="lokale-tytul"><h2 id="lokale-tytul">Lokale użytkowe</h2><div class="houses">
+      <article class="house" id="restauracja" data-project="Pod sklepieniem"><a class="photo-link" href="modele/restauracja/widok.webp?v=c3b7db3903" data-title="Pod sklepieniem" aria-label="Powiększ widok — Pod sklepieniem"><img src="modele/restauracja/widok.webp?v=c3b7db3903" width="1360" height="802" loading="lazy" decoding="async" alt="Sala restauracji otwiera się na taras. W oknach trójkątne komory PET łączą wspólne przezroczyste tuby i przezroczyste pierścienie z otworem. Skrzydło przy wejściu jest otwarte."></a><div class="house-caption"><h3>Restauracja · Pod sklepieniem</h3><p>Sala restauracji otwiera się na taras. W oknach trójkątne komory PET łączą wspólne przezroczyste tuby i przezroczyste pierścienie z otworem. Skrzydło przy wejściu jest otwarte.</p></div><a class="house-model" href="modele/restauracja/?v=65000ac449">Obejrzyj model w 3D <span aria-hidden="true">↗</span></a></article>
+      <article class="house" id="sklep" data-project="Pod falą"><a class="photo-link" href="modele/sklep/widok.webp?v=7fd30d2d07" data-title="Pod falą" aria-label="Powiększ widok — Pod falą"><img src="modele/sklep/widok.webp?v=7fd30d2d07" width="1200" height="708" loading="lazy" decoding="async" alt="Po bokach witryny biegną pionowe przezroczyste tuby. Przy ekspozycji trójkątne komory PET łączą się przezroczystymi tubami i pierścieniami z otworem. Skrzydło drzwi z krótszych rurek otwiera się do środka."></a><div class="house-caption"><h3>Sklep z ceramiką · Pod falą</h3><p>Po bokach witryny biegną pionowe przezroczyste tuby. Przy ekspozycji trójkątne komory PET łączą się przezroczystymi tubami i pierścieniami z otworem. Skrzydło drzwi z krótszych rurek otwiera się do środka.</p></div><a class="house-model" href="modele/sklep/?v=74a5c2d754">Obejrzyj model w 3D <span aria-hidden="true">↗</span></a></article>
+    </div></section>
+    <section class="garden-program wrap" id="ogrod-i-hala" aria-labelledby="ogrod-i-hala-tytul"><h2 id="ogrod-i-hala-tytul">Ogród</h2><div class="houses">
+      <article class="house house-feature" id="wiata-basenowa" data-project="Wstęga nad basenem"><a class="photo-link" href="modele/wiata/widok.webp?v=4a59005731" data-title="Wstęga nad basenem" aria-label="Powiększ widok — Wstęga nad basenem"><img src="modele/wiata/widok.webp?v=4a59005731" width="1440" height="907" loading="lazy" decoding="async" alt="Półprzezroczysta trójkątna powłoka osłania basen na całej jego długości."></a><div class="house-caption"><h3>Wstęga nad basenem</h3><p>Wstęga ciągnie się wzdłuż całej niecki. Z obu stron opada za krawędzie basenu i podwija się nad tarasem.</p></div><a class="house-model" href="modele/wiata/">Obejrzyj powłokę w 3D <span aria-hidden="true">↗</span></a></article>
+      <article class="house" id="szklarnia" data-project="Szklarnia ogrodowa"><a class="photo-link" href="modele/szklarnia/widok.webp?v=28e101301b" data-title="Szklarnia ogrodowa" aria-label="Powiększ widok — Szklarnia ogrodowa"><img src="modele/szklarnia/widok.webp?v=28e101301b" width="1200" height="708" loading="lazy" decoding="async" alt="Podłużna szklarnia o wijącym się grzbiecie. Zakrzywione drzwi stanowią fragment przezroczystej ściany."></a><div class="house-caption"><h3>Szklarnia ogrodowa</h3><p>Podłużna powłoka owija grządki i zwęża się przy ziemi na obu końcach. Łukowate drzwi unoszą się nad bocznym wejściem.</p></div><a class="house-model" href="modele/szklarnia/?v=83d38513d9">Obejrzyj model w 3D <span aria-hidden="true">↗</span></a></article>
+      <article class="house" id="drewniany-grzbiet" data-project="Grzbiet nad basenem"><a class="photo-link" href="modele/grzbiet-basen/widok.webp?v=5d0c49b337" data-title="Grzbiet nad basenem" aria-label="Powiększ widok — Grzbiet nad basenem"><img src="modele/grzbiet-basen/widok.webp?v=5d0c49b337" width="1360" height="802" loading="lazy" decoding="async" alt="Niski łuk osłania prostokątny basen i otwiera się na taras po jego długiej stronie."></a><div class="house-caption"><h3>Grzbiet nad basenem</h3><p>Podłużne sklepienie biegnie wzdłuż niecki. Z tarasu widać wodę pod całą długością dachu.</p></div><a class="house-model" href="modele/grzbiet-basen/?v=c881daa739">Obejrzyj model w 3D <span aria-hidden="true">↗</span></a></article>
+      <article class="house" id="luk-w-zakrecie" data-project="Łuk w zakręcie · Akwaponika"><a class="photo-link" href="modele/luk-akwaponika/widok.webp?v=154f6766c4" data-title="Łuk w zakręcie · Akwaponika" aria-label="Powiększ widok — Łuk w zakręcie · Akwaponika"><img src="modele/luk-akwaponika/widok.webp?v=154f6766c4" width="1360" height="802" loading="lazy" decoding="async" alt="Pod łukiem grządki otaczają zbiornik. Tylna przegroda składa się z trójkątnych komór PET, przezroczystych tub i przezroczystych pierścieni z otworem."></a><div class="house-caption"><h3>Łuk w zakręcie · Akwaponika</h3><p>Pod zakręcającą powłoką mieszczą się zbiornik dla ryb i grządki. Przejście prowadzi wzdłuż upraw.</p></div><a class="house-model" href="modele/luk-akwaponika/?v=b13fffd902">Obejrzyj model w 3D <span aria-hidden="true">↗</span></a></article>
+      <article class="house" id="kurnik" data-project="Kurnik pod falą"><a class="photo-link" href="modele/kurnik/widok.webp?v=c1548acb58" data-title="Kurnik pod falą" aria-label="Powiększ widok — Kurnik pod falą"><img src="modele/kurnik/widok.webp?v=c1548acb58" width="1360" height="802" loading="lazy" decoding="async" alt="Kurnik z grzędami pod siodłowym dachem i przyległym ogrodzonym wybiegiem."></a><div class="house-caption"><h3>Kurnik pod falą</h3><p>Pod siodłowym dachem mieszczą się grzędy i gniazda. Do osłoniętej części przylega wybieg.</p></div><a class="house-model" href="modele/kurnik/?v=3681ae504e">Obejrzyj model w 3D <span aria-hidden="true">↗</span></a></article>
+    </div></section>
+    <section class="building-system" id="modul" aria-labelledby="system-title">
+      <div class="wrap module-size" id="modul-300">
+        <div><h2>Jeden trójkąt.<br><em>Bok 30 cm.<br>Głębokość 40 cm.</em></h2>
+          <p>Podstawą systemu jest powtarzalny trójkąt równoboczny o boku 30 cm. W giętym panelu długość boku mierzymy po powierzchni. Wymienne poszycie może przykrywać kilka pól i mieć własny obrys.</p>
+          <p>W <a href="modele/jaskinia/">Jaskini</a> pełne panele zachowują ten wymiar. Przy otworach i na obrzeżach pojawiają się też docinki. W makiecie <a href="modele/luk-w-zakrecie/">Łuku w zakręcie</a> rozmiary pól przy zakręcie wciąż się różnią.</p><p><a href="plyta.html#modul-30-60">Gdzie zastosować 60 cm? Porównanie obu wymiarów na modelu Wstęgi</a></p></div>
+        <!-- Źródło rzutu: Modul-30/Trojkaty/armadillo.dabble, element P1, siatka r300. -->
+        <figure><a class="detail-zoom" href="projekty/modul-300-cad.webp" data-title="Trójkąt równoboczny, bok 300 mm" aria-label="Powiększ widok modułu 300 mm"><img src="projekty/modul-300-cad.webp" width="1080" height="730" loading="lazy" decoding="async" alt="Rzut modułu równobocznego. Na każdym z trzech boków wymiar od węzła do węzła wynosi 300 mm."></a><figcaption>Widok prostopadły pola P1 z modelu CAD.</figcaption></figure>
+      </div>
+      <div class="wrap system-inner" id="system">
+        <div class="system-copy"><p class="section-label">System budowy</p><h2 id="system-title">Obwarzanek,<br> tuba i <em>trójkąt.</em></h2>
+          <p>Trójkąt wyznacza jedno pole szkieletu ściany lub dachu. Panel wygina się wzdłuż tub i przy pierścieniach. Jego krawędzie podążają za krzywizną ściany lub dachu. W narożu profilowane czoło tuby przylega do gładkiego obwarzanka, czyli zaokrąglonego łącznika z otworem.</p>
+          <a class="house-model" href="biomimetyka.html">Jak pancerz jeżowca podpowiada kształt krawędzi panelu? <span aria-hidden="true">↗</span></a>
+        </div>
+        <figure class="parts" id="obwarzanek">
+          <a class="detail-zoom" href="projekty/modul-30x40/gniazdo.webp?v=94b05b4b19" data-title="Bloczek i tuba w gnieździe"><img src="projekty/modul-30x40/gniazdo.webp?v=94b05b4b19" loading="lazy" alt="Trójkątny bloczek z podłużnym wybraniem oraz tuba wsunięta w to samo wybranie. Dwa widoki z modelu CAD."></a>
+          <figcaption id="rama-pola"><span style="grid-column:1/-1">Przekrój złożenia Stopa R80. Z lewej widać puste gniazdo, z prawej tubę na miejscu.</span></figcaption>
+        </figure>
+      </div>
+      <div class="wrap assembled" id="panel">
+        <h3>40 cm od przodu do tyłu</h3>
+        <p>Trzy węzły na licu wyznaczają pole o boku 30 cm. Odległość od zewnętrznego do wewnętrznego lica w wariancie roboczym wynosi 40 cm. Dla porównania pokazujemy także przekrój ściany o głębokości 30 cm.</p>
+        <div class="od-module-drawings">
+          <figure><a class="detail-zoom" href="projekty/modul-30x40/styk-w-polowie.svg?v=357e7f63b2" data-title="Tuba w podłużnym gnieździe bloczka"><img src="projekty/modul-30x40/styk-w-polowie.svg?v=357e7f63b2" loading="lazy" alt="Dwa przekroje złożenia. Łuk gniazda obejmuje tubę, a oś tuby biegnie na połowie wysokości bloczka."></a><figcaption>Jak tuba wchodzi w bok bloczka. Przekroje źródłowego detalu R80.</figcaption></figure>
+          <figure><a class="detail-zoom" href="projekty/modul-30x40/glebokosc-i-cieplo.svg" data-title="Ściana 30 i 40 cm w jednej skali"><img src="projekty/modul-30x40/glebokosc-i-cieplo.svg" loading="lazy" alt="Porównanie głębokości dwóch ścian z ciętą tekturą pomiędzy licami."></a><figcaption>Od lica do lica. Dwa warianty głębokości ściany.</figcaption></figure>
+        </div>
+        <p class="od-module-links"><a href="projekty/modul-30x40/podglad.html#model">Obróć bloczek z tubą w 3D ↗</a> <a href="izolacja.html#porownanie">Porównaj rdzeń z wełną i PIR ↗</a> <a href="#panel-elewacyjny">Zobacz panele na elewacji ↗</a></p>
+      </div>
+      <div class="wrap assembled od-ties" id="wiazanie">
+        <h3>Wiązanie między pierścieniami</h3>
+        <p>W każdym kanale opaski biegną równolegle do tuby. Pomiędzy kolejnymi pierścieniami jedna opaska łączy się z następną. Tylko miejscami cały ciąg jest przypięty do tuby. Rysunek pokazuje te dwa rodzaje połączeń. Rozstaw przypięć pozostaje do ustalenia.</p>
+        <figure><a class="detail-zoom" href="projekty/modul-30x40/opaski.svg?v=2b167dd2dc" data-title="Opaski biegnące równolegle do tub"><img src="projekty/modul-30x40/opaski.svg?v=2b167dd2dc" alt="Opaski biegną równolegle do tub. Oznaczenia rozróżniają połączenie dwóch opasek i sporadyczne przypięcie do tuby." loading="lazy"></a></figure>
+      </div>
+      <figure class="wrap skin-joint"><a class="detail-zoom" href="projekty/panel-na-domu/detal.webp?v=b72cfc87e7" data-title="Owal · połączenie kaset na elewacji"><img src="projekty/panel-na-domu/detal.webp?v=b72cfc87e7" loading="lazy" alt="Boki wypukłych kaset i przebieg połączeń w zbliżeniu elewacji Owalu."></a><figcaption>Kasety na modelu Owalu. <a href="#panel-elewacyjny">Zobacz całą elewację ↗</a></figcaption></figure>
+      <div class="wrap surface-types" id="warianty">
+        <div><h3>Płaskie pola modułowe</h3>
+          <dl><dt>Pole z płytą</dt><dd>Podstawowe pole ma bok 30 cm. Na płaskiej ścianie trójkątny panel o boku 60 cm może pokryć cztery takie pola. Wymienne poszycie może też mieć inny obrys.</dd>
+            <dt>Okno trójkątne</dt><dd>Przezroczyste komory z PET łączymy w pracowni docinanymi rurami. Tuby między polami i pierścienie w węzłach również są przezroczyste. Przy samodzielnym wykonaniu komorę można osadzić w kartonie.</dd>
+            <dt>Szkło z odzysku</dt><dd>Rozważamy też ponowne osadzanie całych szyb z demontażu w przerobionych ramach.</dd></dl>
+          <a class="house-model" href="plyta.html#okna">Zobacz detale okien i wariant ze szkłem z odzysku <span aria-hidden="true">↗</span></a>
+          <a class="house-model" href="plyta.html#duze-panele">Zobacz panel 60 cm, zakład i podwieszenie <span aria-hidden="true">↗</span></a>
+        </div>
+        <div><h3>Ściany z tub</h3>
+          <dl><dt>Ażurowa</dt><dd>Pomiędzy tubami pozostają prześwity.</dd>
+            <dt>Zamknięta</dt><dd>Moduł tuby ma dwa skrzydła i dwie ćwierćkule. Skrzydła zachodzą na sąsiednie tuby. W oknie tuby są przezroczyste.</dd></dl>
+          <a class="house-model" href="plyta.html#powierzchnie">Wszystkie rodzaje powierzchni <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </section>
+    <section class="materials wrap" id="materialy" aria-labelledby="material-title">
+      <h2 id="material-title">Materiały</h2>
+      <section id="precious-plastic" class="pp-gallery" aria-labelledby="pp-gallery-title">
+        <h3 id="pp-gallery-title">Płyty, rurki i maszyny</h3>
+        <div class="pp-gallery__sheets" id="detale-plyt">
+          <h4>Każda płyta ma własny wzór</h4>
+          <p>Standardowo prasujemy tworzywo w kolorach, jakie trafiają do danej partii. Smugi i drobiny układają się inaczej na każdym arkuszu. Za dopłatą można wskazać kolory płyty.</p>
+          <div class="pp-gallery__details-grid">
+            <figure>
+              <a class="detail-zoom" href="projekty/precious-plastic/detal-plyty-morska-zielen.webp" data-title="Zieleń i kobalt" aria-label="Powiększ: Zieleń i kobalt"><img src="projekty/precious-plastic/detal-plyty-morska-zielen.webp" width="619" height="623" loading="lazy" decoding="async" alt="Niebieskie i zielone fragmenty tworzą nieregularne plamy w odcieniach morskiej zieleni."></a>
+              <figcaption>Zieleń i kobalt</figcaption>
+            </figure>
+            <figure>
+              <a class="detail-zoom" href="projekty/precious-plastic/detal-plyty-fiolet.webp" data-title="Fiolet z różem" aria-label="Powiększ: Fiolet z różem"><img src="projekty/precious-plastic/detal-plyty-fiolet.webp" width="619" height="623" loading="lazy" decoding="async" alt="W liliowej powierzchni widać różowe i niebieskie drobiny oraz pojedyncze ciemne plamki."></a>
+              <figcaption>Fiolet z różem</figcaption>
+            </figure>
+            <figure>
+              <a class="detail-zoom" href="projekty/precious-plastic/detal-plyty-bursztyn.webp" data-title="Oranż i żółć" aria-label="Powiększ: Oranż i żółć"><img src="projekty/precious-plastic/detal-plyty-bursztyn.webp" width="619" height="623" loading="lazy" decoding="async" alt="Pomarańczowe i złociste drobiny przeplatają się z jasnymi fragmentami."></a>
+              <figcaption>Oranż i żółć</figcaption>
+            </figure>
+            <figure>
+              <a class="detail-zoom" href="projekty/precious-plastic/detal-plyty-blekit-i-biel.webp" data-title="Błękit i biel" aria-label="Powiększ: Błękit i biel"><img src="projekty/precious-plastic/detal-plyty-blekit-i-biel.webp" width="619" height="623" loading="lazy" decoding="async" alt="Na jasnym tle biegną nieregularne skupiska kobaltowych i błękitnych fragmentów."></a>
+              <figcaption>Błękit i biel</figcaption>
+            </figure>
+            <figure>
+              <a class="detail-zoom" href="projekty/precious-plastic/detal-plyty-grafit.webp" data-title="Grafit z czerwienią" aria-label="Powiększ: Grafit z czerwienią"><img src="projekty/precious-plastic/detal-plyty-grafit.webp" width="619" height="623" loading="lazy" decoding="async" alt="W ciemnej płycie widać jasne drobiny i niewielkie czerwone akcenty."></a>
+              <figcaption>Grafit z czerwienią</figcaption>
+            </figure>
+            <figure>
+              <a class="detail-zoom" href="projekty/precious-plastic/detal-plyty-karmin-i-biel.webp" data-title="Biel z czerwienią" aria-label="Powiększ: Biel z czerwienią"><img src="projekty/precious-plastic/detal-plyty-karmin-i-biel.webp" width="619" height="623" loading="lazy" decoding="async" alt="Białe fragmenty płyty rozdzielają intensywnie czerwone żyłki."></a>
+              <figcaption>Biel z czerwienią</figcaption>
+            </figure>
+          </div>
+          <div class="pp-gallery__finish">
+            <figure>
+              <a class="detail-zoom" href="projekty/precious-plastic/detal-plyty-krawedz-grafitowa.webp" data-title="Przekrój grafitowej płyty" aria-label="Powiększ: Przekrój grafitowej płyty"><img src="projekty/precious-plastic/detal-plyty-krawedz-grafitowa.webp" width="825" height="660" loading="lazy" decoding="async" alt="W jasnej krawędzi grafitowej płyty widać ciemne fragmenty tworzywa również w jej grubości."></a>
+              <figcaption>Przekrój grafitowej płyty</figcaption>
+            </figure>
+            <div>
+              <h4>Twój projekt na całej powierzchni panelu</h4>
+              <p>Grafika może sięgać od krawędzi do krawędzi. Druk cyfrowy lub transfer dobieramy do wybranego materiału i efektu, jaki chcesz uzyskać.</p>
+              <p>Do indywidualnych projektów dobieramy również materiały spoza recyklingu. Panele z recyklatów będą znacznie tańsze.</p>
+              <a class="house-model" href="plyta.html#zadruk-paneli">Wykończenie panelu <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+        </div>
+        <div class="pp-gallery__front" id="rurki-i-tuba">
+          <figure>
+            <a class="detail-zoom" href="projekty/gotowe-rurki-recyklat.webp" data-title="Gotowe rury The Green Pipe" aria-label="Powiększ fotografię gotowych rur The Green Pipe"><img src="projekty/gotowe-rurki-recyklat.webp" width="1024" height="576" loading="lazy" decoding="async" alt="Gotowe rury kilku średnic, włożone jedna w drugą. W przekroju ich ścianek widać kolorowe drobiny tworzywa."></a>
+            <figcaption>Gotowe rury The Green Pipe z polietylenu z recyklingu</figcaption>
+          </figure>
+          <figure class="pp-gallery__module">
+            <a class="detail-zoom" href="projekty/modul-30x40/styk-w-polowie.svg?v=357e7f63b2" data-title="Jak tuba wchodzi w gniazdo bloczka" aria-label="Powiększ przekrój gniazda"><img src="projekty/modul-30x40/styk-w-polowie.svg?v=357e7f63b2" loading="lazy" alt="Przekrój tuby w wyżłobieniu bloczka i podłużny widok gniazda."></a>
+            <figcaption>Tuba w podłużnym gnieździe bloczka</figcaption>
+          </figure>
+          <figure>
+            <a class="detail-zoom" href="projekty/precious-plastic/plyty.webp" data-title="Płyty z prasowanego tworzywa" aria-label="Powiększ: Płyty z prasowanego tworzywa"><img src="projekty/precious-plastic/plyty.webp" alt="Stos czerwonych, niebieskich i zielonych płyt, w których widać drobiny tworzywa różnych barw." width="1200" height="1200" loading="lazy" decoding="async"></a>
+            <figcaption>Płyty z prasowanego tworzywa</figcaption>
+          </figure>
+          <figure>
+            <a class="detail-zoom" href="projekty/precious-plastic/pracownia.webp" data-title="Rozdrabnianie i wytłaczanie w pracowni Precious Plastic" aria-label="Powiększ: Rozdrabnianie i wytłaczanie w pracowni Precious Plastic"><img src="projekty/precious-plastic/pracownia.webp" alt="Dwie osoby pracują obok siebie przy rozdrabniaczu i wytłaczarce." width="1200" height="800" loading="lazy" decoding="async"></a>
+            <figcaption>Rozdrabnianie i wytłaczanie w pracowni Precious Plastic</figcaption>
+          </figure>
+        </div>
+        <details open>
+          <summary>Próbki, maszyny i gotowe przedmioty</summary>
+          <h4>Powierzchnie i materiał</h4>
+          <div class="pp-gallery__group">
+          <figure>
+            <a class="detail-zoom" href="projekty/precious-plastic/profile.webp" data-title="Okrągłe i prostokątne profile" aria-label="Powiększ: Okrągłe i prostokątne profile"><img src="projekty/precious-plastic/profile.webp" alt="W skrzyni leżą długie szare, czerwone i białe profile o okrągłych oraz prostokątnych zarysach końców." width="800" height="1200" loading="lazy" decoding="async"></a>
+            <figcaption>Okrągłe i prostokątne profile</figcaption>
+          </figure>
+          <figure>
+            <a class="detail-zoom" href="projekty/precious-plastic/mieszanki.webp" data-title="Różne wzory prasowanych płyt" aria-label="Powiększ: Różne wzory prasowanych płyt"><img src="projekty/precious-plastic/mieszanki.webp" alt="Powierzchnie czterech płyt o kontrastujących wzorach i różnej wielkości barwnych drobin." width="1200" height="1200" loading="lazy" decoding="async"></a>
+            <figcaption>Różne wzory prasowanych płyt</figcaption>
+          </figure>
+          <figure>
+            <a class="detail-zoom" href="projekty/precious-plastic/krawedzie-plyt.webp" data-title="Kolor w grubości płyty" aria-label="Powiększ: Kolor w grubości płyty"><img src="projekty/precious-plastic/krawedzie-plyt.webp" alt="Zbliżenie brzegów kilku arkuszy z czerwonymi, niebieskimi i czarnymi fragmentami plastiku." width="1200" height="1200" loading="lazy" decoding="async"></a>
+            <figcaption>Kolor w grubości płyty</figcaption>
+          </figure>
+          <figure>
+            <a class="detail-zoom" href="projekty/precious-plastic/profil-w-pracowni.webp" data-title="Zielony profil z bliska" aria-label="Powiększ: Zielony profil z bliska"><img src="projekty/precious-plastic/profil-w-pracowni.webp" alt="Osoba przy stole trzyma długi zielony profil nad kolekcją płaskich i podłużnych elementów." width="693" height="390" loading="lazy" decoding="async"></a>
+            <figcaption>Zielony profil z bliska</figcaption>
+          </figure>
+          <figure>
+            <a class="detail-zoom" href="projekty/precious-plastic/platki.webp" data-title="Płatki po rozdrobnieniu" aria-label="Powiększ: Płatki po rozdrobnieniu"><img src="projekty/precious-plastic/platki.webp" alt="Osoba nabiera w dłonie porcję wielobarwnych płatków z pojemnika." width="1200" height="800" loading="lazy" decoding="async"></a>
+            <figcaption>Płatki po rozdrobnieniu</figcaption>
+          </figure>
+          </div>
+          <div id="maszyny-offgritt">
+            <h4>Maszyny Offgritt</h4>
+            <div class="pp-gallery__group pp-gallery__machines">
+            <figure>
+              <a class="detail-zoom" href="projekty/maszyny-offgritt/churro.webp" data-title="Maszyna bazowa wtryskarki Offgritt · GGM Gastro CHMNP3" aria-label="Powiększ: Maszyna bazowa wtryskarki Offgritt · GGM Gastro CHMNP3"><img src="projekty/maszyny-offgritt/churro.webp" width="1200" height="1200" loading="lazy" decoding="async" alt="Pionowa maszyna do churro ze stalowym cylindrem i boczną korbą napędzającą tłok."></a>
+              <figcaption><strong>Pionowa wtryskarka z maszyny do churro</strong> Do cylindra wkładamy już uplastycznione tworzywo. Dogrzewa je powietrze z nagrzewnicy o mocy 8 kW. Ręczną korbą przesuwamy tłok, który wypycha tworzywo do formy. <small><a href="https://backend.ggmgastro.com/pub/media/catalog/product/C/H/CHMNP3_001_masse_neu_b73b.jpg">Zdjęcie producenta</a> pokazuje maszynę przed przeróbką, GGM Gastro CHMNP3 (3 l).</small></figcaption>
+            </figure>
+            <figure>
+              <a class="detail-zoom" href="projekty/maszyny-offgritt/prasa-z-nadstawka.webp" data-title="Nadstawka i docisk hydrauliczny prasy" aria-label="Powiększ: Nadstawka i docisk hydrauliczny prasy"><img src="projekty/maszyny-offgritt/prasa-z-nadstawka.webp" width="1500" height="1125" loading="lazy" decoding="async" alt="Schemat prasy z grilla. Nad formą widać nadstawkę i siłownik, który wywiera docisk."></a>
+              <figcaption><strong>Prasa do płyt z grilla</strong> Do grilla dodaliśmy nadstawkę i siłownik hydrauliczny. Płyty grzejne ogrzewają formę z obu stron, a siłownik ją dociska. <small>Schemat działania prasy. <a href="projekty/maszyny-offgritt/prasa-z-grilla.webp">Grill i przekrój formy</a>.</small></figcaption>
+            </figure>
+            <figure>
+              <a class="detail-zoom" href="projekty/maszyny-offgritt/rozdrabniacz-z-lejem.webp" data-title="Duży lej na rozdrabniaczu ogrodowym" aria-label="Powiększ: Duży lej na rozdrabniaczu ogrodowym"><img src="projekty/maszyny-offgritt/rozdrabniacz-z-lejem.webp" width="1500" height="1125" loading="lazy" decoding="async" alt="Schemat rozdrabniacza. Duży otwarty lej osadzony jest bezpośrednio na korpusie maszyny."></a>
+              <figcaption><strong>Rozdrabniacz z maszyny ogrodowej</strong> Górną część ogrodowego rozdrabniacza Handy GTR2818 zastąpiliśmy dużym lejem. Przez lej podajemy odpady z tworzyw do rozdrobnienia. <small>Schemat przeróbki. <a href="projekty/maszyny-offgritt/rozdrabniacz-ogrodowy.webp">Fabryczna maszyna Handy</a>.</small></figcaption>
+            </figure>
+            </div>
+          </div>
+          <h4>Maszyny Precious Plastic</h4>
+          <div class="pp-gallery__group pp-gallery__machines pp-gallery__reference">
+          <figure>
+            <a class="detail-zoom" href="projekty/precious-plastic/wytlaczarka.webp" data-title="Wytłaczarka do profili" aria-label="Powiększ: Wytłaczarka do profili"><img src="projekty/precious-plastic/wytlaczarka.webp" alt="Wytłaczarka z lejem nad cylindrem. Pod stołem leżą długie kolorowe profile." width="950" height="950" loading="lazy" decoding="async"></a>
+            <figcaption>Wytłaczarka do profili</figcaption>
+          </figure>
+          <figure>
+            <a class="detail-zoom" href="projekty/precious-plastic/prasa-do-form.webp" data-title="Prasa do form" aria-label="Powiększ: Prasa do form"><img src="projekty/precious-plastic/prasa-do-form.webp" alt="Wysoka stalowa prasa z zamkniętą komorą i kołem do docisku." width="950" height="950" loading="lazy" decoding="async"></a>
+            <figcaption>Prasa do form</figcaption>
+          </figure>
+          </div>
+          <h4>Gotowe przedmioty</h4>
+          <div class="pp-gallery__group">
+          <figure>
+            <a class="detail-zoom" href="projekty/precious-plastic/plytki.webp" data-title="Płytki sześciokątne" aria-label="Powiększ: Płytki sześciokątne"><img src="projekty/precious-plastic/plytki.webp" alt="Niewielkie sześciokątne płytki dobrane kolorami od błękitu do różu." width="950" height="548" loading="lazy" decoding="async"></a>
+            <figcaption>Płytki sześciokątne</figcaption>
+          </figure>
+          <figure>
+            <a class="detail-zoom" href="projekty/precious-plastic/lacznik.webp" data-title="Łącznik kopuły" aria-label="Powiększ: Łącznik kopuły"><img src="projekty/precious-plastic/lacznik.webp" alt="Różowy wielościenny łącznik skręcony z drewnianymi elementami kopuły." width="1200" height="800" loading="lazy" decoding="async"></a>
+            <figcaption>Łącznik kopuły</figcaption>
+          </figure>
+          <figure>
+            <a class="detail-zoom" href="projekty/precious-plastic/stolek.webp" data-title="Stołek" aria-label="Powiększ: Stołek"><img src="projekty/precious-plastic/stolek.webp" alt="Jasnoszary stołek z nakrapianym siedziskiem i czterema nogami." width="950" height="633" loading="lazy" decoding="async"></a>
+            <figcaption>Stołek</figcaption>
+          </figure>
+          </div>
+        </details>
+        <p class="pp-gallery__credit">Fotografia gotowych rur pochodzi od <a href="https://thegreenpipe.com.au/">The Green Pipe</a>. W modelu Offgritt ćwierćkule umieszczono roboczo przy nasadach skrzydeł. Zdjęcia płyt, profili, pracowni i maszyn Precious Plastic pochodzą z ich zestawu, w tym z materiałów Holy Sheet i Beamtastic.</p>
+      </section>
+      <div><h3>Płyta przekładkowa</h3><p>Rozważamy rdzeń ze sklejonych arkuszy tektury falistej i okładziny z tworzywa z odzysku.</p></div>
+      <div id="tuba"><h3>Tuba z arkusza</h3><p>Korpus tuby powstaje ze zwiniętego arkusza tworzywa z odzysku. W części pełnej do środka wsuwamy tekturę. W oknach stosujemy puste, przezroczyste tuby. W module zamkniętej ściany dwa skrzydła zachodzą na sąsiednie tuby.</p></div>
+      <nav class="material-pages" aria-label="Więcej o budowie"><a href="plyta.html">Budowa płyty <span aria-hidden="true">↗</span></a><a href="wytrzymalosc.html">Wytrzymałość <span aria-hidden="true">↗</span></a><a href="izolacja.html">Izolacja cieplna <span aria-hidden="true">↗</span></a></nav>
+    </section>
+    <section class="workshop" id="pracownia" aria-labelledby="lab-title">
+      <div class="wrap workshop-inner">
+        <div class="workshop-heading"><p class="section-label">Pracownia</p><h2 id="lab-title">Od płyty<br> <em>do panelu.</em></h2></div>
+        <figure class="workshop-photo" id="pracownia-cnc">
+          <a class="detail-zoom" href="projekty/pracownia-plyty-cnc-r1.webp" data-title="Pracownia parametric.re" aria-label="Powiększ widok pracowni">
+            <img src="projekty/pracownia-plyty-cnc-r1.webp" width="1536" height="1024" loading="lazy" decoding="async" alt="Po lewej właściciel parametric.re trzyma kolorową płytę. Po prawej frezarka wycina trójkątny obrys, w głębi stoją prasa i rozdrabniacz.">
+          </a>
+          <figcaption>Płyta z odzyskanego tworzywa i frezowanie trójkątnego panelu.</figcaption>
+        </figure>
+
+      </div>
+    </section>
+  </main>
+  <footer class="footer wrap"><a href="#gora">parametric.re</a><a href="identyfikacje/brand/odlew/#zasady">Identyfikacja pracowni</a><a href="#gora">Na górę ↑</a></footer>
+  <dialog class="lightbox" aria-labelledby="light-title">
+    <div class="lightbar"><p id="light-title"></p><form method="dialog"><button type="submit" autofocus>Zamknij ×</button></form></div>
+    <img alt="" id="light-image">
+  </dialog>
+  <script>
+    const standalone = document.querySelector('#open-live');
+    const editors = document.querySelectorAll('[data-live]');
+    for (const button of editors) {
+      button.addEventListener('click', () => {
+        for (const other of editors) {
+          const selected = other === button;
+          const frame = document.getElementById(other.getAttribute('aria-controls'));
+          frame.hidden = !selected;
+          other.setAttribute('aria-pressed', String(selected));
+          if (selected && !frame.hasAttribute('src')) frame.src = frame.dataset.src;
+          if (selected) {
+            standalone.href = other.dataset.live === 'slomki' ? 'slomki/' : 'generator/';
+            standalone.setAttribute('aria-label', 'Otwórz osobno: ' + other.textContent);
+          }
+        }
+      });
+    }
+    const lightbox = document.querySelector('.lightbox');
+    const lightImage = document.getElementById('light-image');
+    const lightTitle = document.getElementById('light-title');
+    if (typeof lightbox.showModal === 'function') {
+      document.querySelectorAll('.photo-link, .detail-zoom').forEach(link => link.addEventListener('click', event => {
+        if (event.ctrlKey || event.shiftKey || event.metaKey || event.altKey) return;
+        event.preventDefault();
+        lightImage.src = link.href;
+        lightImage.alt = link.querySelector('img').alt;
+        lightTitle.textContent = link.dataset.title;
+        lightbox.showModal();
+      }));
+      lightbox.addEventListener('click', event => { if (event.target === lightbox) lightbox.close(); });
+      lightbox.addEventListener('keydown', event => {
+        if (event.key === 'Escape') { event.preventDefault(); lightbox.close(); }
+      });
+    }
   </script>
 </body>
 </html>

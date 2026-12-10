@@ -5,22 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <base href="/">
-  <title>Generator słomkowy · Parametric.re</title>
+  <title>Generator słomkowy · parametric.re</title>
   <meta name="description" content="Zbuduj układ prostych słomek lub ścianę z tub. Ustaw kolumny obok siebie, zagnieżdżaj pierścienie i zmieniaj skręt w podglądzie 3D.">
   <link rel="stylesheet" href="slomki.css?v=sciana-ruch2">
+  <style>.straw-embedded .straw-mast,.straw-embedded .straw-title{display:none}.straw-embedded .straw-editor{padding-top:8px}</style>
   <script type="importmap">
     {"imports":{
-      "/slomki-panel.mjs":"/slomki-panel.mjs?v=sciana-ruch2",
-      "/slomki-geometria.mjs":"/slomki-geometria.mjs?v=sciana-ruch2",
-      "/slomki-widok.mjs":"/slomki-widok.mjs?v=sciana-ruch2"
+      "/slomki-panel.mjs":"/slomki-panel.mjs?v=uchwyt-1",
+      "/slomki-geometria.mjs":"/slomki-geometria.mjs?v=uchwyt-1",
+      "/slomki-widok.mjs":"/slomki-widok.mjs?v=uchwyt-1"
     }}
   </script>
 </head>
 <body class="straw-public">
-  <header class="straw-mast"><div><a href="/" aria-label="Parametric.re — strona główna">Parametric.re</a><a class="straw-main-editor" href="/#generator">Generator brył</a></div></header>
+  <header class="straw-mast"><div><a href="/" aria-label="parametric.re — strona główna">parametric.re</a><a class="straw-main-editor" href="/#generator">Generator brył</a></div></header>
   <main><h1>Generator słomkowy</h1><noscript>Włącz JavaScript, aby zmieniać położenie pierścienia w podglądzie 3D.</noscript></main>
   <script type="module">
     import {mountStraws} from './slomki-panel.mjs';
+    if (new URLSearchParams(location.search).has('osadzenie') && window !== window.top) {
+      document.querySelector('.straw-mast').hidden = true;
+      document.documentElement.classList.add('straw-embedded');
+    }
     if (location.port !== '8828') document.querySelector('.straw-main-editor').href = '/generator/';
     if (location.pathname === '/' && /^#generator(?:\/|$)/.test(location.hash)) {
       const dest = new URL('/generator/', location.origin);

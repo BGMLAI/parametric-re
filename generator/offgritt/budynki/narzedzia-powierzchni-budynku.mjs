@@ -1,3 +1,4 @@
+import {meshPart,pickMeshPart,translatedVertices} from './przesuwanie-siatki.mjs';
 const add=(a,b)=>a.map((n,i)=>n+b[i]);
 const sub=(a,b)=>a.map((n,i)=>n-b[i]);
 const mul=(a,t)=>a.map(n=>n*t);
@@ -198,15 +199,17 @@ function conformBoundaries(vertices,originalCount,faces,meta,source){
 
 export function applyBuildingSurfaceTools(surface,state){
   const entries=state?.surfaceEdits??[];
-  if(!entries.length)return surface;
+  const shifted=translatedVertices(surface,state?.meshMoves);
+  const withoutTools=shifted===surface.vertices?surface:{...surface,vertices:shifted};
+  if(!entries.length)return withoutTools;
   const db=database(surface),features=entries.map(e=>feature(db,e)).filter(Boolean);
-  if(!features.length)return surface;
+  if(!features.length)return withoutTools;
   const perFace=surface.faces.map(()=>[]),perVertex=surface.vertices.map(()=>new Set());
   for(const f of features){
     f.reach=reach(db,f);if(f.entry.type==='hole')f.planes=holeFrame(f);
     for(const i of f.reach){perFace[i].push(f);for(const j of surface.faces[i])perVertex[j].add(f);}
   }
-  const moved=surface.vertices.map((p,i)=>add(p,displacement(p,perVertex[i])));
+  const moved=surface.vertices.map((p,i)=>add(shifted[i],displacement(p,perVertex[i])));
   const vertices=moved.slice(),faces=[],faceMeta=[],surfaceSource=[],lookup=new Map();
   const point=(q,fi)=>{
     for(let k=0;k<3;k++)if(q[k]>=1-1e-10)return surface.faces[fi][k];
@@ -231,7 +234,7 @@ export function applyBuildingSurfaceTools(surface,state){
 
 // The projection belongs to the editor. Both hit tests and displacements
 // therefore keep working after a camera orbit, object rotation, or plane cut.
-export function bindBuildingSurfaceTools(dialog,host,{getState,change,sampleHit,project,getBaseSurface,getEditedSurface}){
+export function bindBuildingSurfaceTools(dialog,host,{getState,change,sampleHit,project,getBaseSurface,getEditedSurface,lockFrame,highlightFaces}){
   const state=getState();state.surfaceEdits??=[];
   const canvas=dialog.querySelector('[data-building-preview]');
   const stage=document.createElement('div');stage.style.position='relative';canvas.before(stage);stage.append(canvas);
@@ -244,13 +247,23 @@ export function bindBuildingSurfaceTools(dialog,host,{getState,change,sampleHit,
   const choose=document.createElement('select');choose.setAttribute('aria-label','Element powierzchni');
   choose.dataset.buildingFeature='';editor.append(choose);
   host.append(bar,status,editor);
-  let mode='',draft=[],selected=state.surfaceEdits[0]?.id,grab,markers=[];
+  let mode='',draft=[],selected=state.surfaceEdits[0]?.id,grab,markers=[],segments=[],target=null;
+  state.meshMoves??=[];
+  const help='Złap linię, wnętrze powierzchni albo narożnik. Wybierz „Jedno pole”, aby przesunąć pojedynczy trójkąt. Na tle obrócisz widok.';
+  status.textContent=help;
+  const pickMode=document.createElement('select'),pickLabel=document.createElement('label');
+  pickMode.dataset.buildingGrab='';pickLabel.append('Chwyt ',pickMode);
+  for(const [id,title] of [['auto','Automatyczny'],['surface','Cała powierzchnia'],['face','Jedno pole'],['edge','Cała linia'],['vertex','Pojedynczy punkt']]){
+    pickMode.add(new Option(title,id));
+  }
+  pickMode.onchange=()=>{mode='';draft=[];setTarget(null);refreshControls();paint();status.textContent=help;};
+  bar.append(pickLabel);
   const caption={point:'Punkt',line:'Linia',hole:'Otwór'};
   const button=(id,title,fn)=>{
     const b=document.createElement('button');b.type='button';b.dataset.buildingAction=id;b.textContent=title;b.onclick=fn;bar.append(b);return b;
   };
   const start=(next)=>{
-    mode=mode===next?'':next;draft=[];status.textContent=mode==='line'?'Wskaż co najmniej dwa miejsca na powierzchni.':mode?'Kliknij widoczną ścianę lub dach.':'';
+    mode=mode===next?'':next;draft=[];setTarget(null);status.textContent=mode==='line'?'Wskaż co najmniej dwa miejsca na powierzchni.':mode?'Kliknij widoczną ścianę lub dach.':help;
     refreshControls();paint();
   };
   const addPoint=button('add-point','Dodaj punkt',()=>start('point'));
@@ -262,6 +275,10 @@ export function bindBuildingSurfaceTools(dialog,host,{getState,change,sampleHit,
     append('line',draft.slice());
   });
   const cancel=button('cancel-line','Anuluj linię',()=>start('line'));
+  const undoMove=button('undo-mesh','Cofnij przesunięcie siatki',()=>{
+    if(!state.meshMoves.length)return;
+    state.meshMoves.pop();setTarget(null);change();refreshControls();status.textContent=help;
+  });
   const selectedEntry=()=>state.surfaceEdits.find(e=>e.id===selected);
   const inputs=new Map();
   for(const [attr,title] of [['radius','Promień (mm)'],['x','X (mm)'],['y','Y (mm)'],['z','Z (mm)']]){
@@ -279,6 +296,7 @@ export function bindBuildingSurfaceTools(dialog,host,{getState,change,sampleHit,
   remove.onclick=()=>{state.surfaceEdits=state.surfaceEdits.filter(e=>e.id!==selected);selected=state.surfaceEdits.at(-1)?.id;change();refreshControls();paint();};
   editor.append(remove);choose.onchange=()=>{selected=choose.value;refreshControls();paint();};
   function refreshControls(){
+    undoMove.disabled=!state.meshMoves.length;
     for(const [id,b] of [['point',addPoint],['line',addLine],['hole',addHole]])b.setAttribute('aria-pressed',String(mode===id));
     finish.hidden=cancel.hidden=mode!=='line';finish.disabled=draft.length<2;
     const entry=selectedEntry();editor.style.display=state.surfaceEdits.length?'flex':'none';
@@ -300,9 +318,17 @@ export function bindBuildingSurfaceTools(dialog,host,{getState,change,sampleHit,
     line.setAttribute('stroke',color);line.setAttribute('stroke-width','2');line.setAttribute('fill','none');overlay.append(line);
   }
   function paint(){
-    overlay.replaceChildren();markers=[];
+    overlay.replaceChildren();markers=[];segments=[];
     const base=getBaseSurface(),edited=getEditedSurface();if(!base||!edited)return;
     const db=database(base),rect=stage.getBoundingClientRect();
+    if(target&&(target.kind==='edge'||target.kind==='vertex')){
+      const part=meshPart(base,target);
+      if(part?.edges)for(const edge of part.edges)drawPath(edge.map(i=>edited.vertices[i]),rect,'#9b286f');
+      if(target.kind==='vertex'&&part){
+        const p=project(edited.vertices[[...part.ids][0]]);
+        if(p){const c=document.createElementNS(NS,'circle');c.setAttribute('cx',p.x-rect.x);c.setAttribute('cy',p.y-rect.y);c.setAttribute('r','5');c.setAttribute('fill','#9b286f');overlay.append(c);}
+      }
+    }
     const extra=draft.length?feature(db,{anchors:draft,type:'line',offset:[0,0,0]}):null;
     for(const f of [...(edited.toolFeatures||[]),...(extra?[extra]:[])]){
       const color=f.entry.id===selected?'#992f74':'#19685e';
@@ -315,6 +341,10 @@ export function bindBuildingSurfaceTools(dialog,host,{getState,change,sampleHit,
           return edited.toolPosition(f,hit);
         });
         drawPath(linePoints,rect,color);
+        if(f.entry.id)for(let i=1;i<linePoints.length;i++){
+          const a=linePoints[i-1],b=linePoints[i],pa=project(a),pb=project(b);
+          if(pa&&pb)segments.push({a,b,pa,pb,entry:f.entry});
+        }
       }
       for(let i=0;i<f.anchors.length;i++){
         const a=f.anchors[i];
@@ -333,7 +363,47 @@ export function bindBuildingSurfaceTools(dialog,host,{getState,change,sampleHit,
     const x=diffs.map(v=>(v.x-p.x)/100),y=diffs.map(v=>(v.y-p.y)/100),xx=dot(x,x),yy=dot(y,y),xy=dot(x,y),det=xx*yy-xy*xy;
     return det>1e-18?(dx,dy)=>x.map((n,i)=>(n*(yy*dx-xy*dy)+y[i]*(xx*dy-xy*dx))/det):null;
   }
+  function setTarget(next){
+    if(JSON.stringify(next)===JSON.stringify(target))return;
+    const isArea=part=>part?.kind==='face'||part?.kind==='surface';
+    const repaintFaces=isArea(target)||isArea(next);
+    target=next;
+    if(repaintFaces){
+      const faces=isArea(next)?meshPart(getBaseSurface(),next)?.faces:null;
+      highlightFaces(faces?new Set(faces):null);
+    }else paint();
+  }
+  function pick(event){
+    const x=event.clientX,y=event.clientY,hit=sampleHit(x,y),base=getBaseSurface();
+    const touch=event.pointerType==='touch';
+    function visibleAt(point,screen){
+      const front=sampleHit(screen.x,screen.y);
+      return !front||norm(sub(front.point,point))<1;
+    }
+    if(pickMode.value==='auto'){
+      const nearest=markers.map(m=>({m,d:Math.hypot(x-m.screen.x,y-m.screen.y)}))
+        .filter(({d,m})=>d<(touch?9:6)&&(m.entry.type==='hole'||visibleAt(m.p,m.screen)))
+        .sort((a,b)=>a.d-b.d)[0]?.m;
+      if(nearest)return {entry:nearest.entry,index:nearest.index,p:nearest.p};
+      let near=null,least=touch?9:6;
+      for(const {a,b,pa,pb,entry} of segments){
+        const dx=pb.x-pa.x,dy=pb.y-pa.y;
+        const t=Math.max(0,Math.min(1,((x-pa.x)*dx+(y-pa.y)*dy)/(dx*dx+dy*dy||1)));
+        const d=Math.hypot(x-pa.x-t*dx,y-pa.y-t*dy);
+        if(d<least){
+          const p=add(a,mul(sub(b,a),t));
+          if(visibleAt(p,{x:pa.x+t*dx,y:pa.y+t*dy})){least=d;near={entry,p};}
+        }
+      }
+      if(near)return near;
+    }
+    if(!hit)return null;
+    const part=pickMeshPart(base,getEditedSurface(),hit.faceIndex,project,x,y,pickMode.value,touch);
+    return part?{part,p:hit.point}:null;
+  }
+  const labels={edge:'Cała linia',surface:'Cała powierzchnia',face:'Jedno pole',vertex:'Pojedynczy punkt'};
   canvas.addEventListener('pointerdown',e=>{
+    if(grab){e.preventDefault();e.stopImmediatePropagation();return;}
     if(e.button!==0)return;
     if(mode){
       e.preventDefault();e.stopImmediatePropagation();const hit=sampleHit(e.clientX,e.clientY);
@@ -345,21 +415,51 @@ export function bindBuildingSurfaceTools(dialog,host,{getState,change,sampleHit,
       }else append(mode,[a]);
       return;
     }
-    const nearest=markers.map(m=>({m,d:Math.hypot(e.clientX-m.screen.x,e.clientY-m.screen.y)})).filter(m=>m.d<12).sort((a,b)=>a.d-b.d)[0]?.m;
-    if(!nearest)return;
-    e.preventDefault();e.stopImmediatePropagation();selected=nearest.entry.id;
-    grab={id:e.pointerId,marker:nearest,origin:[e.clientX,e.clientY],base:nearest.entry.offset.slice(),plane:localPlane(nearest.p)};
-    canvas.setPointerCapture(e.pointerId);refreshControls();paint();
+    const item=pick(e);
+    if(!item){setTarget(null);return;}
+    const plane=localPlane(item.p);if(!plane)return;
+    e.preventDefault();e.stopImmediatePropagation();setTarget(item.part??null);
+    if(item.entry)selected=item.entry.id;
+    grab={id:e.pointerId,item,origin:[e.clientX,e.clientY],base:item.entry?.offset.slice(),plane,
+      anchors:item.entry?.anchors.slice()};
+    lockFrame(true);canvas.setPointerCapture(e.pointerId);canvas.style.cursor='grabbing';
+    status.textContent=item.part?labels[item.part.kind]+' · '+item.part.group:caption[item.entry.type];
+    refreshControls();paint();
   },true);
   canvas.addEventListener('pointermove',e=>{
-    if(!grab||grab.id!==e.pointerId)return;
-    e.preventDefault();e.stopImmediatePropagation();const {marker,origin,base,plane}=grab,entry=marker.entry;
-    if(entry.type==='hole'){
-      const hit=sampleHit(e.clientX,e.clientY);if(hit)entry.anchors[0]=makeAnchor(database(getBaseSurface()),hit);
-    }else if(plane)entry.offset=add(base,plane(e.clientX-origin[0],e.clientY-origin[1]));
+    if(!grab){
+      if(mode||e.buttons||e.pointerType==='touch')return;
+      const item=pick(e);setTarget(item?.part??null);canvas.style.cursor=item?'grab':'default';return;
+    }
+    if(grab.id!==e.pointerId)return;
+    e.preventDefault();e.stopImmediatePropagation();
+    const {item,origin,base,plane}=grab,entry=item.entry;
+    const dx=e.clientX-origin[0],dy=e.clientY-origin[1];
+    if(!grab.changed&&Math.hypot(dx,dy)<3)return;
+    grab.changed=true;
+    if(item.part){
+      if(!grab.move){grab.move={target:item.part,offset:[0,0,0]};state.meshMoves.push(grab.move);}
+      grab.move.offset=plane(dx,dy);
+    }else if(entry.type==='hole'||(entry.type==='line'&&item.index!==undefined)){
+      const hit=sampleHit(e.clientX,e.clientY);if(!hit)return;
+      const db=database(getBaseSurface()),anchors=entry.anchors.slice();
+      anchors[item.index??0]=makeAnchor(db,hit);
+      if(!feature(db,{...entry,anchors}))return;
+      entry.anchors=anchors;
+    }else entry.offset=add(base,plane(dx,dy));
     change();refreshControls();paint();
   },true);
-  const release=e=>{if(grab?.id===e.pointerId)grab=null;};
+  const release=e=>{
+    if(grab?.id!==e.pointerId)return;
+    const current=grab;grab=null;lockFrame(false);canvas.style.cursor='grab';
+    if(e.type!=='pointerup'&&current.changed){
+      if(current.move)state.meshMoves=state.meshMoves.filter(m=>m!==current.move);
+      else if(current.item.entry){current.item.entry.offset=current.base;current.item.entry.anchors=current.anchors;}
+      change();refreshControls();
+    }
+    status.textContent=help;
+  };
+  canvas.addEventListener('pointerleave',()=>{if(!grab)setTarget(null);});
   canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);
   canvas.addEventListener('lostpointercapture',release);
   canvas.addEventListener('parametric:preview-drawn',paint);

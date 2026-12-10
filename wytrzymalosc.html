@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Droga obciążenia od okładziny do podpór. Dwa przykłady obliczeń projektowych i wyniki badań opublikowanych dla tektury falistej.">
+    <title>Wytrzymałość płyty · parametric.re</title>
+    <link rel="stylesheet" href="architektura.css">
+    <link rel="stylesheet" href="materialy.css">
+  <link rel="canonical" href="https://parametric.re/wytrzymalosc.html">
+</head>
+  <body class="study">
+    <a class="skip" href="#tresc">Przejdź do treści</a>
+    <header class="mast wrap">
+      <a class="wordmark" href="index.html" aria-label="parametric.re, strona główna">parametric<span>.re</span></a>
+      <nav aria-label="Nawigacja"><a href="index.html#projekty">Domy</a><a href="index.html#materialy">Materiały</a></nav>
+    </header>
+    <main class="chapter" id="tresc">
+      <header class="intro">
+        <p class="back"><a href="index.html#materialy">← Materiały</a></p>
+        <h1>Co przenosi obciążenie?</h1>
+        <p>Gdy wiatr naciska na ścianę, pierwsza ugina się jej powierzchnia. Żeby siła dotarła do konstrukcji, muszą współpracować okładziny, rdzeń, wzmocnione krawędzie i mocowania panelu.</p>
+      </header>
+
+      <section>
+        <h2>Dwie okładziny pracują razem</h2>
+        <p>Przy zginaniu jedna okładzina się rozciąga, a druga ściska. Rdzeń utrzymuje między nimi odstęp. Spoina przenosi siły, które próbują przesunąć jedną warstwę względem drugiej. Jeśli puści przy brzegu, okładziny tracą część tej współpracy. Przy punktowym nacisku osobnym ograniczeniem może być miejscowe zgniecenie tektury.</p>
+      </section>
+
+      <section>
+        <h2>Trójkąt o boku 30 cm</h2>
+        <p>W naszym module każdy z trzech boków ma <strong>300 mm</strong>. Powierzchnia trójkąta równobocznego wynosi bok² × √3 ÷ 4. Dla boku 0,30 m otrzymujemy <strong>0,03897 m²</strong>. Przy równomiernym parciu prostopadłym do pola równym 1 kPa siła wynosi 1000 N/m² × 0,03897 m², czyli około <strong>39 N na panel</strong>. W modelu z trzema jednakowymi punktowymi oparciami w narożach na każde przypada około <strong>13 N</strong>. To obciążenie do przeniesienia w tym przykładzie. Nośność rzeczywistej krawędzi i obwarzanka zależy od ich wykonania.</p>
+        <h3>Wcześniejszy przykład porównawczy z bokiem 60 cm</h3>
+        <p>W obliczeniu przyjęliśmy równomierne parcie prostopadłe do trójkąta równobocznego. Przy <strong>1 kPa</strong>, czyli tysiącu niutonów na metr kwadratowy, na całe jego pole o powierzchni około 0,156 m² przypada <strong>156 N</strong>. Gdy panel opiera się w trzech narożach, symetria daje po <strong>52 N na każde oparcie</strong>.</p>
+        <p>Wyobraź sobie nacisk skupiony bliżej jednego naroża. Jeżeli obejmuje tylko narożną ćwiartkę pola, najbliższa podpora przyjmuje dwie trzecie siły działającej na tę ćwiartkę. W rzeczywistym połączeniu o rozkładzie decyduje też długość styku wklęsłej krawędzi z tubą. Podane siły mówią, czego wymaga ten scenariusz od oparć. Ich rzeczywista wytrzymałość wymaga pomiaru.</p>
+        <figure><a href="projekty/panel-na-domu/panel.webp?v=b7338aecb7"><img src="projekty/panel-na-domu/panel.webp?v=b7338aecb7" alt="Pojedyncza trójkątna kaseta z modelu Owalu z widoczną krawędzią." loading="lazy"></a><figcaption>Kaseta z elewacji Owalu. W obliczeniu pojedynczego pola przyjęliśmy trzy punktowe podpory w narożach.</figcaption></figure>
+      </section>
+
+      <section>
+        <h2>Arkusz oparty w dwóch miejscach</h2>
+        <p>Drugi przykład dotyczy pełnego arkusza o szerokości 1,25 m z wcześniejszego wariantu żebrowego B. Podpieramy go wzdłuż dwóch linii oddalonych o <strong>2,40 m</strong>. Parcie 1 kPa działa na 3 m² pomiędzy nimi. Każda podpora musi więc przejąć <strong>1,50 kN</strong>, czyli 1500 N. W połowie rozpiętości moment zginający, czyli miara działania siły z uwzględnieniem jej ramienia, wynosi <strong>0,90 kN·m</strong>.</p>
+        <p>Ten rachunek pomija ciężar własny. Pokazuje, jak rozstaw podpór wpływa na obciążenie, które muszą przenieść przekrój i połączenia. Dopuszczalnego obciążenia domu ani ugięcia płyty z ciętych bloków nie określiliśmy tym obliczeniem.</p>
+      </section>
+
+      <section>
+        <h2>Co zmierzono na próbkach</h2>
+        <p>M. Abu-Saleem i J. M. Gattas skleili rdzenie z tektury falistej, dodali okładziny ze sklejki i obciążyli belki w próbie zginania czteropunktowego. Belka leżała na dwóch podporach, a badacze przykładali obciążenie w dwóch miejscach pomiędzy nimi. W badanych belkach o zachowaniu pod obciążeniem decydowały przede wszystkim drewniane okładziny. To istotny punkt odniesienia dla procesu klejenia bloku. U nas okładziny mogą zawierać tworzywo z odzysku, więc potrzeba danych dla innej spoiny i innego materiału. <a href="https://doi.org/10.1016/j.engstruct.2024.117678">Engineering Structures, tom 305, 2024, artykuł 117678</a>.</p>
+        <p>Jerzy F. Łątka i współautorzy podają wyniki rozciągania pięciowarstwowej tektury falistej BC o grubości 6,01 mm. Średnia wytrzymałość wyniosła <strong>14,0 MPa wzdłuż fali</strong> i <strong>16,7 MPa w poprzek fali</strong>. MPa to jednostka naprężenia, czyli siły przypadającej na powierzchnię przekroju próbki. Badano rozrywanie arkusza w jego płaszczyźnie. Zgniatanie rdzenia i zginanie całej płyty to inne próby. <a href="https://www.mdpi.com/1996-1944/18/17/4134#table_body_display_materials-18-04134-t001">Materials, tom 18, 2025, artykuł 4134, tabela 1</a>.</p>
+      </section>
+
+      <section>
+        <h2>Od obliczenia do ściany domu</h2>
+        <p>Dla naszej płyty pozostają do ustalenia ugięcie pod obciążeniem, przyczepność okładziny do tekturowego rdzenia i zachowanie wzmocnionej krawędzi przy tubie. Szczególne znaczenie mają wilgoć oraz długotrwałe obciążenie. O tym, ile może przenieść gotowa ściana, decyduje także pierwsze miejsce, które zaczyna się zgniatać, rozwarstwiać lub wysuwać z mocowania.</p>
+      </section>
+      <nav aria-label="Więcej o materiale"><a href="plyta.html">Jak powstaje płyta</a><a href="izolacja.html">Izolacja cieplna</a><a href="biomimetyka.html">Biomimetyka konstrukcji</a><a href="index.html#materialy">Wróć do materiałów</a></nav>
+    </main>
+  </body>
+</html>

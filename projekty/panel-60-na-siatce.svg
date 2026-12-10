@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="360" viewBox="0 0 720 360" role="img" aria-labelledby="title desc">
+  <title id="title">Jeden trójkątny panel o boku 60 cm na siatce 30 cm</title>
+  <desc id="desc">Trzy linie przerywane łączą środki boków i dzielą obrys na cztery równe trójkąty. Krawędzią cięcia jest wyłącznie ciągły obrys zewnętrzny.</desc>
+  <defs>
+    <pattern id="grid" width="150" height="259.80762" patternUnits="userSpaceOnUse" x="48" y="283">
+      <path d="M0 0H150M0 129.90381H150M0 0L75 129.90381L150 0M0 259.80762L75 129.90381L150 259.80762" fill="none" stroke="#cbc7b8" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="720" height="360" fill="#eeeae0"/>
+  <rect width="400" height="314" fill="url(#grid)"/>
+  <path d="M48 283 198 23.19238 348 283Z" fill="#bf7e58" stroke="#38271e" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M123 153.09619H273L198 283Z" fill="none" stroke="#634935" stroke-width="2.1" stroke-dasharray="6 5"/>
+  <g stroke="#38271e" fill="none" stroke-width="1.25">
+    <path d="M48 291v40m300-40v40M48 319h116m69 0h115"/>
+    <path d="m54 316-6 3 6 3m288-6 6 3-6 3"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#292820">
+    <text x="198" y="326" text-anchor="middle" font-size="21">60 cm</text>
+    <text x="418" y="113" font-family="Georgia, serif" font-size="38">Jeden panel</text>
+    <path d="M420 157h47" stroke="#38271e" stroke-width="3.5"/>
+    <text x="480" y="164" font-size="21">krawędź panelu</text>
+    <path d="M420 207h47" stroke="#634935" stroke-width="2.1" stroke-dasharray="6 5"/>
+    <text x="480" y="214" font-size="21">siatka pod spodem</text>
+    <text x="420" y="267" fill="#554d40" font-size="20">4 pola o boku 30 cm</text>
+  </g>
+</svg>

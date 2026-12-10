@@ -1,0 +1,46 @@
+#materialy > h2,
+.pp-gallery { grid-column:1 / -1; }
+#materialy:has(.pp-gallery) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.pp-gallery { min-width:0; }
+.pp-gallery h3 { margin:0 0 16px; }
+.pp-gallery__front,
+.pp-gallery__group { display:grid; gap:20px clamp(12px,1.3vw,26px); }
+.pp-gallery__front { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.pp-gallery__front .detail-zoom { aspect-ratio:4/3; }
+.pp-gallery__group { grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr)); }
+.pp-gallery figure { min-width:0; }
+.pp-gallery figure a { overflow:hidden; background:#e9e7df; }
+.pp-gallery img { width:100%; height:100%; aspect-ratio:4/3; object-fit:cover; }
+.pp-gallery .pp-gallery__module img { object-fit:contain; }
+.pp-gallery .pp-gallery__machines img { object-fit:contain; background:#f5f4f3; }
+#maszyny-offgritt { scroll-margin-block:1.5rem; }
+#maszyny-offgritt figcaption strong, #maszyny-offgritt figcaption small { display:block; }
+#maszyny-offgritt figcaption strong { margin-bottom:.2em; }
+#maszyny-offgritt figcaption small { margin-top:.4em; color:var(--muted); line-height:1.45; }
+#czesci-ekstrudera { margin:0 0 clamp(26px,3vw,48px); scroll-margin-top:1.5rem; }
+#czesci-ekstrudera p { max-width:65ch; margin-bottom:1em; }
+.pp-gallery__workbench { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(12px,2vw,28px); max-width:900px; }
+.pp-gallery__workbench .detail-zoom { aspect-ratio:3/4; }
+.pp-gallery__workbench img { display:block; aspect-ratio:3/4; object-fit:contain; }
+.pp-gallery__reference { max-width:790px; }
+.pp-gallery__sheets { scroll-margin-block:2rem; margin-block:clamp(24px,4vw,64px); }
+.pp-gallery .pp-gallery__sheets h4 { margin:0 0 .45em; font-size:clamp(1.35rem,2.4vw,2.1rem); line-height:1.15; }
+.pp-gallery .pp-gallery__sheets p { max-width:62ch; margin:0 0 1.1em; }
+.pp-gallery__details-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(12px,2vw,30px); }
+.pp-gallery__sheets .detail-zoom { display:block; aspect-ratio:3/2; }
+.pp-gallery__sheets .detail-zoom img { display:block; aspect-ratio:auto; }
+.pp-gallery__finish { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:clamp(20px,4vw,64px); margin-block:clamp(24px,4vw,60px); }
+.pp-gallery__finish .detail-zoom { aspect-ratio:5/4; }
+.pp-gallery figcaption { padding-top:7px; color:var(--ink); font-size:clamp(.85rem,.95vw,1.01rem); line-height:1.4; }
+.pp-gallery details { margin-top:clamp(20px,2.2vw,40px); border-block:1px solid var(--line); }
+.pp-gallery summary { cursor:pointer; padding:15px 2px; font-size:clamp(1rem,1.22vw,1.25rem); }
+.pp-gallery summary:focus-visible { outline:3px solid #1467c2; outline-offset:3px; }
+.pp-gallery details[open] { padding-bottom:24px; }
+.pp-gallery h4 { margin:22px 0 12px; font-size:1.08rem; font-weight:550; }
+.materials .pp-gallery__credit { max-width:none; margin:9px 0 0; font-size:.8rem; color:var(--muted); }
+@media (max-width:640px) {
+  .pp-gallery__details-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .pp-gallery__finish { grid-template-columns:1fr; }
+  #materialy:has(.pp-gallery) { grid-template-columns:1fr; }
+  .pp-gallery__group { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="650" height="300" viewBox="0 0 650 300" role="img" aria-labelledby="n o">
+  <title id="n">Krawędź pudła, widok w poprzek kanałów</title>
+  <desc id="o">Dwa płaskie arkusze papieru rozdziela środkowy, pofalowany arkusz. Grzbiety i dna fali dotykają naprzemiennie obu okładzin. Szczegóły powiększono.</desc>
+  <defs>
+    <linearGradient id="t" x2="0.8" y2="1"><stop stop-color="#f8edd8"/><stop offset="1" stop-color="#e4caa2"/></linearGradient>
+    <pattern id="fal" width="106" height="81" patternUnits="userSpaceOnUse" patternTransform="translate(-12 147)"><path d="M0 5C26.5 5 26.5 75 53 75S79.5 5 106 5" fill="none" stroke="#9e6d3d" stroke-width="5.6"/></pattern>
+    <clipPath id="w"><rect x="44" y="146" width="562" height="83"/></clipPath>
+  </defs>
+  <rect width="650" height="300" fill="url(#t)"/>
+  <path d="M44 145l56-31h506v31H44" fill="#bc976a"/>
+  <path d="M44 148h562v80H44z" fill="#e9d4b0"/>
+  <g clip-path="url(#w)"><path d="M44 148h562v80H44z" fill="url(#fal)"/></g>
+  <path d="M44 147h562m-562 82h562" stroke="#805733" stroke-width="6"/>
+  <path d="M44 144h562m-562 82h562" stroke="#c19866" stroke-width="4"/>
+  <g fill="#382b20" font-family="Arial, Helvetica, sans-serif" font-size="21"><text x="44" y="62">Płaski papier</text><text x="393" y="62">Fala</text></g>
+  <g fill="none" stroke="#564634" stroke-width="1.5"><path d="M44 74h82l45 70M395 74h22l22 113"/></g>
+  <g fill="#564634"><circle cx="171" cy="145" r="3.3"/><circle cx="439" cy="187" r="3.3"/></g>
+</svg>

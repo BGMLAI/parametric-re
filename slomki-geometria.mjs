@@ -856,6 +856,37 @@ const angularControls=new Set(['twist','tiltX','tiltY','yaw','arcStart','arcSpan
 const ratioControls=new Set(['baseAspect','ringAspect']);
 const contactStops=new WeakMap();
 
+// Move the entire section along the pointer's path. Checking each axis in
+// isolation would test a different path, particularly near the next column.
+export function moveRingTranslation(current,index,position){
+  const {rings}=current.settings, ring=rings[index];
+  const target={};
+  for(const [key,value] of Object.entries(position)){
+    const [min,max]=LIMITS[key];
+    target[key]=Math.max(min,Math.min(max,Math.round(value)));
+  }
+  const keys=Object.keys(target),distance=Math.hypot(...keys.map(k=>target[k]-ring[k]));
+  if(!distance)return {model:current,reason:''};
+  const steps=Math.min(64,Math.ceil(distance/120));
+  function sample(t){
+    const pose={...ring};
+    for(const k of keys)pose[k]=ring[k]+t*(target[k]-ring[k]);
+    return checkedAssembly({selected:index,rings:rings.map((r,i)=>i===index?pose:r)});
+  }
+  let best=current,lo=0;
+  for(let i=1;i<=steps;i++){
+    let hi=i/steps;
+    const model=sample(hi);
+    if(model.valid){best=model;lo=hi;continue;}
+    while((hi-lo)*distance>1){
+      const mid=(lo+hi)/2,attempt=sample(mid);
+      if(attempt.valid){best=attempt;lo=mid;}else hi=mid;
+    }
+    return {model:best,reason:model.issues[0]};
+  }
+  return {model:best,reason:keys.some(k=>target[k]!==Math.round(position[k]))?'Granica zakresu.':''};
+}
+
 export function moveRingParameter(current,key,request) {
   const {settings}=current, {rings,selected}=settings;
   const ring=rings[selected], from=ring[key];

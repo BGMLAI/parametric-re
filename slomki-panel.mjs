@@ -1,4 +1,4 @@
-import {DEFAULTS, LIMITS, normalizeAssembly, nestedRing, besideRing, photoAssembly, openingPairAssembly, wallAssembly, setTubeRows, checkedAssembly, moveRingParameter} from './slomki-geometria.mjs';
+import {DEFAULTS, LIMITS, normalizeAssembly, nestedRing, besideRing, photoAssembly, openingPairAssembly, wallAssembly, setTubeRows, checkedAssembly, moveRingParameter, moveRingTranslation} from './slomki-geometria.mjs';
 import {createStrawView} from './slomki-widok.mjs';
 
 const draftKey = 'parametric.straws.v2.draft';
@@ -60,14 +60,13 @@ export function mountStraws(main) {
   const abort = new AbortController();
   main.innerHTML = `<section class="straw-editor" aria-labelledby="straw-title">
     <header class="straw-title"><h1 id="straw-title">Generator słomkowy</h1>
-      <p>Wybierz kolumnę na modelu i zmień jej kształt suwakami.</p>
       <button type="button" data-linked-example hidden></button></header>
     <div class="straw-layout"><div class="straw-stage">
-      <div class="straw-scene"><canvas tabindex="0" aria-label="Model 3D. Wskaż kolumnę, aby ją wybrać. Przeciągnij, aby obrócić widok.">Podgląd bryły ze słomek</canvas></div>
+      <div class="straw-scene"><canvas tabindex="0" aria-label="Model 3D. Złap krawędź lub wnętrze górnej obręczy, aby ją przesunąć. Złap ścianę, aby przesunąć kolumnę. Przeciągnij tło, aby obrócić widok.">Podgląd bryły ze słomek</canvas></div>
       <div class="straw-primary-actions">
         <button type="button" data-add-column>Dodaj kolumnę</button><button type="button" data-move-column aria-pressed="false">Przesuń kolumnę</button><button type="button" data-opening-edit aria-pressed="false">Ukształtuj wejście</button><button type="button" data-undo disabled>Cofnij</button>
       </div>
-      <p class="straw-help" data-placement-message role="status" hidden></p>
+      <p class="straw-help" data-placement-message role="status">Przeciągnij obręcz za brzeg lub środek. Ściana przesuwa całą kolumnę, tło obraca widok.</p>
       <p class="straw-warning" data-feedback data-errors role="status" hidden></p>
     </div><section class="straw-inspector" aria-label="Ustawienia modelu">
       <section class="straw-rings" aria-labelledby="rings-title"><div class="straw-rings-heading"><h2 id="rings-title" data-current-column>Kolumna 1</h2></div>
@@ -280,11 +279,21 @@ export function mountStraws(main) {
     apply({...state,selected:index},{track:false});
   }
   view.setSelectColumn(selectColumn);
+  let directHint='';
+  view.setDirectEdit((index,position)=>{
+    startGesture('direct');
+    const result=moveRingTranslation(displayed,index,position);
+    if(result.model!==displayed||result.reason)apply(result.model,{note:result.reason});
+  },(kind,index)=>{
+    const actions={rail:'Krawędź · przesuń górną obręcz',face:'Płaszczyzna · przesuń górną obręcz',wall:'Ściana · przesuń całą kolumnę po podłożu'};
+    directHint=kind?ringName(index)+' · '+actions[kind]:'';
+    refreshHint();
+  });
   function refreshHint() {
     const status=root.querySelector('[data-placement-message]');
-    status.hidden=!moveMode && !openingMode;
     status.textContent=moveMode?'Przeciągnij kolumnę po podłożu. Możesz też użyć strzałek.':
-      openingMode?'Złap dolną linię i przeciągnij w górę.':'';
+      openingMode?'Złap dolną linię i przeciągnij w górę.':
+      directHint||'Przeciągnij obręcz za brzeg lub środek. Ściana przesuwa całą kolumnę, tło obraca widok.';
   }
   function setOpeningMode(on) {
     if(openingMode===on)return;

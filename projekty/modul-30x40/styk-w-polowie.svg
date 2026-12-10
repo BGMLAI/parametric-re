@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="798" viewBox="0 0 720 798" role="img" aria-labelledby="t d" xml:lang="pl">
+<title id="t">Tuba w podłużnym gnieździe bloczka</title><desc id="d">Dwa przekroje tego samego złożenia CAD. Z przodu widać łuk dopasowany do zewnętrznej ścianki tuby. Z góry, po przecięciu bloczka na połowie wysokości, widać styk wzdłuż boku trójkąta.</desc>
+<style>text{font-family:Arial,Helvetica,sans-serif;fill:#16202e}.sub{font-size:17px;fill:#465971}.h{font-size:29px;font-weight:bold}.desc{font-size:19px}.dim{stroke:#525e70;fill:none;stroke-width:1.6}.axis{stroke:#3e516b;fill:none;stroke-width:1.4;stroke-dasharray:6 5}.block{fill:#dfc4a0;stroke:#795c3b;stroke-width:1.8;fill-rule:evenodd}.tube{fill:#9db7d0;stroke:#314f70;stroke-width:1.8;fill-rule:evenodd}</style>
+<rect width="720" height="798" fill="#faf9f6"/>
+<text x="30" y="34" class="sub">01   PRZEKRÓJ W POPRZEK TUBY</text>
+<text x="30" y="72" class="h">Gniazdo w połowie wysokości</text>
+<path class="block" d="M581.09 193.24 L581.09 195.45 L581.58 200.35 L582.57 205.26 L584.05 210.16 L586.06 215.06 L588.59 219.97 L591.67 224.87 L595.34 229.78 L599.62 234.68 L602.06 237.10 L602.06 242.00 L261.52 242.00 L261.52 237.10 L262.74 234.68 L264.88 229.78 L266.71 224.87 L268.25 219.97 L269.52 215.06 L270.52 210.16 L271.26 205.26 L271.75 200.35 L272.00 195.45 L272.00 194.11 L272.00 190.55 L271.75 185.65 L271.26 180.74 L270.52 175.84 L269.52 170.94 L268.25 166.03 L266.71 161.13 L264.88 156.22 L262.74 151.32 L261.52 148.90 L261.52 144.00 L602.06 144.00 L602.06 148.90 L599.62 151.32 L595.34 156.22 L591.67 161.13 L588.59 166.03 L586.06 170.94 L584.05 175.84 L582.57 180.74 L581.58 185.65 L581.09 190.55 L581.09 193.24 Z"/><path class="tube" d="M169.84 253.62 L175.82 254.22 L191.61 251.66 L206.19 245.11 L218.58 235.00 L227.93 222.03 L230.62 214.96 L233.61 207.08 L235.22 191.18 L232.66 175.39 L226.11 160.81 L216.00 148.42 L203.03 139.07 L193.46 135.43 L188.08 133.39 L172.18 131.78 L156.39 134.34 L152.38 136.14 L141.81 140.89 L129.42 151.00 L120.07 163.97 L118.96 166.89 L114.39 178.92 L112.78 194.82 L115.34 210.61 L116.59 213.39 L121.89 225.19 L132.00 237.58 L144.97 246.93 L159.92 252.61 L169.84 253.62 Z M94.32 249.03 L90.63 244.51 L80.14 221.17 L76.04 195.92 L78.63 170.47 L87.71 146.55 L89.06 144.67 L102.67 125.80 L122.49 109.63 L145.83 99.14 L155.54 97.56 L171.08 95.04 L196.53 97.63 L220.45 106.71 L227.23 111.60 L241.20 121.67 L257.37 141.49 L267.86 164.83 L271.96 190.08 L269.37 215.53 L260.29 239.45 L245.33 260.20 L225.51 276.37 L202.17 286.86 L200.64 287.11 L176.92 290.96 L151.47 288.37 L127.55 279.29 L106.80 264.33 L94.32 249.03 Z"/>
+<path class="axis" d="M66 193H608"/><circle cx="174" cy="193" r="3" fill="#263f68"/>
+<path class="dim" d="M609 144h28m-28 49h28m-28 49h28m-9-98v98"/>
+<text x="646" y="175" class="sub">½ H</text><text x="646" y="226" class="sub">½ H</text>
+<text x="105" y="323" class="desc">Tuba T0</text><path class="dim" d="M157 303l8-21"/>
+<text x="380" y="277" class="desc">Bloczek B0</text>
+<path d="M261.52 242.00 L261.52 237.10 L262.74 234.68 L264.88 229.78 L266.71 224.87 L268.25 219.97 L269.52 215.06 L270.52 210.16 L271.26 205.26 L271.75 200.35 L272.00 195.45 L272.00 194.11 L272.00 190.55 L271.75 185.65 L271.26 180.74 L270.52 175.84 L269.52 170.94 L268.25 166.03 L266.71 161.13 L264.88 156.22 L262.74 151.32 L261.52 148.90 L261.52 144.00" stroke="#975520" stroke-width="4" fill="none"/>
+<path class="dim" d="M266 224l32 87h28"/><text x="338" y="318" class="desc">Wyżłobienie obejmuje ściankę tuby.</text>
+<path d="M30 356H690" stroke="#c3c6cb"/>
+<text x="30" y="390" class="sub">02   PRZEKRÓJ WZDŁUŻ TUBY NA POŁOWIE WYSOKOŚCI</text>
+<text x="30" y="430" class="h">Styk wzdłuż boku trójkąta</text>
+<path class="block" d="M248.34 621.20 L342.78 457.63 L437.22 621.20 L248.34 621.20 Z"/><path class="tube" d="M240.23 625.88 L248.06 621.36 L437.50 621.36 L445.33 625.88 L444.81 626.75 L442.27 631.62 L440.05 636.63 L439.24 638.85 L246.27 638.85 L245.11 635.76 L242.83 630.74 L240.23 625.88 Z M240.23 710.12 L237.42 714.64 L448.12 714.64 L445.45 710.40 L442.84 705.58 L440.55 700.60 L439.22 697.15 L246.27 697.15 L245.11 700.24 L242.83 705.26 L240.23 710.12 Z"/>
+<path class="axis" d="M185 668h328"/>
+<text x="48" y="573" class="desc">Bloczek</text><path class="dim" d="M123 567h70l115-17"/>
+<text x="540" y="687" class="desc">Tuba</text><path class="dim" d="M537 678l-103 32"/>
+<text x="30" y="764" class="sub">Przekroje starszego złożenia Stopa R80. Wymiary tej części dotyczą R80.</text></svg>

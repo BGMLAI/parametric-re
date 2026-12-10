@@ -141,7 +141,7 @@ function editBuilding(app,id,source=null){
       if(!geometryValid || !form.reportValidity())return;
       const full=buildingSurface(edited),lib=window.dabbleLib.doc;
       const surface=cropPositions(full.positions,full.colors,state.planeCuts,{matrix:modelMatrix,scale:sceneScale,center,rotation:state.rotation});
-      const params={offgrittBuilding:{version:2,id,state:{...dimensions(),rotation:state.rotation.slice(),planeCuts:structuredClone(state.planeCuts),surfaceEdits:structuredClone(state.surfaceEdits)}},mesh:{id:lib.uid('m'),positions:Float32Array.from(surface.positions,x=>x/sceneScale),colors:Float32Array.from(surface.colors)}};
+      const params={offgrittBuilding:{version:2,id,state:{...dimensions(),rotation:state.rotation.slice(),planeCuts:structuredClone(state.planeCuts),surfaceEdits:structuredClone(state.surfaceEdits),meshMoves:structuredClone(state.meshMoves??[])}},mesh:{id:lib.uid('m'),positions:Float32Array.from(surface.positions,x=>x/sceneScale),colors:Float32Array.from(surface.colors)}};
       if(source){
         const current=app.editor.node(source.id);
         if(!current||current.locked)throw Error('Odblokuj model, aby zapisać wymiary');
@@ -156,7 +156,11 @@ function editBuilding(app,id,source=null){
   };
   cancel.onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();
   dialog.append(form);document.body.append(dialog);dialog.showModal();
-  bindBuildingSurfaceTools(dialog,surfaceHost,{getState:()=>state,change:update,sampleHit,project:p=>center?preview.project(toWorld(p)):null,getBaseSurface:()=>base,getEditedSurface:()=>edited});
+  bindBuildingSurfaceTools(dialog,surfaceHost,{getState:()=>state,change:update,sampleHit,project:p=>center?preview.project(toWorld(p)):null,getBaseSurface:()=>base,getEditedSurface:()=>edited,
+    lockFrame:preview.lockFrame,highlightFaces:faces=>preview.highlightFaces(faces?i=>{
+      const editedFace=visible.sourceFaces?.[i]??i;
+      return faces.has(edited.surfaceSource?.[editedFace]?.faceIndex??editedFace);
+    }:null)});
   attachTubeWalls(app,dialog,preview.setWalls);
   return dialog;
 }

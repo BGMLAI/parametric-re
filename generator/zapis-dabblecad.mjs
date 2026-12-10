@@ -82,6 +82,8 @@ function exposeEditingTools(dialog) {
     }
   }
   const actions = [
+    ["[data-sphere-action=form]", null],
+    ["[data-sphere-action=control-points]", null],
     ["[data-ribbon-add-line],[data-sphere-action=add-line],[data-building-action=add-line]", null],
     ["[data-ribbon-finish-line],[data-sphere-action=finish-line],[data-building-action=finish-line]", null],
     ["[data-ribbon-cancel-line],[data-sphere-action=cancel-line],[data-building-action=cancel-line]", null],
@@ -111,6 +113,8 @@ function exposeEditingTools(dialog) {
     if (button.parentNode !== bar || button.nextElementSibling !== before) bar.insertBefore(button,before);
     before = button;
   }
+  const gripLabel = dialog.querySelector("[data-ribbon-grip-mode],[data-building-grab]")?.closest("label");
+  if (gripLabel && bar.firstElementChild !== gripLabel) bar.prepend(gripLabel);
   const canvas=dialog.ribbonPreview?.canvas || dialog.spherePreview?.canvas || host.querySelector("canvas[data-building-preview]") || host.querySelector("canvas");
   if(canvas && host.contains(canvas)) {
     let stage=canvas;

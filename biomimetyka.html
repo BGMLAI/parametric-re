@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Jak budowa jeżowca, bambusa, rybich łusek i gąbki szklanej pomaga projektować połączenia w domach parametric.re. Modele 3D z pracowni Offgritt.">
+    <title>Czego uczymy się od natury · parametric.re</title>
+    <link rel="stylesheet" href="architektura.css">
+    <link rel="stylesheet" href="materialy.css">
+    <style>
+      .study .atlas {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.6rem 1rem;margin:1.6rem 0;}
+      @media(max-width:800px){.study .atlas {grid-template-columns:repeat(2,minmax(0,1fr));}}
+      @media(max-width:530px){.study .atlas {grid-template-columns:1fr;}}
+      .study .atlas figure {margin:0;}
+      .study .atlas img {width:100%;height:auto;display:block;}
+      .study .atlas figcaption strong {display:block;color:var(--ink);font-size:1.03rem;}
+      .study .notes li {margin:.3em 0;}
+    </style>
+  <link rel="canonical" href="https://parametric.re/biomimetyka.html">
+</head>
+  <body class="study">
+    <a class="skip" href="#tresc">Przejdź do treści</a>
+    <header class="mast wrap">
+      <a class="wordmark" href="index.html" aria-label="parametric.re, strona główna">parametric<span>.re</span></a>
+      <nav aria-label="Nawigacja"><a href="index.html#projekty">Domy</a><a href="#modele">Modele 3D</a></nav>
+    </header>
+    <main class="chapter" id="tresc">
+      <header class="intro">
+        <p class="back"><a href="index.html#materialy">← Wróć do prezentacji</a></p>
+        <h1>Czego uczymy się od natury</h1>
+        <p>Jak z wielu małych płytek zbudować jedną zakrzywioną ścianę? Jeżowiec rozwiązuje podobny problem w swoim pancerzu. W pracowni przyglądamy się temu, co dzieje się na styku dwóch płytek. Od tego zaczyna się nasza biomimetyka.</p>
+      </header>
+      <section>
+        <h2>Jeżowiec i krawędź panelu</h2>
+        <p>Pancerz jeżowca składa się ze sztywnych płytek. Ich brzegi zazębiają się, a więzadła utrzymują je w kontakcie. Sposób połączenia pozwala płytkom nieznacznie obrócić się względem siebie. Na działanie całej skorupy wpływa też układ szwów.</p>
+        <p>W naszym domu dwa trójkątne panele spotykają się przy tubie. Możemy osobno kształtować sztywność panelu i podatność jego krawędzi. Bok 30 cm to nasz wybór projektowy. <a href="https://pubmed.ncbi.nlm.nih.gov/35592761/">Badanie pancerza jeżowca · Marmo i in.</a></p>
+        <figure><a href="projekty/modul-30x40/podglad.html#styk"><img src="projekty/modul-30x40/gniazdo.webp?v=94b05b4b19" alt="Dwa przekroje tego samego bloczka. Podłużny rowek obejmuje boczną powierzchnię tuby."></a><figcaption>W złożeniu Stopa R80 wyżłobienie biegnie wzdłuż boku bloczka. <a href="projekty/modul-30x40/podglad.html#styk">Zobacz przekrój połączenia ↗</a></figcaption></figure>
+      </section>
+      <section>
+        <h2>Bambus, łuski i przekątne</h2>
+        <h3>Co utrzymuje okrągły przekrój tuby?</h3>
+        <p>Kiedy pusta łodyga bambusa się zgina, jej przekrój może się spłaszczyć. Węzeł z wewnętrzną przeponą ogranicza to odkształcenie. W Offgritt rozważamy miejscowe wzmocnienie tuby pierścieniem. Otwarty środek pierścienia zostawia miejsce na instalację. Zachowanie takiego detalu przy obciążeniu wymaga własnego pomiaru. <a href="https://www.sciencedirect.com/science/article/abs/pii/S0926669023011494">Badanie zginania łodyg bambusa</a></p>
+        <h3>Jak zamknąć szczelinę między elementami?</h3>
+        <p>Łuski ryby zachodzą jedna na drugą, a skóra pod nimi zachowuje ruchomość. W naszych modelach zakładka pojawia się w dwóch miejscach. Panele mogą nasuwać się na siebie przy węźle. W zamkniętej ścianie z tub zwinięty arkusz ma dwie boczne płetwy, które sięgają nad sąsiednie tuby. <a href="https://pubmed.ncbi.nlm.nih.gov/23683758/">Badanie nakładających się łusek · Zhu i in.</a></p>
+        <h3>Gdzie warto dodać ukośne stężenie?</h3>
+        <p>Szkielet gąbki szklanej <i>Euplectella</i> ma kratę z parami ukośnych wzmocnień. W badanych modelach taki układ opóźniał wyboczenie, czyli utratę prostego kształtu pod ściskaniem. To zasada, którą można wykorzystać przy rozmieszczaniu stężeń w otwartych polach ściany. <a href="https://www.nature.com/articles/s41563-020-0798-1">Porównanie różnych układów krat · Fernandes i in.</a></p>
+        <p>W naszym module proponujemy poprowadzić opaski wzdłuż kanałów i połączyć ich odcinki ze sobą. Do rozważenia są krótkie ukośne przewiązki pomiędzy sąsiednimi torami w wybranych polach, inspirowane kratą gąbki. Osobną funkcję mają sporadyczne przypięcia do tuby, które ustalają położenie opasek. Rozstaw i zachowanie pod obciążeniem pozostają do sprawdzenia. <a href="index.html#wiazanie">Zobacz przebieg opasek</a>.</p>
+      </section>
+      <section id="modele">
+        <h2>Modele z pracowni</h2>
+        <p>Te widoki pochodzą bezpośrednio z naszych plików 3D. Pierwsze trzy pokazują, jak badamy formy budynków. Kolejne trzy pochodzą z biblioteki 21 modeli biomimetycznych.</p>
+        <div class="atlas">
+          <figure><img src="projekty/atlas-dom-studium.webp" width="640" height="405" loading="lazy" alt="Uniesiony dach odsłania przegrodę i przeszklenia we wnętrzu domu."><figcaption><strong>Dom ze Studium</strong>Uniesienie powłoki odsłania wnętrze. W plikach są też osobne ściany, podłoga, przegroda, drzwi i przeszklenie.</figcaption></figure>
+          <figure><img src="projekty/atlas-wstega.webp" width="640" height="405" loading="lazy" alt="Wstęga z szerokim łukiem z przodu i obniżonym prawym skrajem."><figcaption><strong>Wstęga</strong>Cała powierzchnia łuku jest już wymodelowana. Można swobodnie zmieniać kadr.</figcaption></figure>
+          <figure><img src="projekty/atlas-owal.webp" width="640" height="405" loading="lazy" alt="Owalna ściana z pionowych, stykających się tub widziana od góry."><figcaption><strong>Owal 6 × 11</strong>Gotowy obwód ściany z tub. Widok z góry odsłania ich przekroje.</figcaption></figure>
+          <figure><img src="projekty/atlas-bambus.webp" width="640" height="405" loading="lazy" alt="Pusta tuba z pogrubionym obwodem na wysokości węzła."><figcaption><strong>Węzeł bambusa</strong>Model pozwala obejrzeć miejscową zmianę przekroju.</figcaption></figure>
+          <figure><img src="projekty/atlas-luski.webp" width="640" height="405" loading="lazy" alt="Pasmo wypukłych łusek ustawionych rzędami."><figcaption><strong>Łuski łuskowca</strong>Studium rytmu powierzchni z powtarzalnych elementów.</figcaption></figure>
+          <figure><img src="projekty/atlas-lodzik.webp" width="640" height="405" loading="lazy" alt="Spiralna muszla poszerzająca się przy wylocie."><figcaption><strong>Muszla łodzika</strong>Spirala rozszerza się wraz z każdym obrotem.</figcaption></figure>
+        </div>
+        <p><a download href="projekty/modele-z-pracowni.zip">Pobierz sześć pokazanych modeli 3D (STL, ZIP)</a></p>
+      </section>
+      <nav aria-label="Więcej o konstrukcji"><a href="plyta.html">Budowa płyty</a><a href="wytrzymalosc.html">Wytrzymałość</a><a href="izolacja.html">Izolacja</a><a href="index.html#projekty">Wróć do domów</a></nav>
+    </main>
+  </body>
+</html>

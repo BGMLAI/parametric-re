@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ile ciepła zatrzymuje płyta? · parametric.re</title>
+  <meta name="description" content="Porównaj rdzenie z tektury falistej z wełną mineralną i PIR przy tym samym oporze cieplnym.">
+  <link rel="stylesheet" href="architektura.css"><link rel="stylesheet" href="materialy.css">
+<link rel="canonical" href="https://parametric.re/izolacja.html">
+</head>
+<body class="study">
+<a class="skip" href="#tresc">Przejdź do treści</a>
+<header class="mast wrap"><a class="wordmark" href="index.html">parametric<span>.re</span></a><nav aria-label="Nawigacja"><a href="index.html#projekty">Domy</a><a href="index.html#materialy">Materiały</a></nav></header>
+<main class="chapter" id="tresc">
+<header class="intro"><p class="back"><a href="index.html#materialy">← Materiały</a></p><h1>Ile ciepła zatrzymuje płyta?</h1>
+<p>W arkuszu tektury powietrze wypełnia kanaliki między warstwami papieru. Po obróceniu odciętego bloku ciepło przechodzi przez ten sam materiał w innym kierunku. W badaniach to wyraźnie zmieniało jego izolacyjność.</p></header>
+<section id="porownanie"><h2>Tektura, wełna i PIR</h2>
+<p>Dla rdzenia o grubości <strong>134 mm</strong>, przy przewodności zmierzonej w dwóch kierunkach w płaszczyźnie arkusza BC, równoważna grubość wynosi około <strong>52–56 mm wełny</strong> lub <strong>33–35 mm PIR</strong>. To przykład dla płyty 150 mm z dwoma licami po 8 mm. Porównujemy sam środek płyty. BC oznacza tekturę z dwiema falami, większą C i mniejszą B.</p>
+<div class="tablescroll"><table><caption>Ten sam opór cieplny rdzenia z różnych materiałów</caption><thead><tr><th scope="col">Cała płyta</th><th scope="col">Cięta tektura BC</th><th scope="col">Wełna mineralna</th><th scope="col">PIR</th></tr></thead><tbody>
+<tr><th scope="row">15 cm · przykład źródłowy</th><td>13,4 cm</td><td>5,2–5,6 cm</td><td>3,3–3,5 cm</td></tr>
+<tr><th scope="row">30 cm · przeliczenie</th><td>28,4 cm</td><td>11,0–11,8 cm</td><td>6,9–7,4 cm</td></tr>
+<tr><th scope="row">40 cm · przeliczenie</th><td>38,4 cm</td><td>14,9–16,0 cm</td><td>9,4–10,1 cm</td></tr>
+</tbody></table></div><p>Dla modułów głębokich na 30 i 40 cm przyjmujemy w tym obliczeniu dwa lica po 8 mm, tak jak w przykładzie dla 15 cm. Na rdzeń pozostaje odpowiednio 28,4 i 38,4 cm. Przy tej samej tekturze i orientacji fal skrócenie drogi przez rdzeń z 38,4 do 28,4 cm zmniejsza jego opór cieplny o około 26%. Sama zmiana szerokości pola na elewacji przy tej samej głębokości zachowuje opór rdzenia. W całej ścianie znaczenie ma również długość złączy przypadająca na metr kwadratowy. Zakres w tabeli odpowiada dwóm kierunkom w płaszczyźnie arkusza. Tuba jest osadzona w podłużnym wyżłobieniu na połowie wysokości bloczka. Wpływ tego styku na izolacyjność całej ściany wymaga osobnego sprawdzenia. <a href="projekty/modul-30x40/podglad.html#styk">Zobacz schemat styku i przekroje obu grubości</a>.</p>
+<div class="calc">
+<div class="inputs"><label for="depth"><span>Grubość rdzenia <strong id="depth-label">134 mm</strong></span><input id="depth" type="range" min="20" max="400" value="134" step="1"></label>
+<label for="direction">Kierunek przepływu ciepła<select id="direction"><option value="0.084">W płaszczyźnie arkusza BC · kierunek X</option><option value="0.090">W płaszczyźnie arkusza BC · kierunek Y</option><option value="0.044">Przez grubość płaskiego arkusza BC · Z</option></select></label></div>
+<div class="bars" aria-label="Grubości o równym oporze cieplnym">
+<div class="barline"><span>Rdzeń z tektury</span><i aria-hidden="true" style="--fill:100%;--color:#9e6148"></i><b id="board-mm">134 mm</b></div>
+<div class="barline"><span>Wełna mineralna</span><i id="wool-bar" aria-hidden="true" style="--fill:41.67%;--color:#a39756"></i><b id="wool-mm">56 mm</b></div>
+<div class="barline"><span>Pianka PIR</span><i id="pir-bar" aria-hidden="true" style="--fill:26.19%;--color:#476965"></i><b id="pir-mm">35 mm</b></div>
+</div><p class="result" id="result" aria-live="polite">Rdzeń 134 mm przy λ = 0,084 W/(m·K) daje R = 1,60 m²·K/W.</p>
+</div>
+<p><strong>Jak liczymy?</strong> Opór cieplny R to grubość w metrach podzielona przez przewodność λ. Dla 134 mm w kierunku X rachunek daje 0,134 ÷ 0,084 ≈ 1,595 m²·K/W. Aby otrzymać ten sam opór w wełnie, mnożymy 1,595 przez 0,035. Wynik to 0,0558 m, czyli około 56 mm. Dla PIR mnożymy przez 0,022 i otrzymujemy około 35 mm.</p>
+<p>Do porównania przyjęliśmy wełnę szklaną o deklarowanej λ = 0,035 i piankę poliizocyjanurową (PIR) o λ = 0,022 W/(m·K). Obie wartości dotyczą konkretnych materiałów. <a href="https://www.isover.pl/izolacja-termiczna-cieplna-z-welna-isover">ISOVER Profit-Mata</a> · <a href="https://webmail.termpir.eu/files/upload/file/PL/Foldery/PL_Folder-termPIR_2025.pdf#page=3">Katalog termPIR</a>.</p></section>
+<section><h2>Dlaczego obrót arkusza ma znaczenie</h2><p>W pomiarach zespołu Politechniki Wrocławskiej λ tektury BC wyniosła <strong>0,044</strong> przez grubość arkusza oraz <strong>0,084 i 0,090 W/(m·K)</strong> w jego płaszczyźnie. Przy tej samej grubości badana tektura stawiała większy opór ciepłu przechodzącemu w poprzek płaskich warstw. Po obrocie odciętego bloku między licami stają krawędzie arkuszy. Zmienia to zarówno drogę nacisku, jak i drogę ciepła. <a href="https://www.mdpi.com/1996-1944/18/17/4134#table_body_display_materials-18-04134-t002">Łątka i współautorzy, tabela 2 oraz rysunek 5</a>.</p>
+<p>W kalkulatorze stosujemy wyniki dla określonej próbki BC jako punkt odniesienia. Rodzaj kartonów z odzysku, kierunek fal poszczególnych arkuszy, spoiny i wilgoć zmieniają wynik naszego bloku. Zakres X–Y dotyczy dwóch zmierzonych kierunków próbki. Rzeczywista produkcja może dać wartości poza tym zakresem.</p>
+<details><summary>A osobny papierowy plaster miodu?</summary><p>W tej samej pracy dla przepływu przez grubość plastra zmierzono λ równą 0,067, 0,105 i 0,135 W/(m·K), kolejno przy komórkach wysokich na 10, 25 i 50 mm. Same 50 mm jednego takiego plastra daje R ≈ 0,37 m²·K/W. To odpowiednik około 13 mm wskazanej wełny lub 8 mm PIR. Te dane dotyczą rozciąganego plastra z papieru. Nasz cięty blok zachowuje falę z gotowych arkuszy. <a href="https://doi.org/10.15199/33.2022.11.44">Noszczyk, Łątka i Jasiołek, badania płytowe</a>.</p></details></section>
+<nav aria-label="Więcej o materiale"><a href="plyta.html">Jak powstaje płyta</a><a href="wytrzymalosc.html">Wytrzymałość</a><a href="biomimetyka.html">Biomimetyka konstrukcji</a><a href="index.html#materialy">Wróć do materiałów</a></nav></main>
+<script>
+  const depth = document.querySelector('#depth');
+  const direction = document.querySelector('#direction');
+  const number = new Intl.NumberFormat('pl-PL', {minimumFractionDigits:2, maximumFractionDigits:2});
+  function compare() {
+    const mm = Number(depth.value);
+    const lambda = Number(direction.value);
+    const resistance = mm / 1000 / lambda;
+    document.querySelector('#depth-label').textContent = mm + ' mm';
+    document.querySelector('#board-mm').textContent = mm + ' mm';
+    depth.setAttribute('aria-valuetext', mm + ' milimetrów');
+    for (const [material, conductivity] of [['wool', 0.035], ['pir', 0.022]]) {
+      const ratio = conductivity / lambda;
+      document.querySelector('#' + material + '-mm').textContent = Math.round(mm * ratio) + ' mm';
+      document.querySelector('#' + material + '-bar').style.setProperty('--fill', (100 * ratio) + '%');
+    }
+    document.querySelector('#result').textContent = 'Rdzeń ' + mm + ' mm przy λ = ' + lambda.toFixed(3).replace('.', ',') + ' W/(m·K) daje R = ' + number.format(resistance) + ' m²·K/W.';
+  }
+  depth.addEventListener('input', compare);
+  direction.addEventListener('change', compare);
+  compare();
+</script></body></html>

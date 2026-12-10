@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="724" viewBox="0 0 420 724" role="img" aria-labelledby="nazwa opis">
+  <title id="nazwa">Jak zachodzą na siebie trzy trójkątne panele</title>
+  <desc id="opis">Widok od zewnątrz. Dolny brzeg zielonego panelu z wyższego rzędu przykrywa fragmenty obu dolnych paneli. Dwa dolne panele, lewy i prawy, zachodzą na siebie z boku. Przekrój pionowy A–A przez lewą część zakładu pokazuje zielony panel po zewnętrznej stronie dolnego.</desc>
+  <defs>
+    <path id="lewy" d="M30 302 141 109.74 252 302Z"/>
+    <path id="prawy" d="M150 302 261 109.74 372 302Z"/>
+    <path id="gorny" d="M90 240 201 47.74 312 240Z"/>
+    <clipPath id="w-lewym"><use href="#lewy"/></clipPath>
+    <clipPath id="w-prawym"><use href="#prawy"/></clipPath>
+    <pattern id="na-boku" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(42)">
+      <path d="M2 0V8" stroke="#794126" stroke-width="2.1"/>
+    </pattern>
+    <pattern id="miedzy-rzedami" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(-42)">
+      <path d="M2 0V8" stroke="#e8f4e3" stroke-width="2.0"/>
+    </pattern>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #292c26; }
+      .tytul { font-family: Georgia, 'Times New Roman', serif; font-size: 25px; }
+      .opis { font-size: 19px; }
+      .drobny { font-size: 16px; }
+      .panel { stroke-width: 2; stroke-linejoin: round; }
+    </style>
+  </defs>
+  <rect width="420" height="724" fill="#eeeae0"/>
+  <text x="20" y="35" class="tytul">Widok od zewnątrz</text>
+  <g transform="translate(9 5)">
+    <use href="#lewy" fill="#e1be99" stroke="#60452f" class="panel"/>
+    <use href="#prawy" fill="#c9916b" stroke="#60452f" class="panel"/>
+    <use href="#prawy" clip-path="url(#w-lewym)" fill="url(#na-boku)"/>
+    <use href="#gorny" fill="#467466" stroke="#244a3e" class="panel"/>
+    <use href="#gorny" clip-path="url(#w-lewym)" fill="url(#miedzy-rzedami)"/>
+    <use href="#gorny" clip-path="url(#w-prawym)" fill="url(#miedzy-rzedami)"/>
+    <use href="#gorny" fill="none" stroke="#244a3e" class="panel"/>
+    <g text-anchor="middle" font-size="18" font-weight="600">
+      <text x="201" y="158" style="fill:white">Górny</text>
+      <text x="96" y="282">Lewy</text>
+      <text x="310" y="282">Prawy</text>
+    </g>
+    <!-- This cut crosses the upper panel, their joint overlap, then only the lower left one. -->
+    <path d="M166 119V267" fill="none" stroke="#302e25" stroke-width="1.5" stroke-dasharray="9 3 2 3"/>
+    <path d="M166 119H178m-12 148h-11" fill="none" stroke="#302e25" stroke-width="2"/>
+    <g text-anchor="end" font-size="15" font-weight="700">
+      <text x="184" y="124" text-anchor="start" style="fill:white">A</text><text x="151" y="273">A</text>
+    </g>
+  </g>
+  <rect x="22" y="324" width="25" height="20" rx="1" fill="#467466"/>
+  <rect x="22" y="324" width="25" height="20" rx="1" fill="url(#miedzy-rzedami)" stroke="#244a3e"/>
+  <text x="58" y="341" class="opis">Górny zachodzi na oba dolne.</text>
+  <rect x="22" y="359" width="25" height="20" rx="1" fill="#c9916b"/>
+  <rect x="22" y="359" width="25" height="20" rx="1" fill="url(#na-boku)" stroke="#60452f"/>
+  <text x="58" y="376" class="opis">Zakład boczny dolnych paneli.</text>
+  <path d="M20 402H400" stroke="#c6c2b5"/>
+  <text x="20" y="440" class="tytul">Przekrój pionowy A–A</text>
+  <text x="21" y="474" class="drobny">Zewnątrz</text>
+  <text x="393" y="474" text-anchor="end" class="drobny">Wnętrze</text>
+  <!-- Slab faces are parallel. The two filled sections share one face in the lap. -->
+  <path d="M178 549 196 549 171 660 153 660Z" fill="#e1be99" stroke="#60452f" class="panel"/>
+  <path d="M175 483 193 483 166 601 148 601Z" fill="#467466" stroke="#244a3e" class="panel"/>
+  <path d="M61 510H101L170 514" fill="none" stroke="#34594d" stroke-width="1.5"/>
+  <circle cx="170" cy="514" r="3" fill="#244a3e"/>
+  <text x="20" y="503" class="opis">Górny panel</text>
+  <path d="M269 635H234L169 638" fill="none" stroke="#60452f" stroke-width="1.5"/>
+  <circle cx="169" cy="638" r="3" fill="#60452f"/>
+  <text x="247" y="626" class="opis">Dolny panel</text>
+  <path d="M205 549H219V601H193" fill="none" stroke="#484e41" stroke-width="1.5"/>
+  <text x="229" y="582" class="opis">Zakład</text>
+  <path d="M54 558V605m-5-8 5 8 5-8" fill="none" stroke="#555a4c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="42" y="555" class="drobny">góra</text><text x="43" y="629" class="drobny">dół</text>
+  <text x="20" y="698" class="drobny">Grubość paneli powiększona na rysunku.</text>
+</svg>
