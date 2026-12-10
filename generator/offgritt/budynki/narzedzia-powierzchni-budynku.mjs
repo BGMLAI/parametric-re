@@ -1,4 +1,4 @@
-import {meshPart,pickMeshPart,translatedVertices} from './przesuwanie-siatki.mjs';
+import {meshPart,pickMeshPart,translatedVertices} from './przesuwanie-siatki.mjs?v=gest-2';
 const add=(a,b)=>a.map((n,i)=>n+b[i]);
 const sub=(a,b)=>a.map((n,i)=>n-b[i]);
 const mul=(a,t)=>a.map(n=>n*t);
@@ -89,7 +89,17 @@ function pathBetween(db,a,b){
 function feature(db,entry){
   const anchors=entry.anchors.map(a=>anchor(db,a));if(anchors.some(a=>!a)||!anchors.length)return null;
   const points=[anchors[0].point],route=[anchors[0].faceIndex],faces=new Set([anchors[0].faceIndex]);
-  for(let i=1;i<anchors.length;i++){const segment=pathBetween(db,anchors[i-1],anchors[i]);if(!segment)return null;
+  for(let i=1;i<anchors.length;i++){const a=anchors[i-1],b=anchors[i],segment=pathBetween(db,a,b);if(!segment)return null;
+    if(entry.freehand&&segment.points.length===3){
+      // Cross the shared edge close to the traced gesture rather than
+      // diverting every short stroke through the midpoint of a grid cell.
+      const edge=db.info[a.faceIndex].pts.filter(p=>db.info[b.faceIndex].pts.includes(p));
+      if(edge.length===2){
+        const [origin,end]=edge,u=sub(end,origin),v=sub(b.point,a.point),w=sub(origin,a.point);
+        const uu=dot(u,u),uv=dot(u,v),vv=dot(v,v),det=uu*vv-uv*uv;
+        if(det>0)segment.points[1]=add(origin,mul(u,Math.max(0,Math.min(1,(uv*dot(v,w)-vv*dot(u,w))/det))));
+      }
+    }
     points.push(...segment.points.slice(1));route.push(...segment.faces);for(const f of segment.faces)faces.add(f);}
   return {entry,anchors,points,faces,route};
 }
@@ -237,6 +247,9 @@ export function applyBuildingSurfaceTools(surface,state){
 export function bindBuildingSurfaceTools(dialog,host,{getState,change,sampleHit,project,getBaseSurface,getEditedSurface,lockFrame,highlightFaces}){
   const state=getState();state.surfaceEdits??=[];
   const canvas=dialog.querySelector('[data-building-preview]');
+  // This canvas handles its own one-finger drags. A CAD context-menu
+  // long press would cancel the captured stroke halfway through moving it.
+  canvas.addEventListener('dabble-longpress',event=>event.preventDefault());
   const stage=document.createElement('div');stage.style.position='relative';canvas.before(stage);stage.append(canvas);
   const NS='http://www.w3.org/2000/svg';
   const overlay=document.createElementNS(NS,'svg');overlay.setAttribute('aria-hidden','true');
@@ -247,9 +260,10 @@ export function bindBuildingSurfaceTools(dialog,host,{getState,change,sampleHit,
   const choose=document.createElement('select');choose.setAttribute('aria-label','Element powierzchni');
   choose.dataset.buildingFeature='';editor.append(choose);
   host.append(bar,status,editor);
-  let mode='',draft=[],selected=state.surfaceEdits[0]?.id,grab,markers=[],segments=[],target=null;
+  let mode='',draft=[],selected=state.surfaceEdits[0]?.id,grab,stroke,markers=[],segments=[],target=null;
   state.meshMoves??=[];
-  const help='Złap linię, wnętrze powierzchni albo narożnik. Wybierz „Jedno pole”, aby przesunąć pojedynczy trójkąt. Na tle obrócisz widok.';
+  const help='Złap linię na modelu i przeciągnij. Na tle obrócisz widok.';
+  const drawHelp='Przeciągnij po powierzchni i puść, aby zapisać linię. Możesz też wskazać punkty i wybrać „Zakończ linię”.';
   status.textContent=help;
   const pickMode=document.createElement('select'),pickLabel=document.createElement('label');
   pickMode.dataset.buildingGrab='';pickLabel.append('Chwyt ',pickMode);
@@ -263,7 +277,7 @@ export function bindBuildingSurfaceTools(dialog,host,{getState,change,sampleHit,
     const b=document.createElement('button');b.type='button';b.dataset.buildingAction=id;b.textContent=title;b.onclick=fn;bar.append(b);return b;
   };
   const start=(next)=>{
-    mode=mode===next?'':next;draft=[];setTarget(null);status.textContent=mode==='line'?'Wskaż co najmniej dwa miejsca na powierzchni.':mode?'Kliknij widoczną ścianę lub dach.':help;
+    mode=mode===next?'':next;draft=[];setTarget(null);status.textContent=mode==='line'?drawHelp:mode?'Kliknij widoczną ścianę lub dach.':help;
     refreshControls();paint();
   };
   const addPoint=button('add-point','Dodaj punkt',()=>start('point'));
@@ -306,16 +320,32 @@ export function bindBuildingSurfaceTools(dialog,host,{getState,change,sampleHit,
       if(entry)input.value=name==='radius'?entry.radius:entry.offset?.['xyz'.indexOf(name)]??0;
     }
   }
-  function append(type,anchors){
+  function append(type,anchors,freehand=false){
     const entry={id:crypto.randomUUID(),type,anchors,radius:type==='hole'?350:1150,offset:[0,0,0]};
+    if(freehand)entry.freehand=true;
     state.surfaceEdits.push(entry);selected=entry.id;mode='';draft=[];
-    change();refreshControls();paint();status.textContent=type==='hole'?'Wycięto otwór.':'Przeciągnij uchwyt lub zmień przesunięcie w milimetrach.';
+    change();refreshControls();paint();status.textContent=type==='hole'?'Wycięto otwór.':type==='line'?'Linia zapisana. Złap ją między końcami, aby przesunąć całość.':'Przeciągnij uchwyt lub zmień przesunięcie w milimetrach.';
   }
-  function drawPath(points,rect,color){
+  function visibleAt(point,screen){
+    const front=sampleHit(screen.x,screen.y);
+    return front&&dist(front.point,point)<1;
+  }
+  function drawPath(points,rect,color,width=2){
     const projected=points.map(project);if(projected.some(p=>!p)||projected.length<2)return;
-    const line=document.createElementNS(NS,'polyline');
-    line.setAttribute('points',projected.map(p=>(p.x-rect.x)+','+(p.y-rect.y)).join(' '));
-    line.setAttribute('stroke',color);line.setAttribute('stroke-width','2');line.setAttribute('fill','none');overlay.append(line);
+    const commands=[];
+    for(let i=1;i<points.length;i++){
+      const a=projected[i-1],b=projected[i],count=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/8));
+      for(let j=0;j<count;j++){
+        const t=(j+.5)/count;
+        if(!visibleAt(add(points[i-1],mul(sub(points[i],points[i-1]),t)),{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t}))continue;
+        const coordinate=u=>(a.x-rect.x+(b.x-a.x)*u)+' '+(a.y-rect.y+(b.y-a.y)*u);
+        commands.push('M'+coordinate(j/count)+' L'+coordinate((j+1)/count));
+      }
+    }
+    if(!commands.length)return;
+    const line=document.createElementNS(NS,'path');
+    line.setAttribute('d',commands.join(' '));line.setAttribute('fill','none');line.setAttribute('stroke-linecap','round');
+    line.setAttribute('stroke',color);line.setAttribute('stroke-width',String(width));overlay.append(line);
   }
   function paint(){
     overlay.replaceChildren();markers=[];segments=[];
@@ -323,32 +353,33 @@ export function bindBuildingSurfaceTools(dialog,host,{getState,change,sampleHit,
     const db=database(base),rect=stage.getBoundingClientRect();
     if(target&&(target.kind==='edge'||target.kind==='vertex')){
       const part=meshPart(base,target);
-      if(part?.edges)for(const edge of part.edges)drawPath(edge.map(i=>edited.vertices[i]),rect,'#9b286f');
+      if(part?.edges)for(const edge of part.edges)drawPath(edge.map(i=>edited.vertices[i]),rect,'#075788',4);
       if(target.kind==='vertex'&&part){
         const p=project(edited.vertices[[...part.ids][0]]);
         if(p){const c=document.createElementNS(NS,'circle');c.setAttribute('cx',p.x-rect.x);c.setAttribute('cy',p.y-rect.y);c.setAttribute('r','5');c.setAttribute('fill','#9b286f');overlay.append(c);}
       }
     }
-    const extra=draft.length?feature(db,{anchors:draft,type:'line',offset:[0,0,0]}):null;
+    const extra=draft.length?feature(db,{anchors:draft,type:'line',offset:[0,0,0],freehand:stroke?.moved}):null;
     for(const f of [...(edited.toolFeatures||[]),...(extra?[extra]:[])]){
-      const color=f.entry.id===selected?'#992f74':'#19685e';
+      const color=!f.entry.id?'#a23e09':f.entry.id===selected?'#833464':'#075788';
       // Offset intermediate line samples using the same deformed face as hit testing.
       if(f.points.length>1){
         const linePoints=f.points.map((p,i)=>{
-          if(!edited.toolPosition)return p;
           const fi=f.route?.[i]??f.anchors[i===0?0:f.anchors.length-1].faceIndex;
           const hit={faceIndex:fi,barycentric:nearest(db.info[fi].pts,p)};
-          return edited.toolPosition(f,hit);
+          return xyz(base.faces[fi].map(id=>edited.vertices[id]),hit.barycentric);
         });
-        drawPath(linePoints,rect,color);
+        drawPath(linePoints,rect,color,4);
         if(f.entry.id)for(let i=1;i<linePoints.length;i++){
           const a=linePoints[i-1],b=linePoints[i],pa=project(a),pb=project(b);
           if(pa&&pb)segments.push({a,b,pa,pb,entry:f.entry});
         }
       }
       for(let i=0;i<f.anchors.length;i++){
+        if(f.entry.freehand&&i>0&&i<f.anchors.length-1)continue;
         const a=f.anchors[i];
-        const p=edited.toolPosition?.(f,a)??a.point,screen=project(p);if(!screen)continue;
+        const p=xyz(base.faces[a.faceIndex].map(id=>edited.vertices[id]),a.barycentric),screen=project(p);
+        if(!screen||(f.entry.type!=='hole'&&!visibleAt(p,screen)))continue;
         const x=screen.x-rect.x,y=screen.y-rect.y,c=document.createElementNS(NS,'circle');
         c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',f.entry.id===selected?5.5:4.5);
         c.setAttribute('fill',color);c.setAttribute('stroke','white');c.setAttribute('stroke-width','2');overlay.append(c);
@@ -376,17 +407,18 @@ export function bindBuildingSurfaceTools(dialog,host,{getState,change,sampleHit,
   function pick(event){
     const x=event.clientX,y=event.clientY,hit=sampleHit(x,y),base=getBaseSurface();
     const touch=event.pointerType==='touch';
-    function visibleAt(point,screen){
-      const front=sampleHit(screen.x,screen.y);
-      return !front||norm(sub(front.point,point))<1;
-    }
-    if(pickMode.value==='auto'){
-      const nearest=markers.map(m=>({m,d:Math.hypot(x-m.screen.x,y-m.screen.y)}))
-        .filter(({d,m})=>d<(touch?9:6)&&(m.entry.type==='hole'||visibleAt(m.p,m.screen)))
+    if(['auto','edge','vertex'].includes(pickMode.value)){
+      // Reproject on input: scrolling the embedded mobile editor shifts its
+      // canvas in viewport coordinates without repainting the SVG overlay.
+      const nearest=markers.map(m=>({...m,screen:project(m.p)})).filter(m=>m.screen)
+        .map(m=>({m,d:Math.hypot(x-m.screen.x,y-m.screen.y)}))
+        .filter(({d,m})=>pickMode.value!=='edge'&&(pickMode.value==='vertex'||!m.entry.freehand)
+          &&d<(touch?13:7)&&(m.entry.type==='hole'||visibleAt(m.p,m.screen)))
         .sort((a,b)=>a.d-b.d)[0]?.m;
       if(nearest)return {entry:nearest.entry,index:nearest.index,p:nearest.p};
-      let near=null,least=touch?9:6;
-      for(const {a,b,pa,pb,entry} of segments){
+      let near=null,least=touch?20:11;
+      for(const {a,b,entry} of pickMode.value==='vertex'?[]:segments){
+        const pa=project(a),pb=project(b);if(!pa||!pb)continue;
         const dx=pb.x-pa.x,dy=pb.y-pa.y;
         const t=Math.max(0,Math.min(1,((x-pa.x)*dx+(y-pa.y)*dy)/(dx*dx+dy*dy||1)));
         const d=Math.hypot(x-pa.x-t*dx,y-pa.y-t*dy);
@@ -402,8 +434,35 @@ export function bindBuildingSurfaceTools(dialog,host,{getState,change,sampleHit,
     return part?{part,p:hit.point}:null;
   }
   const labels={edge:'Cała linia',surface:'Cała powierzchnia',face:'Jedno pole',vertex:'Pojedynczy punkt'};
+  function sampleStroke(x,y,last=false){
+    if(stroke.ended)return;
+    const dx=x-stroke.x,dy=y-stroke.y,distance=Math.hypot(dx,dy);
+    if(!stroke.moved){
+      if(distance<(stroke.touch?6:4))return;
+      stroke.moved=true;
+    }
+    if(distance<5&&!last)return;
+    const steps=Math.ceil(distance/5),db=database(getBaseSurface()),sx=stroke.x,sy=stroke.y;
+    function advance(px,py){
+      const hit=sampleHit(px,py);
+      if(!hit)return false;
+      const a=makeAnchor(db,hit),prev=draft.at(-1);
+      if(dist(stroke.hit.point,hit.point)<.001){stroke.x=px;stroke.y=py;return true;}
+      // The closest visible face can jump from the front wall to a distant
+      // surface at a doorway. Only join consecutive, touching triangles.
+      if(prev.faceIndex!==a.faceIndex&&!db.neighbors[prev.faceIndex].some(([face])=>face===a.faceIndex)){
+        if(Math.hypot(px-stroke.x,py-stroke.y)<.5)return false;
+        return advance((stroke.x+px)/2,(stroke.y+py)/2)&&advance(px,py);
+      }
+      draft.push(a);stroke.hit=hit;stroke.x=px;stroke.y=py;return true;
+    }
+    for(let i=1;i<=steps;i++){
+      if(!advance(sx+dx*i/steps,sy+dy*i/steps)){stroke.ended=true;break;}
+    }
+    paint();
+  }
   canvas.addEventListener('pointerdown',e=>{
-    if(grab){e.preventDefault();e.stopImmediatePropagation();return;}
+    if(grab||stroke){e.preventDefault();e.stopImmediatePropagation();return;}
     if(e.button!==0)return;
     if(mode){
       e.preventDefault();e.stopImmediatePropagation();const hit=sampleHit(e.clientX,e.clientY);
@@ -411,7 +470,9 @@ export function bindBuildingSurfaceTools(dialog,host,{getState,change,sampleHit,
       const a=makeAnchor(database(getBaseSurface()),hit);
       if(mode==='line'){
         if(draft.length&&!feature(database(getBaseSurface()),{anchors:[draft.at(-1),a]})){status.textContent='Wybierz punkt na połączonej powierzchni.';return;}
-        draft.push(a);status.textContent='Punkty linii: '+draft.length;refreshControls();paint();
+        stroke={id:e.pointerId,x:e.clientX,y:e.clientY,hit,original:draft.slice(),touch:e.pointerType==='touch'};
+        if(!draft.length||dist(anchor(database(getBaseSurface()),draft.at(-1)).point,hit.basePoint)>.001)draft.push(a);
+        canvas.setPointerCapture(e.pointerId);canvas.style.cursor='crosshair';paint();
       }else append(mode,[a]);
       return;
     }
@@ -427,6 +488,9 @@ export function bindBuildingSurfaceTools(dialog,host,{getState,change,sampleHit,
     refreshControls();paint();
   },true);
   canvas.addEventListener('pointermove',e=>{
+    if(stroke?.id===e.pointerId){
+      e.preventDefault();e.stopImmediatePropagation();sampleStroke(e.clientX,e.clientY);return;
+    }
     if(!grab){
       if(mode||e.buttons||e.pointerType==='touch')return;
       const item=pick(e);setTarget(item?.part??null);canvas.style.cursor=item?'grab':'default';return;
@@ -450,6 +514,15 @@ export function bindBuildingSurfaceTools(dialog,host,{getState,change,sampleHit,
     change();refreshControls();paint();
   },true);
   const release=e=>{
+    if(stroke?.id===e.pointerId){
+      const complete=e.type==='pointerup';
+      if(complete)sampleStroke(e.clientX,e.clientY,true);
+      const current=stroke;stroke=null;canvas.style.cursor='grab';
+      if(!complete)draft=current.original;
+      if(complete&&current.moved&&draft.length>=current.original.length+2){append('line',draft.slice(),true);return;}
+      status.textContent=draft.length?'Wskazano punkt. Dodaj kolejny lub przeciągnij po powierzchni.':drawHelp;
+      refreshControls();paint();return;
+    }
     if(grab?.id!==e.pointerId)return;
     const current=grab;grab=null;lockFrame(false);canvas.style.cursor='grab';
     if(e.type!=='pointerup'&&current.changed){

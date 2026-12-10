@@ -1,6 +1,8 @@
-function makeGuides(mesh,state,matrix,lattice,surfaceGeometry,scene,curves) {
+import {addVisibleStroke,installStrokeInteraction} from "./linie-gest.mjs?v=gest-2";
+
+function makeGuides(mesh,state,matrix,lattice,surfaceGeometry,scene,curves,shell,handleMaterial) {
   const cuts=(state.planeCuts||[]).filter(c=>c.enabled), m=matrix.elements;
-  const groups=new Map(['left','ridge','right','start','end'].map(key=>[key,{positions:[],seen:new Set()}]));
+  const groups=new Map(['left','leftMid','ridge','rightMid','right','start','end'].map(key=>[key,{positions:[],seen:new Set()}]));
   const pos=mesh.positions, uv=mesh.uv;
   function clip(a,b){
     let first=0,last=1;
@@ -21,8 +23,8 @@ function makeGuides(mesh,state,matrix,lattice,surfaceGeometry,scene,curves) {
       const j=(i+1)%3;
       const u1=uv[k+i*2],u2=uv[k+j*2],v1=uv[k+i*2+1],v2=uv[k+j*2+1];
       let name, a, b;
-      if(v1===v2 && (v1===0 || v1===.5 || v1===1)){
-        name=['left','ridge','right'][v1*2]; a=u1; b=u2;
+      if(v1===v2 && Number.isInteger(v1*4)){
+        name=['left','leftMid','ridge','rightMid','right'][v1*4]; a=u1; b=u2;
       }else if(u1===u2 && (u1===0 || u1===1)){
         name=u1===0?'start':'end'; a=v1; b=v2;
       }else continue;
@@ -42,13 +44,14 @@ function makeGuides(mesh,state,matrix,lattice,surfaceGeometry,scene,curves) {
     const line=lattice.clone(false);
     line.geometry=new surfaceGeometry.constructor();
     line.geometry.setAttribute('position',new surfaceGeometry.attributes.position.constructor(new Float32Array(g.positions),3));
-    line.visible=true;line.userData={role:'surfaceGuide',guideName:name,guideV:{left:-1,ridge:0,right:1}[name]};
+    line.visible=true;line.userData={role:'surfaceGuide',guideName:name,guideV:{left:-1,leftMid:-.5,ridge:0,rightMid:.5,right:1}[name]};
     scene.add(line);curves.push(line);
   }
+  for(const line of curves) addVisibleStroke(line,lattice,shell,handleMaterial);
 }
 
-function pick(ray,handles,curves,shell,camera,canvas,event,sourceShell){
-  const rect=canvas.getBoundingClientRect(),margin=event.pointerType==='touch'?13:7;
+function pick(ray,handles,curves,shell,camera,canvas,event,sourceShell,linesOnly=false){
+  const rect=canvas.getBoundingClientRect(),margin=event.pointerType==='touch'?22:10;
   const saved=ray.ray.clone();
   const pointMode=canvas.dataset.ribbonGrip==='points';
   const visible=point=>{
@@ -67,7 +70,7 @@ function pick(ray,handles,curves,shell,camera,canvas,event,sourceShell){
   const length=camera.position.distanceTo(bound.center)+bound.radius;
   ray.params.Line.threshold=margin*2*Math.tan(camera.fov*Math.PI/360)*length/rect.height;
   const candidates=[];
-  for(const h of ray.intersectObjects(curves)){
+  for(const h of ray.intersectObjects(curves,false)){
     const p=h.point.clone().project(camera);
     const dist=Math.hypot(rect.left+(1+p.x)*rect.width/2-event.clientX,rect.top+(1-p.y)*rect.height/2-event.clientY);
     if(dist<=margin)candidates.push({h,dist});
@@ -79,6 +82,7 @@ function pick(ray,handles,curves,shell,camera,canvas,event,sourceShell){
     if(name)h.grip={name};
     return {handleHit:null,curveHit:h};
   }
+  if(linesOnly)return {};
   // Recover the surface coordinates from the uncut mesh. A cut or aperture must
   // not grant a grip on a surface hidden behind the visible one.
   const front=ray.intersectObject(shell)[0];
@@ -100,13 +104,14 @@ function pick(ray,handles,curves,shell,camera,canvas,event,sourceShell){
 // Two end sections with three rails each. A face translates four controls equally,
 // so its entire UV interval follows rigidly rather than producing a local bump.
 const targets={
-  left:[0,3], ridge:[1,4], right:[2,5], start:[0,1,2], end:[3,4,5],
+  leftMid:[6], rightMid:[7], left:[0,3], ridge:[1,4], right:[2,5], start:[0,1,2], end:[3,4,5],
   leftField:[0,1,3,4], rightField:[1,2,4,5],
 };
 function deform(state,gesture,delta){
   const indices=targets[gesture.name];
   if(!indices)return false;
   const offsets=(state.railOffsets??=Array.from({length:6},()=>[0,0,0]));
+  for(const i of indices)offsets[i]??=[0,0,0];
   gesture.original??=indices.map(i=>offsets[i].slice());
   indices.forEach((i,j)=>{
     for(let k=0;k<3;k++)offsets[i][k]=gesture.original[j][k]+delta.getComponent(k);
@@ -122,13 +127,15 @@ function applyOffsets(state,u,v,position){
   for(let k=0;k<3;k++){
     const start=(1-across)*offsets[i][k]+across*offsets[i+1][k];
     const end=(1-across)*offsets[i+3][k]+across*offsets[i+4][k];
-    position[k]+=(1-along)*start+along*end;
+    const offset=offsets[v<0?6:7]?.[k]||0;
+    const weight=1-Math.abs(2*t-1);
+    position[k]+=(1-along)*start+along*end+offset*weight*weight*(3-2*weight);
   }
 }
 function showHandle(handle,canvas){
   return canvas.dataset.ribbonGrip==='points' || !!handle.userData.holeId;
 }
-function install(dialog,canvas,update,status){
+function install(dialog,canvas,update,status,editor){
   const bar=dialog.querySelector('[data-ribbon-add-line]')?.parentElement;
   if(!bar || canvas.dataset.ribbonGrip)return;
   const label=document.createElement('label'),select=document.createElement('select');
@@ -144,6 +151,10 @@ function install(dialog,canvas,update,status){
   setMode('groups');
   select.onchange=()=>{setMode(select.value);update();};
   dialog.querySelector('[data-ribbon-add-point]')?.addEventListener('click',()=>{setMode('points');update();},true);
+  if(editor)installStrokeInteraction(dialog,canvas,status,{...editor,commit(path){
+    setMode('groups');
+    editor.commit(path);
+  }});
   canvas.addEventListener('dblclick',()=>{if(dialog.querySelector('[data-ribbon-add-line]')?.getAttribute('aria-pressed')!=='true')setMode('points');},true);
 }
 const lowerFaces=new WeakMap();

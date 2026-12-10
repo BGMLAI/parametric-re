@@ -52,6 +52,14 @@
     dialog:is([data-building-editor],[data-rolled-editor])[open] { overflow:auto !important; padding:clamp(12px,2vw,24px) !important }
     dialog:is([data-building-editor],[data-rolled-editor]) form { max-width:800px; margin:auto }
     dialog[data-building-editor] canvas { max-height:52dvh; object-fit:contain }
+    dialog[data-ribbon-dialog] [data-ribbon-add-line][aria-pressed=false] {
+      background:#e0eaf0 !important; color:#22333b !important; border-color:#7295a0 !important }
+    dialog[data-ribbon-dialog][data-ribbon-tool=move] [data-ribbon-grip-mode] {
+      background:#14566d; color:white; border:1px solid #14566d; border-radius:4px; padding:5px 3px }
+    dialog[data-ribbon-dialog] [data-ribbon-grip-mode] { font:inherit; font-size:13px }
+    @media(min-width:700px) {
+      dialog[data-ribbon-dialog] div:has(> canvas[data-ribbon-grip]) { height:clamp(240px,59vh,570px) !important }
+    }
     @media(max-width:600px){
       ${generator} :is([data-ribbon-header],header,[data-ribbon-footer],footer) { gap:5px !important; padding:6px 9px !important }
       ${generator} :is([data-ribbon-body],[data-sphere-body]) { padding-inline:9px !important; overflow-x:hidden !important }

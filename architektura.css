@@ -28,6 +28,9 @@ h1 em { color:var(--rust); white-space:nowrap; }
 .live-tools__switch button { cursor:pointer; padding:8px clamp(8px,1vw,18px); background:transparent; color:var(--ink); border:1px solid var(--ink); }
 .live-tools__switch button[aria-pressed="true"] { background:var(--ink); color:var(--paper); }
 .live-tools__bar a { display:inline-flex; align-items:center; text-underline-offset:.2em; }
+/* Leave room for grabbing the model above the editor’s fixed action bar. */
+#bryly-live { height:clamp(480px,80dvh,880px); }
+@media (max-width:600px) { #bryly-live { height:max(420px,calc(100svh - 4.5rem)); } }
 .live-tools iframe { width:100%; height:clamp(420px,64dvh,740px); display:block; border:1px solid var(--line); background:var(--paper); }
 .live-tools [hidden] { display:none; }
 @media (max-width:480px) { .live-tools__bar { gap:2px; } .live-tools__bar a { font-size:.75rem; } .live-tools iframe { height:clamp(370px,59dvh,570px); } }

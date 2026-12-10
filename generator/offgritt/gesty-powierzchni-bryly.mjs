@@ -1,3 +1,5 @@
+import {addVisibleStroke,installStrokeInteraction} from "./budynki/linie-gest.mjs?v=gest-2";
+
 // The same eight corner controls define six editable faces on the cube and six
 // curved patches on the sphere. All positions are in the native parameter space.
 const axes = [0, 1, 2];
@@ -64,11 +66,12 @@ export const pointHint = "Przeciągnij punkt, aby zmienić narożnik lub fragmen
 
 // The owner of a rendered mesh supplies its transform and clipping functions.
 // Keep the guide geometry disposable and separate from the exported shell mesh.
-export function createSurfaceGuide({scene, camera, canvas, makeLines, getState, position, clip}) {
+export function createSurfaceGuide({scene, camera, canvas, makeLines, getState, position, clip, shell, handleMaterial}) {
   const lines = makeLines();
   scene.add(lines);
   const segments = [];
-  let active = true;
+  let active = true, clearStroke;
+  const decorate = line => addVisibleStroke(line,lines,shell,handleMaterial);
   function refresh(visible) {
     active = visible;
     lines.visible = visible;
@@ -94,6 +97,8 @@ export function createSurfaceGuide({scene, camera, canvas, makeLines, getState, 
       lines.geometry.setAttribute("position", lines.userData.makeAttribute(all));
     }
     lines.geometry.computeBoundingSphere();
+    clearStroke?.();
+    clearStroke=decorate(lines);
   }
 
   function pick(direction, event) {
@@ -108,7 +113,7 @@ export function createSurfaceGuide({scene, camera, canvas, makeLines, getState, 
       vector.fromArray(raw, i).project(camera);
       return {x:(1+vector.x)*rect.width/2, y:(1-vector.y)*rect.height/2};
     };
-    let best = event.pointerType === "touch" ? 11 : 7, nearest = -1;
+    let best = event.pointerType === "touch" ? 22 : 10, nearest = -1;
     for (let e = 0; e < edges.length; e++) {
       if (!edges[e].every(id => members.includes(id))) continue;
       const raw = segments[e];
@@ -124,5 +129,61 @@ export function createSurfaceGuide({scene, camera, canvas, makeLines, getState, 
     lines.geometry.dispose();
     lines.material.dispose();
   }
-  return {refresh, pick, dispose};
+  return {refresh, pick, dispose, decorate};
+}
+
+export function installRoundedStroke(dialog, status, adapter) {
+  const view = dialog.spherePreview;
+  const {canvas} = view;
+  canvas.parentElement.style.position = 'relative';
+  const createAnchor = direction => ({direction, offset:[0,0,0]});
+  installStrokeInteraction(dialog, canvas, status, {
+    drawing:adapter.drawing,
+    editing:adapter.editing,
+    pointMode:adapter.pointMode,
+    lines:() => dialog.sphereState?.lines,
+    sample:adapter.sample,
+    anchor:createAnchor,
+    single(event) {
+      const direction = adapter.sample(event);
+      if (direction) adapter.addPoint(createAnchor(direction));
+    },
+    commit:adapter.commit,
+    render:adapter.render,
+    hit(event) {
+      const direction = adapter.sample(event);
+      const curveHit = adapter.hitStroke(event);
+      const edge = direction && adapter.guide.pick(direction,event)?.role === 'edge';
+      return {curveHit, handleHit:edge || adapter.hitHandle()};
+    }
+  });
+}
+
+// Compare the pointer to the centerline in screen pixels and check visibility
+// along the ray through that centerline, including where the shell is clipped.
+export function hitRoundedStroke(ray, curves, shell, camera, canvas, event) {
+  if (!curves.length) return null;
+  const box=canvas.getBoundingClientRect();
+  if (!shell.geometry.boundingSphere) shell.geometry.computeBoundingSphere();
+  const bounds=shell.geometry.boundingSphere;
+  const margin=event.pointerType==='touch' ? 22 : 10;
+  const depth=camera.position.distanceTo(bounds.center)+bounds.radius;
+  const prior=ray.params.Line.threshold;
+  ray.params.Line.threshold=margin*2*Math.tan(camera.fov*Math.PI/360)*depth/box.height;
+  const hits=ray.intersectObjects(curves,false);
+  ray.params.Line.threshold=prior;
+  const saved=ray.ray.clone();
+  let best=null, nearest=margin;
+  for (const hit of hits) {
+    const screen=hit.point.clone().project(camera);
+    const dist=Math.hypot(box.left+(1+screen.x)*box.width/2-event.clientX,
+      box.top+(1-screen.y)*box.height/2-event.clientY);
+    if (dist>nearest) continue;
+    ray.setFromCamera(screen,camera);
+    const surface=ray.intersectObject(shell)[0];
+    const distance=hit.point.distanceTo(ray.ray.origin);
+    if (!surface || distance<=surface.distance+.12) {best=hit; nearest=dist;}
+  }
+  ray.ray.copy(saved);
+  return best;
 }

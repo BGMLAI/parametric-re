@@ -2,7 +2,7 @@ import {buildingGeometry as originalGeometry,presets as originalPresets} from '.
 import {buildingGeometry as additionalGeometry,presets as additionalPresets} from './Kolejne/budynki-kolejne.mjs';
 import {buildingSurface} from './Kolejne/trzy-czesci.mjs';
 import {shapePicker,createBuildingPreview} from './wybor-bryly.mjs';
-import './chwyt-linii.mjs';
+import './chwyt-linii.mjs?v=gest-2';
 import './poza-bryly.mjs';
 import {bindRolledControls,nazwyFormZwijanych as rolledNames} from './wstega-zwijana.mjs';
 import {generatorSurfaceMM} from './powierzchnia-mm.mjs';
@@ -58,7 +58,7 @@ function switchShape(app,dialog,id){
 
 import {angleFields,rotateXYZ} from './poza-bryly.mjs';
 import {boundsCenter,cropPositions,cropSurface,worldPoint} from './operacje-budynku.mjs';
-import {applyBuildingSurfaceTools,bindBuildingSurfaceTools} from './narzedzia-powierzchni-budynku.mjs';
+import {applyBuildingSurfaceTools,bindBuildingSurfaceTools} from './narzedzia-powierzchni-budynku.mjs?v=gest-2';
 
 function editBuilding(app,id,source=null){
   const p=presets[id], drafts=(app.offgrittBuildingDrafts??=new Map()), draftKey=String(app.designId)+'/'+id;

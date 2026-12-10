@@ -85,7 +85,7 @@ export function pickMeshPart(mesh,edited,faceIndex,project,x,y,mode='auto',touch
   }
   const area=Math.abs((points[1].x-points[0].x)*(points[2].y-points[0].y)-(points[1].y-points[0].y)*(points[2].x-points[0].x));
   const innerRadius=area/(lengths.reduce((sum,n)=>sum+n,0)||1);
-  if(mode==='edge'||(mode==='auto'&&ed<=Math.min(touch?7:4,innerRadius*.52))){
+  if(mode==='edge'||(mode==='auto'&&ed<=Math.min(touch?16:9,innerRadius*.78))){
     return {...ref,kind:'edge',slots:[edge,(edge+1)%3]};
   }
   if(mode==='face'||(mode==='auto'&&g.faces.length===mesh.faces.length))return {...ref,kind:'face'};
