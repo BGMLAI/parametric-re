@@ -104,7 +104,7 @@ function moduleLookup(plan, choose, reveal) {
     return neighbor;
   });
   box.append(search, description, button('Zobacz pole na bryle', reveal), el('p', 'Węzły · współrzędne X, Y, Z w cm'), nodes, links,
-    el('p', 'Obrys wskazuje pozycję pola w rzucie, także gdy zasłania je ściana.', 'mod-hint'));
+    el('p', 'Kąt zgięcia liczymy od ułożenia na płasko (0°). Obrys wskazuje wybrane pole także wtedy, gdy zasłania je ściana.', 'mod-hint'));
   const steps = new Map(plan.steps.map((step, index) => [step.group, (index + 1) + '. ' + step.label]));
   function update(index) {
     input.value = String(index + 1);
@@ -118,7 +118,17 @@ function moduleLookup(plan, choose, reveal) {
     controls.forEach((neighbor, edge) => {
       const target = plan.neighbors[index][edge];
       neighbor.disabled = target < 0;
-      neighbor.textContent = target < 0 ? 'Wolny brzeg' : 'Pole ' + (target + 1);
+      neighbor.textContent = 'Wolny brzeg';
+      if (target >= 0) {
+        const face = plan.faces[index];
+        const farId = plan.faces[target].find(vertex => !face.includes(vertex));
+        const first = plan.vertices[face[(edge + 2) % 3]], second = plan.vertices[farId];
+        // The two opposite tips are both one triangle altitude from the hinge.
+        const span = Math.hypot(...first.map((value,k) => value-second[k]));
+        const ratio = span / (Math.sqrt(3) * plan.side);
+        const fold = ratio >= 1-1e-12 ? 0 : 2 * Math.acos(ratio) * 180/Math.PI;
+        neighbor.textContent = 'Pole ' + (target + 1) + ' · ' + number.format(fold) + '°';
+      }
       neighbor.dataset.face = String(target);
     });
   }

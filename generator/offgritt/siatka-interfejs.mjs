@@ -1,6 +1,6 @@
 import {comparisonFrame,meshView} from "./podglad-siatki.mjs";
 
-import {showModulePlan} from './budynki/moduly-widok.mjs';
+import {showModulePlan} from './budynki/moduly-widok.mjs?v=kat-1';
 
 const method="fixed-equilateral-v1";
 const moduleMethod="building-modules-v1";
