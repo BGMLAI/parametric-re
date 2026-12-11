@@ -1,0 +1,16 @@
+{
+  "source_building_sha256": "ecd32e44a3e2930296070460bd82a092ac7a6f94c508b3da177d2c8c6a314a50",
+  "ab_model_sha256": "6547baf2b9820800a7d673f72ca047f8eeb077c6a3e141efbed8eb34da3c7694",
+  "cad_parts_sha256": "7d00b380bd3a184aa49ea7bb7d2d2ae25a8b76b0844507c75848f72222a9080b",
+  "side_mm": 300.0,
+  "module_thickness_mm": 75.0,
+  "full_modules": 1698,
+  "type_A": 850,
+  "type_B": 848,
+  "complementary_edges": 2281,
+  "nodes_one_convex_corner": 588,
+  "module_pairs_accounted_for": 1440753,
+  "exact_cad_candidate_pairs": 7480,
+  "max_intersection_mm3": 0,
+  "scope": "Statyczne złożenie pełnych modułów A/B. Okna fasady i patio, obrzeża, wykończenie i wyposażenie zachowują geometrię modelu źródłowego."
+}
