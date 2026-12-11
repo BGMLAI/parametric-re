@@ -4,6 +4,8 @@ const state = document.querySelector('#loading');
 const turntable = document.querySelector('#turntable');
 const angle = document.querySelector('#azymut');
 const cutBox = document.querySelector('#cuts');
+const views = [...document.querySelectorAll('[data-model-src]')];
+const download = document.querySelector('a[data-model-download]');
 const startOrbit = model.getAttribute('camera-orbit');
 let cutMaterials = [];
 const degrees = value => value * 180 / Math.PI;
@@ -34,6 +36,36 @@ async function ready() {
 }
 model.addEventListener('load', ready);
 if (model.loaded) ready();
+function showView(view) {
+  if (model.getAttribute('src') === view.dataset.modelSrc) return;
+  for (const button of views) button.setAttribute('aria-pressed', String(button === view));
+  state.hidden = false;
+  state.textContent = 'Wczytywanie modelu…';
+  turntable.hidden = reset.hidden = true;
+  if (cutBox) {
+    cutBox.parentElement.hidden = true;
+    cutBox.checked = false;
+    cutBox.onchange = null;
+    cutMaterials = [];
+  }
+  if (download) {
+    download.href = view.dataset.modelSrc;
+    download.download = view.dataset.modelDownload;
+  }
+  model.setAttribute('alt', view.dataset.modelAlt);
+  model.setAttribute('src', view.dataset.modelSrc);
+}
+for (const view of views) {
+  view.addEventListener('click', () => showView(view));
+}
+const moduleView = views.find(view => view.dataset.modelMode === 'modules');
+if (moduleView) {
+  const followModuleLink = () => {
+    if (location.hash === '#moduly-ab') showView(moduleView);
+  };
+  followModuleLink();
+  window.addEventListener('hashchange', followModuleLink);
+}
 model.addEventListener('camera-change', () => {
   angle.value = Math.round((degrees(model.getCameraOrbit().theta) + 360) % 360);
 });
