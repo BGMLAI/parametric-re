@@ -1,0 +1,540 @@
+{
+  "side_mm": 640.0,
+  "depth_mm": 160.0,
+  "arc_deg": 144.0,
+  "convex_side_radius_mm": 80.0,
+  "convex_node_radius_mm": 160.0,
+  "female_socket_radius_mm": 81.5,
+  "radial_clearance_mm": 1.5,
+  "female_lip_z_mm": 77.51110607805501,
+  "max_common_ray_end_error_mm": 2.1337444915551306e-13,
+  "baseline_strong_seam_deg": 22.019264378328245,
+  "bodies": {
+    "A": {
+      "old_volume_mm3": 30546155.882867023,
+      "volume_mm3": 30530234.211212967,
+      "depth_mm": 160.00000020000016,
+      "solids": 1,
+      "removed_from_convex_profiles_mm3": [
+        0.0,
+        0.0
+      ]
+    },
+    "B": {
+      "old_volume_mm3": 25625183.295514848,
+      "volume_mm3": 25617241.609754555,
+      "depth_mm": 160.0000002000004,
+      "solids": 1,
+      "removed_from_convex_profiles_mm3": [
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "positive": {
+    "safe_deg": 14.484816094582062,
+    "contact_deg": 14.504816094582061,
+    "hit_deg": 14.52481609458206,
+    "contact_seams_deg": [
+      -7.811862354114659,
+      29.00963218916413,
+      -7.811862354114654,
+      29.009632189164122,
+      -7.8118623541146475,
+      29.009632189164122
+    ],
+    "safe_pair_clearances_mm": {
+      "A0/B2": 0.010846492371374918,
+      "A0/A1": 1.4999999999996267,
+      "A0/B1": 1.4999999999996128,
+      "A0/A2": 1.4999999999999956,
+      "A0/B0": 1.497685163133667,
+      "B2/A1": 1.4999999999999434,
+      "B2/B1": 81.36698846906214,
+      "B2/A2": 206.71959117376676,
+      "B2/B0": 109.29964257738204,
+      "A1/B1": 0.010846492371403765,
+      "A1/A2": 109.2996425773801,
+      "A1/B0": 161.87916330239824,
+      "B1/A2": 1.4999999999995877,
+      "B1/B0": 1.7293778641931552,
+      "A2/B0": 0.010846492371441151
+    },
+    "pairs": [
+      {
+        "pair": [
+          "A0",
+          "B2"
+        ],
+        "female": "A0",
+        "point_mm": [
+          161.13109942440525,
+          269.20680716511157,
+          102.98890121876632
+        ],
+        "volume_mm3": 0.12159163756053215,
+        "contact_line_mm": 361.14519907306635,
+        "endpoints_at_contact_mm": [
+          [
+            71.08405258846985,
+            113.18395446983601,
+            90.6570456068899
+          ],
+          [
+            251.2372239854985,
+            425.21840047415105,
+            115.25773982265638
+          ]
+        ],
+        "axial_offsets_mm": [
+          139.42740046346674,
+          500.572599536533
+        ]
+      },
+      {
+        "pair": [
+          "A1",
+          "B1"
+        ],
+        "female": "B1",
+        "point_mm": [
+          -313.70548358888817,
+          -4.940221858698198,
+          102.98890121876603
+        ],
+        "volume_mm3": 0.1215916348308119,
+        "contact_line_mm": 361.145199073066,
+        "endpoints_at_contact_mm": [
+          [
+            -133.56220616589462,
+            -4.968618110649476,
+            90.65704560688941
+          ],
+          [
+            -493.86854895994924,
+            -4.9686181106494685,
+            115.25773982265628
+          ]
+        ],
+        "axial_offsets_mm": [
+          139.42740046346717,
+          500.5725995365332
+        ]
+      },
+      {
+        "pair": [
+          "A2",
+          "B0"
+        ],
+        "female": "A2",
+        "point_mm": [
+          152.57438416448127,
+          -274.1470290238078,
+          102.98890121876606
+        ],
+        "volume_mm3": 0.12159163258665182,
+        "contact_line_mm": 361.14519907306624,
+        "endpoints_at_contact_mm": [
+          [
+            62.4781535774232,
+            -118.15257258048291,
+            90.6570456068895
+          ],
+          [
+            242.63132497444906,
+            -430.1870185847993,
+            115.25773982265625
+          ]
+        ],
+        "axial_offsets_mm": [
+          139.42740046346705,
+          500.5725995365331
+        ]
+      }
+    ]
+  },
+  "negative": {
+    "safe_deg": -14.484816094582062,
+    "contact_deg": -14.504816094582061,
+    "hit_deg": -14.52481609458206,
+    "contact_seams_deg": [
+      7.811862354114659,
+      -29.00963218916413,
+      7.811862354114654,
+      -29.009632189164122,
+      7.8118623541146475,
+      -29.009632189164122
+    ],
+    "safe_pair_clearances_mm": {
+      "A0/B2": 0.010846492371374918,
+      "A0/A1": 1.4999999999996307,
+      "A0/B1": 1.4999999999996987,
+      "A0/A2": 1.4999999999999956,
+      "A0/B0": 1.497685163133667,
+      "B2/A1": 1.499999999999906,
+      "B2/B1": 81.36698846906214,
+      "B2/A2": 206.7195911737668,
+      "B2/B0": 109.29964257738202,
+      "A1/B1": 0.010846492371403765,
+      "A1/A2": 109.2996425773801,
+      "A1/B0": 161.87916330239824,
+      "B1/A2": 1.4999999999995877,
+      "B1/B0": 1.7293778641931692,
+      "A2/B0": 0.010846492371441151
+    },
+    "pairs": [
+      {
+        "pair": [
+          "A0",
+          "B2"
+        ],
+        "female": "A0",
+        "point_mm": [
+          161.13109942440525,
+          269.20680716511157,
+          -102.98890121876632
+        ],
+        "volume_mm3": 0.12159163528765339,
+        "contact_line_mm": 361.14519907306635,
+        "endpoints_at_contact_mm": [
+          [
+            71.08405258846985,
+            113.18395446983601,
+            -90.6570456068899
+          ],
+          [
+            251.2372239854985,
+            425.21840047415105,
+            -115.25773982265638
+          ]
+        ],
+        "axial_offsets_mm": [
+          139.42740046346674,
+          500.572599536533
+        ]
+      },
+      {
+        "pair": [
+          "A1",
+          "B1"
+        ],
+        "female": "B1",
+        "point_mm": [
+          -313.7054835888881,
+          -4.940221858698218,
+          -102.98890121876605
+        ],
+        "volume_mm3": 0.12159163726497589,
+        "contact_line_mm": 361.1451990730661,
+        "endpoints_at_contact_mm": [
+          [
+            -133.56220616589457,
+            -4.968618110649493,
+            -90.65704560688943
+          ],
+          [
+            -493.86854895994924,
+            -4.96861811064949,
+            -115.2577398226563
+          ]
+        ],
+        "axial_offsets_mm": [
+          139.4274004634671,
+          500.5725995365332
+        ]
+      },
+      {
+        "pair": [
+          "A2",
+          "B0"
+        ],
+        "female": "A2",
+        "point_mm": [
+          152.5743841644815,
+          -274.1470290238077,
+          -102.98890121876606
+        ],
+        "volume_mm3": 0.12159162791141441,
+        "contact_line_mm": 361.14519907306624,
+        "endpoints_at_contact_mm": [
+          [
+            62.4781535774232,
+            -118.15257258048291,
+            -90.6570456068895
+          ],
+          [
+            242.6313249744495,
+            -430.1870185847991,
+            -115.25773982265628
+          ]
+        ],
+        "axial_offsets_mm": [
+          139.42740046346705,
+          500.5725995365331
+        ]
+      }
+    ]
+  },
+  "exports": [
+    {
+      "file": "plasko.step",
+      "sha256": "f8d66cf62de0e1821e101283665d68d431e7697dfbe5ea3e564aac789a2dfc64",
+      "readback_solid_count": 6,
+      "schema": "AP214",
+      "unit": "mm"
+    },
+    {
+      "file": "pierwszy-styk.step",
+      "sha256": "8205db05417aea8db58f0791cf3962f93d53e6331455e1fe54f1ed8508c624f9",
+      "readback_solid_count": 6,
+      "schema": "AP214",
+      "unit": "mm"
+    },
+    {
+      "file": "moduly.step",
+      "sha256": "7d00b380bd3a184aa49ea7bb7d2d2ae25a8b76b0844507c75848f72222a9080b",
+      "readback_solid_count": 2,
+      "schema": "AP214",
+      "unit": "mm"
+    }
+  ],
+  "assembly_sha256": "20d096ac58e27a9cf507ad75779b4bde7d754ff7aa25cebebaf374378af58efb",
+  "animated_clearance_checks": {
+    "pairs_per_pose": 15,
+    "tested_poses": 57,
+    "records": [
+      {
+        "elevation_deg": 0.0,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": 0.804712005254559,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": 1.3168014631438236,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": 1.609424010509118,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": 2.414136015763677,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": 2.6336029262876473,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": 3.218848021018236,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": 3.950404389431471,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": 4.023560026272795,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": 4.828272031527354,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": 5.2672058525752945,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": 5.632984036781913,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": 6.437696042036472,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": 6.584007315719118,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": 7.242408047291031,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": 7.900808778862943,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": 8.04712005254559,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": 8.851832057800149,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": 9.217610242006767,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": 9.656544063054708,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": 10.461256068309266,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": 10.534411705150589,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": 11.265968073563826,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": 11.851213168294414,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": 12.070680078818384,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": 12.875392084072944,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": 13.168014631438238,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": 13.680104089327504,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": 14.484816094582062,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": 0.0,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": -0.804712005254559,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": -1.3168014631438236,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": -1.609424010509118,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": -2.414136015763677,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": -2.6336029262876473,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": -3.218848021018236,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": -3.950404389431471,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": -4.023560026272795,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": -4.828272031527354,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": -5.2672058525752945,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": -5.632984036781913,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": -6.437696042036472,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": -6.584007315719118,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": -7.242408047291031,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": -7.900808778862943,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": -8.04712005254559,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": -8.851832057800149,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": -9.217610242006767,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": -9.656544063054708,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": -10.461256068309266,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": -10.534411705150589,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": -11.265968073563826,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": -11.851213168294414,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": -12.070680078818384,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": -12.875392084072944,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": -13.168014631438238,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": -13.680104089327504,
+        "max_intersection_mm3": 0.0
+      },
+      {
+        "elevation_deg": -14.484816094582062,
+        "max_intersection_mm3": 0.0
+      }
+    ]
+  }
+}

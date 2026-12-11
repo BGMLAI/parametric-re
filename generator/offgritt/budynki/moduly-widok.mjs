@@ -305,7 +305,11 @@ export function showModulePlan(host, plan, source, onBack) {
     plan.notes.forEach(text => notes.append(el('li', text)));
     section.append(notes);
   }
-  section.append(el('p', 'Bok 30 cm i podane prześwity mierzymy między węzłami. Grubość kaset i tub wpłynie na światło otworów. Łączniki i nośność wymagają osobnego projektu.', 'mod-hint'));
+  const note = el('p', 'To studium podziału powierzchni. Bok pola i prześwity mierzymy między węzłami. Rzeczywiste światło otworów zależy od zastosowanych paneli i połączeń.', 'mod-hint');
+  const mechanism = el('a', 'Zobacz aktualny mechanizm A/B 64 × 16 cm');
+  mechanism.href = new URL('../../../projekty/modul-ab64/#model', import.meta.url).href;
+  note.append(' ', mechanism);
+  section.append(note);
   host.append(section);
 
   const frame = comparisonFrame(source, plan);

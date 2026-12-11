@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e5e5e5">
+  <meta name="description" content="Trójkątne moduły A i B 64 × 16 cm. Pełny wypukły profil, otwarty rant gniazda 144° i widok ruchu sześciu modułów w 3D.">
+  <title>Moduł A/B 64 × 16 cm · parametric.re</title>
+  <link rel="canonical" href="https://parametric.re/projekty/modul-ab64/">
+  <link rel="icon" href="../../identyfikacje/brand/odlew/znak/favicon.svg">
+  <script type="module" src="../../modele/vendor/model-viewer-4.1.0.min.js"></script>
+  <script type="module" src="widok.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { max-width: 1080px; margin: auto; padding: 18px clamp(16px, 4vw, 40px) 48px; color: #141817; background: #e5e5e5; font: 16px/1.5 Arial, sans-serif; }
+    a { color: #174e55; text-underline-offset: .2em; }
+    header, nav, .controls, .downloads { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+    header { justify-content: space-between; border-bottom: 1px solid #a7adab; padding-bottom: 14px; }
+    header img { display: block; width: min(174px, 44vw); height: auto; }
+    h1 { font-size: clamp(2.4rem, 7vw, 5rem); letter-spacing: -.065em; line-height: 1; margin: 36px 0 12px; }
+    h2 { font-size: clamp(1.55rem, 4vw, 2.45rem); letter-spacing: -.045em; line-height: 1.1; margin: 12px 0; }
+    p { max-width: 70ch; margin: .55em 0; }
+    .lead { font-size: clamp(1.05rem, 2.3vw, 1.35rem); }
+    section { border-top: 1px solid #a7adab; margin-top: 36px; padding-top: 10px; }
+    figure { margin: 0; }
+    figure img { display: block; max-width: 100%; height: auto; background: #fff; }
+    figcaption { margin-top: 10px; color: #3e4a47; }
+    .detail-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; gap: 24px; }
+    .details-list { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 6px 12px; }
+    .details-list dd { margin: 0; font-weight: bold; }
+    model-viewer { display: block; width: 100%; height: clamp(310px, 55svh, 580px); margin: 14px 0; background: #f9f9f7; }
+    button { font: inherit; color: #142927; background: #f7f7f4; padding: 8px 13px; border: 1px solid #6b7976; border-radius: 2px; min-height: 44px; cursor: pointer; }
+    button[aria-pressed="true"] { color: white; background: #174e55; }
+    button:disabled { opacity: .58; cursor: default; }
+    :focus-visible { outline: 3px solid #125a65; outline-offset: 3px; }
+    .status { min-height: 1.5em; color: #3e4a47; }
+    .downloads { list-style: none; padding: 0; margin: .6rem 0; }
+    details { margin-top: 18px; }
+    summary { cursor: pointer; margin-bottom: 10px; font-weight: bold; }
+    @media (max-width: 620px) { .detail-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="../../" aria-label="parametric.re, strona główna"><img src="../../identyfikacje/brand/odlew/znak/podpis.svg" width="209" height="32" alt="parametric.re"></a>
+    <nav aria-label="Powrót do strony głównej"><a href="../../#modul">System budowy</a><a href="../../#domy">Projekty domów</a></nav>
+  </header>
+  <main>
+    <h1>Trójkąty A i B</h1>
+    <p class="lead">Bok 64 cm między środkami naroży i 16 cm grubości. Pełny wypukły profil wchodzi w gniazdo o otwartym brzegu.</p>
+
+    <section id="model" aria-labelledby="model-title">
+      <h2 id="model-title">Model 3D</h2>
+      <p>Przeciągnij, żeby obrócić model. Przełącz widok, żeby obejrzeć osobne części albo przyjrzeć się trzem szwom w chwili styku.</p>
+      <div class="controls" role="group" aria-label="Widoki modelu">
+        <button type="button" data-view="motion" aria-pressed="true" aria-controls="ab64-viewer">Sześć modułów</button>
+        <button type="button" data-view="contact" aria-pressed="false" aria-controls="ab64-viewer">Pozycja styku</button>
+        <button type="button" data-view="parts" aria-pressed="false" aria-controls="ab64-viewer">Osobno A i B</button>
+        <button type="button" id="play" disabled aria-controls="ab64-viewer">Odtwórz zginanie</button>
+      </div>
+      <model-viewer id="ab64-viewer" src="ab64-ruch.glb" alt="Sześć trójkątów A i B. Trzy pomarańczowe i trzy zielone bryły obracają się wokół wspólnych boków." camera-controls touch-action="pan-y" interaction-prompt="none" camera-orbit="30deg 42deg auto" environment-image="neutral" shadow-intensity="0.24" exposure="0.92"></model-viewer>
+      <p id="model-status" class="status" role="status">Ładowanie modelu 3D…</p>
+      <noscript><p><a href="zlozenie.webp">Pokaż złożenie</a> · <a href="ruch.gif">Otwórz animację z CAD</a></p></noscript>
+    </section>
+
+    <section id="styk" aria-labelledby="styk-title">
+      <h2 id="styk-title">Pełny wypust i otwarty brzeg gniazda</h2>
+      <div class="detail-grid">
+        <div>
+          <p>Zaokrąglony bok i kuliste naroże powstają w bryle trójkąta. Przy obracaniu brył pełny wypust obraca się w gnieździe wokół osi wspólnego boku. U góry i u dołu wklęsłego gniazda usunięto materiał, który najwcześniej wchodził w drogę sąsiedniej bryle. Zaokrąglenie wypustu sięga obu lic.</p>
+          <dl class="details-list">
+            <dt>Promień wypukłego boku</dt><dd>80 mm</dd>
+            <dt>Promień gniazda</dt><dd>81,5 mm</dd>
+            <dt>Nominalny luz promieniowy</dt><dd>1,5 mm</dd>
+            <dt>Łuk gniazda w przekroju boku</dt><dd>144° (40%)</dd>
+            <dt>Promień wypukłego naroża</dt><dd>160 mm</dd>
+          </dl>
+        </div>
+        <figure>
+          <a href="styk.webp"><img src="styk.webp" width="384" height="463" loading="lazy" alt="Dwa przekroje z CAD porównują pełny wypust R80 i brzeg gniazda przed otwarciem i po otwarciu łuku 144°."></a>
+          <figcaption>Przekrój przez środek szwu. Luz przy obrocie powstaje po stronie gniazda.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="ruch" aria-labelledby="ruch-title">
+      <h2 id="ruch-title">Gdzie zaczyna się styk?</h2>
+      <div class="detail-grid">
+        <div>
+          <p>W pokazanym ruchu trzy szwy zginają się w jedną stronę. Trzy pozostałe zginają się równocześnie w przeciwną stronę. Pierwszy wykazany styk wypada przy <strong>29,01°</strong> na szwach A0/B2, A1/B1 i A2/B0. Na pozostałych kąt wynosi wtedy <strong>7,81°</strong> w przeciwną stronę.</p>
+          <p>Każdy z trzech odcinków styku ma około 361 mm. W poprzednim modelu z pełnym rantem gniazda styk wypadał przy 22,02°. W obu kierunkach sprawdzono 57 położeń przed stykiem. W żadnym z nich 15 par brył nie przenikało się.</p>
+          <p>Sprawdzenie dotyczy geometrii sztywnych brył na pokazanym torze. Próba fizyczna jest potrzebna do oceny luzu po wykonaniu, szczelności i utrzymania węzła pod obciążeniem.</p>
+        </div>
+        <figure>
+          <a href="zlozenie.webp"><img src="zlozenie.webp" width="524" height="383" loading="lazy" alt="Sześć modułów w pozycji pierwszego styku. Czerwone odcinki wskazują trzy pary A0 i B2, A1 i B1 oraz A2 i B0."></a>
+          <figcaption>Trzy czerwone odcinki to miejsca styku wyznaczone w CAD.</figcaption>
+        </figure>
+      </div>
+      <p><a href="ruch.gif">Otwórz animację CAD obu kierunków ↗</a></p>
+    </section>
+
+    <section id="czesci" aria-labelledby="czesci-title">
+      <h2 id="czesci-title">Dwie części o tych samych wymiarach bazowych</h2>
+      <p>Typ A ma jeden wypukły bok i wypukłe naroże. Typ B ma dwa wypukłe boki. Wklęsłe wybrania na pozostałych bokach i narożach przyjmują wypusty sąsiednich trójkątów. Korpus 160 mm można podzielić w środku na dwie połówki po 80 mm.</p>
+      <div class="controls"><button type="button" data-jump="parts">Pokaż osobne części w 3D</button></div>
+      <ul class="downloads" aria-label="Pliki modelu do pobrania">
+        <li><a href="moduly.step" download>Części A/B · STEP ↓</a></li>
+        <li><a href="plasko.step" download>Płaskie złożenie · STEP ↓</a></li>
+        <li><a href="pierwszy-styk.step" download>Złożenie w pozycji styku · STEP ↓</a></li>
+        <li><a href="zlozenie.FCStd" download>Złożenie · FreeCAD ↓</a></li>
+        <li><a href="wynik.json" download>Wyniki kontroli CAD · JSON ↓</a></li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

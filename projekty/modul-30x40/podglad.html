@@ -1,33 +1,19 @@
 <!doctype html>
 <html lang="pl">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#e5e5e5">
-  <title>Moduł 30 × 40 cm · parametric.re</title>
-  <link rel="icon" href="../../identyfikacje/brand/odlew/znak/favicon.svg">
-  <script type="module" src="../../modele/vendor/model-viewer-4.1.0.min.js"></script>
-  <style>
-    *{box-sizing:border-box}body{max-width:980px;margin:auto;padding:16px clamp(15px,4vw,36px) 36px;color:#0d0c0c;background:#e5e5e5;font:16px/1.45 Arial,sans-serif}
-    header,nav{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}a{color:#263f68;text-underline-offset:.2em}header{border-bottom:1px solid #a5a2a2;padding-bottom:10px}header b{font-size:22px;letter-spacing:-.06em}h1{font-size:clamp(34px,6vw,68px);letter-spacing:-.065em;line-height:1;margin:24px 0 9px}p{margin:.5em 0;max-width:69ch}model-viewer{display:block;width:100%;height:clamp(300px,54svh,560px);margin:18px 0 10px;background:white;touch-action:pan-y}nav a{padding:7px 0}details{margin-top:18px;border-top:1px solid #a5a2a2;padding:10px 0}summary{cursor:pointer;font-weight:bold}
-  .study-diagram{display:block;width:min(100%,680px);height:auto;margin:15px 0 28px}section{border-top:1px solid #a5a2a2;margin-top:24px;padding-top:4px}h2{letter-spacing:-.04em;line-height:1.15}</style>
-<link rel="canonical" href="https://parametric.re/projekty/modul-30x40/podglad.html">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="1; url=../modul-ab64/">
+  <link rel="canonical" href="https://parametric.re/projekty/modul-ab64/">
+  <title>Aktualny moduł A/B · parametric.re</title>
+  <script>
+    const destination = new URL('../modul-ab64/', location.href);
+    if (location.hash === '#styk' || location.hash === '#model') destination.hash = location.hash;
+    if (location.hash === '#grubosc') destination.hash = '#czesci';
+    location.replace(destination);
+  </script>
 </head>
 <body>
-  <header><b>parametric.re</b><a href="../../#domy">Projekty domów ↗</a></header>
-  <main><h1>Moduł 30 × 40 cm</h1>
-    <p>Trójkąt między osiami węzłów ma bok 30 cm. Głębokość mierzymy od zewnętrznego do wewnętrznego lica. Wysokość bloczka wyznacza osobny kierunek.</p>
-    <section id="styk"><h2>Jak tuba wchodzi w gniazdo bloczka?</h2>
-      <p>Wysokość mierzymy na jednym bloczku od dołu do góry. W połowie tej wysokości biegnie podłużne wyżłobienie. Tuba wchodzi w gniazdo, a jego ścianka obejmuje część jej obwodu. Oś tuby biegnie prostopadle do wysokości bloczka. Wyżłobienie ciągnie się na całej długości odcinka, na którym tuba i bloczek przylegają do siebie. Jeden widok pokazuje gniazdo od czoła, drugi wzdłuż tuby. Rysunek odtwarza obie siatki ze starszego złożenia Stopa R80. Wymiary i luz montażowy nowego modułu pozostają do ustalenia.</p>
-      <a href="styk-w-polowie.svg?v=2687ec861c"><img class="study-diagram" src="styk-w-polowie.svg?v=2687ec861c" alt="Przekrój przez tubę w zagłębieniu bloczka i widok tego samego podłużnego gniazda z boku."></a><p><a href="#model">Obróć bloczek z tubą w 3D ↓</a></p></section>
-    <section id="grubosc"><h2>Ile miejsca zostawić na rdzeń?</h2>
-      <p>Roboczo proponujemy 40 cm grubości przy boku pola 30 cm. Przy dwóch licach po 8 mm zyskujemy 10 cm ciętej tektury w porównaniu z płytszym modułem. Gdy ciepło ma do przejścia 38,4 zamiast 28,4 cm tej samej tektury, przez metr kwadratowy rdzenia przepływa o około 26% mniej ciepła przy tej samej różnicy temperatur. Dla całej ściany trzeba jeszcze uwzględnić styk z tubą, pozostałe złącza i szczelność.</p>
-      <a href="glebokosc-i-cieplo.svg"><img class="study-diagram" src="glebokosc-i-cieplo.svg" alt="Dwa przekroje w jednej skali. Moduły o głębokości 30 i 40 cm mieszczą odpowiednio 28,4 i 38,4 cm rdzenia."></a>
-      <p><a href="../../izolacja.html#porownanie">Porównanie z wełną i PIR oraz źródła obliczeń ↗</a></p></section>
-    <h2 id="model">Obróć bloczek z tubą</h2>
-    <p>Oba elementy pochodzą ze złożenia Stopa R80. Obróć je od strony czoła tuby, żeby zobaczyć, jak jej ścianka mieści się w gnieździe.</p>
-    <model-viewer src="gniazdo.glb" alt="Trójkątny bloczek B0 z tubą T0 osadzoną wzdłuż boku na połowie jego wysokości." camera-controls touch-action="pan-y" interaction-prompt="none" camera-orbit="125deg 67deg auto" environment-image="neutral" shadow-intensity="0.22" exposure="0.74"></model-viewer>
-    <nav aria-label="Pliki detalu"><a href="gniazdo.glb" download>Pobierz złożenie GLB ↓</a><a href="styk-w-polowie.svg?v=2687ec861c">Powiększ oba przekroje ↗</a><a href="../../izolacja.html#porownanie">Porównanie izolacji ↗</a></nav>
-    <p>W każdym kanale opaska zaciskowa biegnie wzdłuż tuby, między pierścieniami, i łączy się z kolejną opaską. Mocowanie do tuby pojawia się tylko od czasu do czasu. <a href="opaski.svg?v=kanal">Zobacz połączenia i propozycję ukośnych spięć ↗</a></p>
-    <details><summary>Wymiary starszego złożenia R80</summary><p>Bloczek B0 ma w tym złożeniu 40 mm wysokości. Oś tuby leży 20 mm od jego górnej i dolnej powierzchni. Tuba ma średnicę zewnętrzną 80 mm i otwór 50 mm. Warianty 30 i 40 cm na rysunku izolacji określają całkowitą głębokość ściany.</p><a href="przekroj.svg">Przekroje tuby i pierścienia R80 ↗</a></details>
-  </main>
-</body></html>
+  <main><h1>Aktualny moduł A/B 64 × 16 cm</h1><p><a href="../modul-ab64/">Otwórz aktualny model i opis połączenia</a></p></main>
+</body>
+</html>

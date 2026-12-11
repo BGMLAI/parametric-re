@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Jak z całych arkuszy tektury falistej powstaje rdzeń płyty, i jak wymienne panele osłaniają trójkątny szkielet.">
+    <meta name="description" content="Jak z arkuszy tektury falistej powstaje rdzeń płyty. Przekroje styku trójkątnych modułów A/B i przykłady wymiennych paneli.">
     <title>Jak powstaje płyta · parametric.re</title>
     <link rel="stylesheet" href="architektura.css">
     <link rel="stylesheet" href="materialy.css?v=7e66ecb4eb">
@@ -41,21 +41,21 @@
       </section>
 
       <section>
-        <h2>Gdzie panel spotyka się z tubą</h2>
-        <p>Dla docelowej tuby projektujemy dwa skrzydła zachodzące na sąsiednie tuby i dwie ćwierćkule. Ich położenie wymaga jeszcze ustalenia. Poniżej można obejrzeć styk na wcześniejszym złożeniu Stopa R80.</p>
-        <p>Trójkąty wyznaczają pola szkieletu. Na zewnątrz mocujemy wymienne panele. Jeden panel może osłaniać kilka pól, a jego brzeg może biec w poprzek ich krawędzi. Przy tubie i pierścieniu poszycie może się wyginać.</p>
-        <p>Do wypełnienia pojedynczego pola można na maszynie CNC wyciąć z płyty trójkątny element. Wzdłuż jego trzech krawędzi przewidujemy wzmocnienia. Rozważana wkładka łączy obie okładziny i ma od zewnątrz wklęsły profil dopasowany do tuby. Nacisk na krawędź rozkłada się wówczas na większy obszar. W narożu tuby spotykają się przy pierścieniowym węźle nazywanym w pracowni <em>obwarzankiem</em>.</p>
-        <figure><a href="projekty/modul-30x40/podglad.html#styk"><img src="projekty/modul-30x40/styk-w-polowie.svg?v=2687ec861c" loading="lazy" alt="Tuba osadzona w podłużnym wyżłobieniu bloczka. Przekroje w poprzek i wzdłuż tuby."></a><figcaption>Przekrój prototypu Stopa R80. Okrągła tuba leży w bocznym gnieździe na połowie wysokości bloczka i przylega do niego wzdłuż wybrania.</figcaption></figure>
+        <h2>Jak łączą się trójkąty A i B</h2>
+        <p>Każdy z dwóch modułów ma <strong>640 mm między środkami naroży i 160 mm grubości</strong>. Wypukły profil jest częścią bloczka. Wzdłuż boku wchodzi w podłużne gniazdo sąsiedniego modułu, a w narożu odpowiada mu profil kulisty.</p>
+        <p>Łuk gniazda ma w przekroju <strong>144°</strong>, czyli 40% obwodu. Wybrania przy wejściu gniazda i w jego narożu zostawiają miejsce na obrót. Wypukła krawędź i wypukły profil kulisty zachowują pełny kształt. Sześć trójkątów tworzy pokazane złożenie.</p>
+        <p>Przekrój i animacja pokazują geometrię krawędzi. Sposób wykonania tej geometrii w płycie warstwowej oraz zachowanie spoin pod obciążeniem wymagają osobnego sprawdzenia.</p>
+        <figure><a href="projekty/modul-ab64/#styk"><img src="projekty/modul-ab64/styk.webp" loading="lazy" alt="Przekrój CAD przez obły bok w gnieździe i miejscowe wybranie po stronie wklęsłej."></a><figcaption>Styk dwóch modułów A/B. <a href="projekty/modul-ab64/#model">Obróć komplet sześciu modułów w 3D ↗</a></figcaption></figure>
       </section>
 
       <section id="duze-panele">
         <h2>Jak większy panel pokrywa kilka pól</h2>
-        <p>Na płaskim fragmencie szkieletu jeden trójkątny panel o boku <strong>60 cm</strong> przykrywa dokładnie cztery pola o boku 30 cm. To przykład dla tego obrysu. Panel o zaokrąglonym brzegu albo o większej liczbie boków może sięgać na części sąsiednich pól.</p>
+        <p>We wcześniejszym studium poszycia jeden trójkątny panel o boku <strong>60 cm</strong> przykrywał cztery płaskie pola o boku 30 cm. To przykład dla tego obrysu. Panel o zaokrąglonym brzegu albo o większej liczbie boków może sięgać na części sąsiednich pól.</p>
         <figure><a href="projekty/panel-60-na-siatce.svg"><img src="projekty/panel-60-na-siatce.svg" width="720" height="360" loading="lazy" alt="Trójkątny panel o boku 60 cm. Linie przerywane dzielą go na cztery równe pola o boku 30 cm."></a><figcaption>Widok prostopadle do lica. Pod panelem mieszczą się trzy trójkąty narożne i jeden odwrócony w środku.</figcaption></figure>
-        <h3 id="modul-30-60">Gdzie sprawdzi się moduł 60 cm?</h3>
+        <h3 id="modul-30-60">Porównanie pól 30 i 60 cm</h3>
         <p>Na łagodnym łuku większe pola oznaczają mniej łączeń. Na płaskiej połaci cztery trójkąty o boku 30 cm mają razem taką samą powierzchnię jak jeden o boku 60 cm. Przy tym samym równomiernym nacisku na metr kwadratowy na jeden większy panel przypada cztery razy większa siła. Na tym samym łuku środek dłuższego boku leży dalej od prostej łączącej węzły.</p>
         <p>Na wygładzonej <a href="modele/wstega-dwie-krzywizny/">Wstędze</a> porównaliśmy odcinki długości 30 i 60 cm w tych samych miejscach i kierunkach. Mierzyliśmy, jak daleko powierzchnia odchodzi od prostej łączącej końce odcinka. W połowie spośród 2173 par wynik był nie większy niż <strong>1,9 mm dla 30 cm i 7,7 mm dla 60 cm</strong>. Próg obejmujący 95% wyników wyniósł odpowiednio 7,2 i 28,5 mm.</p>
-        <p>Dlatego 60 cm warto rozważyć na łagodnych fragmentach i przy większych wymiennych panelach. Przy ciasnych skrętach oraz wokół otworów łatwiej odwzorować kształt siatką 30 cm. Przy podwójnej krzywiźnie liczy się również to, czy arkusz daje się uformować w poprzek pola. Pomiary pokazują kształt. O nośności większego modułu decydują także sztywność tub i praca połączeń przy pierścieniach. <a href="https://web.mit.edu/hyperbook/Patrikalakis-Maekawa-Cho/node190.html">O gięciu płaskich arkuszy (MIT)</a>.</p>
+        <p>Dlatego 60 cm warto rozważyć na łagodnych fragmentach i przy większych wymiennych panelach. Przy ciasnych skrętach oraz wokół otworów łatwiej odwzorować kształt siatką 30 cm. Przy podwójnej krzywiźnie liczy się również to, czy arkusz daje się uformować w poprzek pola. Pomiary pokazują kształt. O nośności większego elementu decydują także jego sztywność i praca połączeń. <a href="https://web.mit.edu/hyperbook/Patrikalakis-Maekawa-Cho/node190.html">O gięciu płaskich arkuszy (MIT)</a>.</p>
         <h3>Jak panele zachodzą na siebie</h3>
         <p>Najpierw dwa panele dolnego rzędu zachodzą na siebie bokami. Potem na ich górne krawędzie nachodzi panel z rzędu wyżej. Jego dolny brzeg osłania również miejsce styku obu dolnych paneli.</p>
         <figure><a href="projekty/panele-zaklad-rzedow.svg"><img src="projekty/panele-zaklad-rzedow.svg" width="420" height="724" loading="lazy" alt="Panel z wyższego rzędu przykrywa oba dolne. Dwa dolne zachodzą na siebie z boku. Przekrój A–A pokazuje kolejność warstw."></a><figcaption>Widok od zewnątrz i przekrój przez zakład. Szerokość zakładu pozostaje do ustalenia.</figcaption></figure>
@@ -69,8 +69,8 @@
       <section id="powierzchnie">
         <h2>Cztery odmiany ściany</h2>
         <dl>
-          <dt>Płaska modułowa, pełna</dt><dd>Pod poszyciem są trójkątne pola szkieletu. Wypełnienie z płyty zamyka pole, a zewnętrzny panel można wymienić i nadać mu dowolny obrys.</dd>
-          <dt>Płaska modułowa, przezroczysta</dt><dd>Trójkątne komory z PET tworzą okno. W wersji warsztatowej między sąsiednimi trójkątami biegną przezroczyste tuby, które schodzą się przy przezroczystych pierścieniach. Do samodzielnego składania można użyć kartonowej ramy.</dd>
+          <dt>Płaska modułowa, pełna</dt><dd>Trójkąty A/B tworzą pełne pola z profilami połączeń uformowanymi w krawędziach. Wymienne okładziny mogą mieć obrys dopasowany do projektu elewacji.</dd>
+          <dt>Płaska modułowa, przezroczysta</dt><dd>Trójkątne komory z PET tworzą okno. We wcześniejszej wersji warsztatowej między sąsiednimi trójkątami okna biegną przezroczyste tuby połączone pierścieniami. Do samodzielnego składania można użyć kartonowej ramy.</dd>
           <dt>Z tub, ażurowa</dt><dd>Między tubami pozostają otwarte prześwity. Przez ścianę widać to, co jest po drugiej stronie.</dd>
           <dt>Z tub, zamknięta</dt><dd>Projektowany moduł tuby ma dwa skrzydła i dwie ćwierćkule. Skrzydła zachodzą na sąsiednie tuby i zasłaniają odstępy między nimi.</dd>
         </dl>
@@ -82,7 +82,7 @@
         <h2>Jak wyglądają okna?</h2>
         <div class="window-samples">
           <figure><a href="projekty/okna/pole-tubowe.webp"><img src="projekty/okna/pole-tubowe.webp" width="660" height="500" loading="lazy" alt="Rząd przezroczystych tub. Od czoła widać otwory, a barwny pas pod próbką prześwituje przez ścianki."></a><figcaption><strong>Okno z tub</strong> Światło przechodzi przez ścianki równoległych rur. Tu same tuby wypełniają okno.</figcaption></figure>
-          <figure><a href="projekty/okna/pole-trojkatne.webp"><img src="projekty/okna/pole-trojkatne.webp" width="660" height="500" loading="lazy" alt="Dwa przezroczyste trójkąty mają wspólną rurę. Pięć przezroczystych odcinków łączą cztery pierścienie z otworem."></a><figcaption><strong>Okno trójkątne z pracowni</strong> Komory są z przezroczystego PET. Rury przycinamy i dopasowujemy na stykach. Przezroczysta jest również tuba między polami oraz każdy pierścień w narożu.</figcaption></figure>
+          <figure><a href="projekty/okna/pole-trojkatne.webp"><img src="projekty/okna/pole-trojkatne.webp" width="660" height="500" loading="lazy" alt="Dwa przezroczyste trójkąty mają wspólną rurę. Pięć przezroczystych odcinków łączą cztery pierścienie z otworem."></a><figcaption><strong>Wcześniejsze okno trójkątne z pracowni</strong> Komory są z przezroczystego PET. Rury przycinamy i dopasowujemy na stykach. Przezroczysta jest również tuba między polami oraz każdy pierścień w narożu.</figcaption></figure>
           <figure><a href="projekty/okna/pole-do-zlozenia.webp"><img src="projekty/okna/pole-do-zlozenia.webp" width="660" height="500" loading="lazy" alt="Przezroczysta trójkątna komora z PET osadzona w płaskiej ramie z kartonu."></a><figcaption><strong>Okno do samodzielnego wykonania</strong> Tę samą przezroczystą komorę można osadzić w ramie wyciętej z kartonu.</figcaption></figure>
         </div>
       </section>

@@ -1,0 +1,3 @@
+# Preserve the verified exports and their manifest byte for byte.
+*.step binary
+wynik.json binary
