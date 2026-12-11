@@ -1,0 +1,15 @@
+{
+  "source_building_sha256": "d238efdef5e416972d787c162aa9f4c1bd89b649b133e0459597853546bd8cc2",
+  "ab_model_sha256": "e676b2692a94f6cd5a8e9fa4c38971ea81474509f1a97a4d731c714d90457362",
+  "cad_parts_sha256": "7d00b380bd3a184aa49ea7bb7d2d2ae25a8b76b0844507c75848f72222a9080b",
+  "side_mm": 300.0,
+  "module_thickness_mm": 75.0,
+  "full_modules": 577,
+  "type_A": 300,
+  "type_B": 277,
+  "complementary_edges": 662,
+  "module_pairs_accounted_for": 166176,
+  "source_finish_cells_at_tight_folds": 13,
+  "max_intersection_mm3": 0,
+  "scope": "Statyczne złożenie pełnych modułów A/B w trzech ścianach wewnętrznych. Przy ostrych załamaniach pozostaje wykończenie źródłowe. Przeszklenia i trzy wachlarze zachowują geometrię oryginału."
+}
