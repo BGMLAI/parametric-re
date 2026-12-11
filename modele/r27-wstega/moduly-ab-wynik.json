@@ -1,0 +1,17 @@
+{
+  "source_building_sha256": "3f2e4e4d64c6e4424e963591042f4f6c98c818aebab361c7cabeb045eebb9e70",
+  "ab_model_sha256": "e0917fa979368c75aa9ba912982ee4698fb362d50b1141b194cab12e964a3b78",
+  "cad_parts_sha256": "7d00b380bd3a184aa49ea7bb7d2d2ae25a8b76b0844507c75848f72222a9080b",
+  "side_mm": 320.0,
+  "module_thickness_mm": 80.0,
+  "full_modules": 1672,
+  "type_A": 834,
+  "type_B": 838,
+  "trimmed_modules": 18,
+  "module_pairs_accounted_for": 1427205,
+  "exact_cad_candidate_pairs_before_trimming": 8010,
+  "initial_overlaps_corrected": 10,
+  "affected_candidate_pairs_rechecked": 107,
+  "max_intersection_mm3": 0,
+  "scope": "Statyczne złożenie modułów A/B i 18 docinek na łączeniu pasów. Obrzeża powłoki i cztery strefy okienne zachowują geometrię modelu źródłowego."
+}

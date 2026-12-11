@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f3ec"><title>Wstęga R27 · parametric.re</title>
-  <link rel="stylesheet" href="../../architektura.css"><link rel="stylesheet" href="../model.css">
-  <script type="module" src="../vendor/model-viewer-4.1.0.min.js"></script><script defer src="../widok.js"></script>
+  <link rel="stylesheet" href="../../architektura.css"><link rel="stylesheet" href="../model.css?v=ab-widoki">
+  <script type="module" src="../vendor/model-viewer-4.1.0.min.js"></script><script defer src="../widok.js?v=ab-widoki"></script>
 <link rel="canonical" href="https://parametric.re/modele/r27-wstega/">
 </head>
 <body>
@@ -16,11 +16,14 @@
       <model-viewer id="model" src="model.glb?v=3f2e4e4d64" poster="widok.webp?v=de13f1b397" alt="Zaokrąglony dach Wstęgi R27 opada do gruntu. Pod jego uniesionymi krawędziami widać trójkątne okna." loading="eager" camera-controls touch-action="pan-y" interaction-prompt="none" shadow-intensity="0.55" camera-orbit="167.6deg 59.2deg 100%" min-camera-orbit="auto 8deg 20%" max-camera-orbit="auto 115deg 350%" exposure="1" environment-image="neutral"><img slot="poster" src="widok.webp?v=de13f1b397" alt="Zaokrąglony dach Wstęgi R27 opada do gruntu. Pod jego uniesionymi krawędziami widać trójkątne okna."></model-viewer>
       <noscript><img src="widok.webp?v=de13f1b397" alt="Zaokrąglony dach Wstęgi R27 opada do gruntu. Pod jego uniesionymi krawędziami widać trójkątne okna."></noscript><span id="loading" role="status">Wczytywanie modelu…</span>
     </div>
-    <div class="model-actions"><span>Model w 3D</span>
+    <div class="model-actions" id="moduly-ab"><div class="model-view-options" role="group" aria-label="Widoki budynku">
+        <button type="button" data-model-src="model.glb?v=3f2e4e4d64" data-model-download="Wstega-R27-z-oknami.glb" data-model-alt="Zaokrąglony dach Wstęgi R27 opada do gruntu. Pod jego uniesionymi krawędziami widać trójkątne okna." aria-pressed="true">Poszycie</button>
+        <button type="button" data-model-src="moduly-ab.glb?v=e0917fa979" data-model-download="wstega-r27-moduly-ab.glb" data-model-mode="modules" data-model-alt="Dach Wstęgi R27 z odsłoniętymi pasami małych modułów A i B i zachowanymi czterema strefami okien." aria-pressed="false">Układ A/B</button>
+      </div>
       <div class="turntable" id="turntable" hidden><button type="button" data-turn="-15" aria-label="Obróć w lewo">←</button><input id="azymut" type="range" min="0" max="359" value="168" aria-label="Obrót modelu"><button type="button" data-turn="15" aria-label="Obróć w prawo">→</button></div>
-      <button type="button" id="reset" hidden>Widok początkowy</button><a href="widok.webp?v=de13f1b397">Otwórz wizualizację</a><a href="model.glb?v=3f2e4e4d64" download="Wstega-R27-z-oknami.glb">Pobierz model 3D</a><a href="Wstega-R27-z-oknami.dabble?v=743c86b389" download="Wstega-R27-z-oknami.dabble">Pobierz do DabbleCAD</a>
+      <button type="button" id="reset" hidden>Widok początkowy</button><a href="widok.webp?v=de13f1b397">Otwórz wizualizację</a><a href="model.glb?v=3f2e4e4d64" download="Wstega-R27-z-oknami.glb" data-model-download>Pobierz model 3D</a><a href="Wstega-R27-z-oknami.dabble?v=743c86b389" download="Wstega-R27-z-oknami.dabble">Poszycie do DabbleCAD</a>
     </div>
-    <details class="model-measure"><summary>Jak podzielona jest powłoka?</summary><p id="wymiary-pol">W podglądzie przyjęliśmy skalę 1:100. Na zewnętrznej stronie powłoki 1563 pełne pola mają w płaskim wykroju bok 30 cm. Po ułożeniu na krzywiźnie boki tych pól mierzą wzdłuż powierzchni od 28,6 do 31,9 cm. W 1473 polach wszystkie trzy boki mieszczą się w granicach 30 cm ±5 mm. Przy krawędziach pasów trójkąty mają osobne wykroje.</p></details>
+    <details class="model-measure"><summary>Jak podzielona jest powłoka?</summary><p id="wymiary-pol">Widok poszycia pokazuje oryginalny podział powierzchni. Widok „Układ A/B” odsłania sześć pasów z 1672 pełnymi modułami o boku 32 cm i grubości korpusu 8 cm. Na jednym łączeniu pasów dochodzi 18 dopasowanych docinek. Zachowaliśmy obrys powłoki i cztery strefy okienne.</p><p>Po dopasowaniu docinek kontrola statycznego złożenia wykazała 0 mm³ przenikania. Przekrój ściany ogrzewanej obejmuje osobno dobraną izolację. <a href="moduly-ab-wynik.json">Wyniki kontroli CAD ↗</a></p></details>
     <section class="model-measure" id="okno"><h2>Okno w powłoce</h2>
       <p>Trójkątne komory z PET wypełniają oba szczyty oraz otwarte odcinki pod bocznymi krawędziami dachu. Sąsiednie pola mają wspólną przezroczystą tubę. Także pierścienie w węzłach są przezroczyste.</p>
       <p>W czterech oknach jest łącznie 2225 trójkątów równobocznych o boku 30 cm oraz 524 trójkąty dopasowane do obwodu.</p>
