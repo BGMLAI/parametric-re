@@ -58,6 +58,15 @@
       doc.head.append(style);
       for (const a of doc.links) {
         if (a.hasAttribute('download') || a.getAttribute('href')?.startsWith('#')) continue;
+        const other = tabs.find(t => t.href === a.href);
+        if (other) {
+          a.addEventListener('click', e => {
+            if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            if (frame === child && other !== active) other.click();
+          });
+          continue;
+        }
         a.target = '_blank';
         a.rel = 'noopener';
       }

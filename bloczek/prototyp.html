@@ -25,6 +25,8 @@ li{margin:10px 0}ol{padding-left:22px}
 aside{max-width:850px;margin:40px 0}
 @media(max-width:670px){section{grid-template-columns:1fr}body{font-size:16px}.intro{font-size:17px}table{font-size:13px}header img{width:139px}header a:last-child{font-size:13px}td{padding:10px 3px}}
 @media(prefers-reduced-motion:reduce){figure img{transition:none}}
+.pin{grid-column:1/-1}
+@media(min-width:850px){.pin{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px}.pin>a{grid-column:1;grid-row:1/4}.pin p{grid-column:2;align-self:end;margin-top:12%}.pin .row{grid-column:2;align-self:start}}
 </style></head>
 <body><header><a href="../"><img src="../identyfikacje/brand/odlew/znak/podpis.svg" alt="parametric.re"></a><a href="../#pracownia-3d">← Generatory 3D</a></header>
 <main><small>OFFGRIT &nbsp; / &nbsp; PRACOWNIA PROTOTYPÓW</small>
@@ -37,6 +39,7 @@ aside{max-width:850px;margin:40px 0}
 <article><a href="Poszycie.html"><figure><span>↗</span><img src="polacie-model.png" alt="Układ płatów na trójkątnej połaci"></figure><small>04 &nbsp; / &nbsp; WYKROJE</small><h2>Ułóż płaty po kolei</h2></a><p>Każdy płat ma 0,40 mm grubości. Sprawdź kolejność zakładów, rozstaw znaków i miejsca, w których materiał musi się ułożyć lub rozciągnąć.</p><div class="row"><a href="Poszycie.html">Wybierz połać</a><a href="Poszycie.zip">Szablony i tabele ↓</a></div></article>
 <article><a href="Montaz.html"><figure><span>↗</span><img src="montaz-model.png?v=2" alt="Pięć rozsuniętych naroży P9 widzianych od góry"></figure><small>05 &nbsp; / &nbsp; MONTAŻ P9</small><h2>Domknij ostatnie połączenie</h2></a><p>Ostatni trójkąt zahacza o sąsiadów. Sprawdź, co się zmieni, gdy najpierw ułożysz rzędy, a potem zsuniesz całe połacie. Suwak pokazuje ruch przy szczycie i na grzbiecie oraz w trzech pełnych złożeniach.</p><div class="row"><a href="Montaz.html">Zobacz ruch</a><a href="Montaz-P9.zip" download>Kolejność i wyniki ↓</a></div></article>
 <article><a href="Spiecie.html"><figure><span>↗</span><img src="spiecie-model.png" alt="Dwie próbki z pomarańczową linką od spodu"></figure><small>06 &nbsp; / &nbsp; SPIĘCIE P9-W</small><h2>Przeprowadź linkę przez rdzeń</h2></a><p>Zobacz kanał w przekroju i porównaj pętlę na płasko i na grzbiecie. Przy tej samej długości linki bloczki mogą się rozsunąć o 1 mm. Karta próby służy do sprawdzenia dwóch podpartych wycinków.</p><div class="row"><a href="Spiecie.html">Zobacz pętlę</a><a href="Proba.pdf">Karta A4</a><a href="Spiecie-P9.zip" download>Próbka i wyniki ↓</a></div></article>
+<article class="pin"><a href="Sworzen.html"><figure><span>↗</span><img src="sworzen-model.png" alt="Sworzeń w osi obu wałków i kołek w szczelinie od strony wnętrza"></figure><small>07 &nbsp; / &nbsp; SWORZEŃ P9-S</small><h2>Połącz wałki w osi</h2></a><p>Jeden sworzeń chowa się w pierwszym wałku. Gdy bloczki są już razem, wsuwa się w drugi. Obejrzyj ruch od środka i sprawdź na schemacie, gdzie trzeba zapewnić dostęp od spodu.</p><div class="row"><a href="Sworzen.html">Zobacz ruch</a><a href="Przymiarka.pdf">Karta A4</a><a href="Sworzen-P9.zip" download>Modele i wyniki ↓</a></div></article>
 </section>
 <div class="data"><small>GEOMETRIA &nbsp; / &nbsp; BOK 300 MM</small><h2>Trzy układy z tego samego rdzenia</h2>
 <table><thead><tr><th>Powłoka</th><th>Rdzenie</th><th>Piątki</th><th>Szóstki</th></tr></thead>
