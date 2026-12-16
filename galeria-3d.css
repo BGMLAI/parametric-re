@@ -1,0 +1,78 @@
+/* Keep the second card alongside the first even with a full-width viewer between them. */
+.houses.re-g3-open { grid-auto-flow: row dense; }
+.house-model[data-re-view] {
+  gap: 14px;
+  margin-top: 13px;
+  border: 1px solid #99afa1;
+  border-radius: 30px;
+  padding: 10px 17px;
+  font: 600 14px/1.35 Arial, sans-serif;
+  text-decoration: none;
+}
+.house-model[data-re-view] span { font-size: 17px; }
+.house-model[data-re-view]:hover,
+.house-model[data-re-view][aria-expanded=true],
+.re-g3-close:hover { background: var(--navy); color: white; }
+.house-model[data-re-view][aria-expanded=true] span { transform: rotate(180deg); }
+.block-fit-note [data-re-view][aria-expanded=true] { font-weight: bold; }
+#re-galeria-3d {
+  grid-column: 1/-1;
+  margin-top: clamp(-68px,-4vw,-20px);
+  min-width: 0;
+  padding-block: 18px 6px;
+  border-block: 1px solid var(--navy);
+  color: var(--ink);
+}
+.re-g3-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  margin-bottom: 16px;
+}
+#re-g3-title {
+  font: 700 clamp(27px,3vw,51px)/1.07 var(--display);
+  letter-spacing: -.055em;
+  margin-right: auto;
+}
+.re-g3-link,.re-g3-close {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font: 600 14px/1.25 Arial, sans-serif;
+  color: var(--navy);
+  text-underline-offset: 4px;
+}
+.re-g3-close {
+  background: none;
+  border: 1px solid var(--navy);
+  border-radius: 30px;
+  padding: 8px 16px;
+  cursor: pointer;
+  gap: 10px;
+}
+.re-g3-close span { font: 21px/1 Arial, sans-serif; }
+.re-g3-status { padding: 10px 0; }
+#re-galeria-3d iframe:not([hidden]) {
+  display: block;
+  width: 100%;
+  height: 480px;
+  border: none;
+  visibility: hidden;
+}
+@media (max-width:640px) {
+  #re-g3-title { width: 100%; }
+  .re-g3-bar { justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .re-g3-close { padding: 8px 12px; }
+}
+
+/* Same-origin project document. Its own controls, notes and accessible chart stay intact. */
+html.re-g3-inner { background: #f5f4ed; overflow: hidden; }
+.re-g3-inner body { width: 100%; padding: 0; overflow-wrap: anywhere; }
+.re-g3-inner body > header, .re-g3-inner body > footer, .re-g3-inner .top { display: none; }
+.re-g3-inner main { display: flow-root; }
+@media (max-width:820px) {
+  /* Do not size the stage in vh, which depends on the viewer's own content height. */
+  .re-g3-inner #scene { height: clamp(210px,67vw,365px); }
+  .re-g3-inner .view, .re-g3-inner .intro { grid-template-columns: minmax(0,1fr); }
+}
