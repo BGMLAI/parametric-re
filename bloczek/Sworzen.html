@@ -52,7 +52,14 @@ aside h2{margin-bottom:5px;font-size:clamp(26px,2.4vw,36px)}
 #limits{padding:18px 22px;background:#e6eadf;border-radius:12px}
 #read{color:#fff;font-size:14px;line-height:1.55}#read strong{color:#dcf69f}
 @media(min-width:891px){main{grid-template-columns:minmax(0,1.9fr) minmax(355px,1fr)}figure{min-height:540px}#view{position:absolute;height:100%;inset:0}}
-@media(max-width:890px){#view{height:clamp(248px,61vw,425px)}#info{min-height:0}#foot{margin-bottom:2px}.tag{font-size:11px}}
+@media(max-width:890px){
+ #view{height:clamp(248px,61vw,425px)}#info{min-height:0}#foot{margin-bottom:2px}.tag{font-size:11px}
+ aside{display:flex}
+ #controls{order:-3;margin:0 0 6px}#slide{margin:5px 0}
+ aside select{order:-2;margin-bottom:8px}
+ #views{order:-1;margin:0 0 14px;padding-block:0 13px;border-top:none;border-bottom:1px solid #ffffff3d}
+ #controls .dial{margin:6px 0}#views button{flex-grow:1}
+}
 @media(max-width:550px){#tag{font-size:10px}.dial{gap:4px}#play{min-width:78px;font-size:14px;padding-inline:12px}#count{font-size:14px}#views button{font-size:13px;padding:8px}#pos{font-size:14px}#controls .dial{justify-content:space-between}#views{padding-top:10px}#limits{padding:14px}#modes button{padding:7px 10px}}
 </style></head>
 <body><header><a href="prototyp.html">← Prototypy</a><small>parametric.re &nbsp; / &nbsp; P9-S</small></header>
@@ -265,6 +272,15 @@ async function run(){
  L.oninput=()=>{stop();paint()}
  $('next').onclick=()=>{stop();L.value=Math.min(max,Math.floor(+L.value)+1);paint()}
  $('prev').onclick=()=>{stop();L.value=Math.max(0,Math.ceil(+L.value)-1);paint()}
+ // Keep the moving part and playback buttons in view when the user scrolled down to the controls.
+ function reveal(){
+  if(innerWidth>890)return
+  const top=canvas.getBoundingClientRect().top+(window.frameElement?.getBoundingClientRect().top||0)
+  if(top<0)canvas.scrollIntoView({block:'start',behavior:'instant'})
+ }
+ $('controls').addEventListener('click',reveal)
+ $('views').addEventListener('click',reveal)
+ document.querySelector('aside').addEventListener('change',reveal)
  $('play').onclick=()=>{
   if(timer){stop();return}
   if(+L.value===max)L.value=0
