@@ -9,7 +9,7 @@ const recordId = /^[a-f0-9]{32}$/;
 const resume = document.querySelector('#resume');
 let pending, editorReady=false, meshBusy=false;
 function refreshSave() {
-  save.querySelector('button').disabled = !editorReady || !!pending || meshBusy;
+  for(const b of save.querySelectorAll('button')) b.disabled = !editorReady || !!pending || meshBusy;
 }
 
 function versions() {
@@ -91,9 +91,9 @@ save.addEventListener('submit',e => {
     pending = null; refreshSave();
     status.textContent = 'Edytor nie potwierdził zapisu. Spróbuj ponownie.';
   },45000);
-  pending = {name,token,timer};
+  pending = {name,token,timer,walk:e.submitter?.id==="walk"};
   status.textContent = 'Zapisywanie projektu…';
-  save.querySelector('button').disabled = true;
+  refreshSave();
   frame.contentWindow.postMessage({type:'parametric:save',token},location.origin);
 });
 window.addEventListener('message',e => {
@@ -124,11 +124,23 @@ window.addEventListener('message',e => {
     return;
   }
   if (!pending || message.token !== pending.token || !['parametric:saved','parametric:error'].includes(message.type)) return;
-  const {name,timer} = pending; clearTimeout(timer); pending = null;
+  const {name,timer,walk} = pending; clearTimeout(timer); pending = null;
   refreshSave();
   if (message.type === 'parametric:error') {status.textContent = message.message;return;}
   if (!recordId.test(message.cadId)) {status.textContent = 'Brak potwierdzenia wersji projektu.';return;}
   history.replaceState(null,'',revisionUrl(message.cadId));
+  if(walk) import('/spacer/scene.mjs').then(({visit})=>{
+    const ed=frame.contentWindow.dabble.editor;
+    const parts=[];
+    for(const n of ed.doc.nodes){
+      if(n.hidden||n.hole||n.params?.offgrittPlane)continue;
+      const mesh=ed.meshes.get(n.id);
+      if(!mesh?.geometry?.attributes.position)throw Error('Brak siatki elementu '+n.name);
+      const g=mesh.geometry;
+      parts.push({positions:g.attributes.position.array,index:g.index?.array,matrix:n.matrix,color:n.color,name:n.name});
+    }
+    visit(parts,.1,name);
+  }).catch(e=>status.textContent='Błąd podglądu 3D. '+e.message);
   try {
     localStorage.setItem(key,JSON.stringify([{id:message.cadId,name,time:Date.now()},...versions()]));
     showVersions(); open.elements.revision.value = message.cadId;

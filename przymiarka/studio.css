@@ -1,0 +1,29 @@
+@font-face{font-family:Chivo;src:url(../identyfikacje/brand/odlew/fonts/chivo-latin-700-normal.woff2);font-weight:700;font-display:swap}
+@font-face{font-family:Chivo;src:url(../identyfikacje/brand/odlew/fonts/chivo-latin-ext-700-normal.woff2);unicode-range:U+0100-024F,U+1E00-1EFF;font-weight:700;font-display:swap}
+*{box-sizing:border-box}
+:root{--ink:#172e29;--green:#164b3a;--line:#c9cfc5;--paper:#f6f5ee}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.45 Arial,sans-serif}
+header,main{width:min(94%,1540px);margin:auto}header,.intro,.top,.caption,.toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px}
+header{height:74px;border-bottom:1px solid var(--line)}.brand img{display:block;width:192px}a{color:inherit;text-underline-offset:4px;font-size:14px;text-decoration:none}a:hover{text-decoration:underline}
+.intro{margin:clamp(20px,3vw,44px) 0}.intro p{max-width:380px;color:#42574e;margin:0}
+small{font:600 11px/1.3 'Courier New',monospace;letter-spacing:1.55px;color:var(--green)}
+h1{font:700 clamp(34px,4vw,70px)/1 Chivo,Arial,sans-serif;letter-spacing:-.055em;margin:8px 0 0}
+.studio{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,29vw,420px);gap:clamp(20px,2.4vw,42px);align-items:start}
+.preview{position:sticky;top:10px}.stage{display:grid;position:relative;place-items:center;overflow:hidden;background:#dfe3dd;border-radius:14px;min-height:320px;height:min(63vh,55vw);max-height:850px}
+canvas{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:contain;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+.toolbar{position:absolute;inset:16px 16px auto;pointer-events:none}.toolbar>*{font-size:13px;font-weight:600;background:#fbfaf1f2;color:#1a362f;border-radius:22px;padding:10px 15px}
+button,input{cursor:pointer;font:inherit;accent-color:var(--green);color:inherit}button{border:0;background:none;padding:0;min-height:36px;font-weight:600}button:hover{filter:brightness(.93)}:focus-visible{outline:3px solid #d46929;outline-offset:3px}canvas:focus-visible{outline-offset:-4px}
+.toolbar button{pointer-events:all;color:white;background:var(--ink)}
+.caption{padding:15px 0;font-size:16px}.caption span{color:#54655b;font-size:14px}.caption a{text-decoration:underline;white-space:nowrap}
+.top{border-top:1px solid var(--line);min-height:48px}.top:first-child{border:0;min-height:32px;margin-bottom:8px}
+.top button{font-size:13px;text-decoration:underline;text-underline-offset:4px}
+.primary,.save{width:100%;font-size:16px;padding:15px 5px;border-radius:8px}.primary{color:white;background:var(--green)}.save{background:#d6ed9b;margin-top:18px;color:#142d21}button:disabled{opacity:.5;cursor:wait}
+#status,footer{font-size:13px;color:#485950}#status{margin:10px 0 16px}#status.error{color:#9e3b15}
+#models{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:16px}#models button{aspect-ratio:1.08;overflow:hidden;border:2px solid transparent;border-radius:8px;position:relative}
+#models img{width:100%;height:100%;display:block;position:absolute;inset:0;object-fit:cover}
+#models button[aria-pressed=true]{border-color:#144f3b;outline:2px solid var(--paper);outline-offset:-4px}
+#adjust{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px}label{min-width:0;font-size:14px}output{float:right;font-variant-numeric:tabular-nums;font-size:13px;color:#485950}input[type=range]{width:100%;display:block;height:25px;margin:2px 0}footer{margin:25px 0 45px;padding-top:16px;border-top:1px solid var(--line)}#drop.over{outline:4px solid #719b48}
+@media(max-width:850px){header{height:62px}.brand img{width:148px}header a{font-size:13px}.studio{display:block}.preview{position:static}.intro{display:block}.intro p{font-size:14px;margin-top:10px}.stage{height:clamp(235px,47vh,78vw);min-height:0}main,header{width:92%}.toolbar{inset:10px 9px auto}.toolbar>*{font-size:11px;padding:8px 10px}.caption{font-size:14px;padding:10px 0}.caption a{font-size:12px}.caption span{display:none}.top:first-child{margin:0}.intro{margin:18px 0}.primary,.save{padding:13px 5px}#models button{max-height:91px}#status{margin-bottom:8px}#adjust{gap:7px 18px}.top{min-height:42px}}
+@media(max-width:365px){.brand img{width:124px}header a{font-size:12px}.caption{gap:5px}.intro h1{font-size:30px}}
+@media(max-width:850px){.studio .preview{position:sticky;top:0;background:var(--paper);z-index:2}.studio .stage{height:clamp(195px,36svh,78vw)}}
+@media(max-height:570px){.studio .preview{position:static}}

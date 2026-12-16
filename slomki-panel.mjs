@@ -63,7 +63,7 @@ export function mountStraws(main) {
       <button type="button" data-linked-example hidden></button></header>
     <div class="straw-layout"><div class="straw-stage">
       <div class="straw-scene"><canvas tabindex="0" aria-label="Model 3D. Złap krawędź lub wnętrze górnej obręczy, aby ją przesunąć. Złap ścianę, aby przesunąć kolumnę. Przeciągnij tło, aby obrócić widok.">Podgląd bryły ze słomek</canvas></div>
-      <div class="straw-primary-actions">
+      <div class="straw-primary-actions"><button type="button" data-walk style="background:#193f36;color:white">Wejdź w 3D</button>
         <button type="button" data-add-column>Dodaj kolumnę</button><button type="button" data-move-column aria-pressed="false">Przesuń kolumnę</button><button type="button" data-opening-edit aria-pressed="false">Ukształtuj wejście</button><button type="button" data-undo disabled>Cofnij</button>
       </div>
       <p class="straw-help" data-placement-message role="status">Przeciągnij obręcz za brzeg lub środek. Ściana przesuwa całą kolumnę, tło obraca widok.</p>
@@ -410,6 +410,13 @@ export function mountStraws(main) {
     const b=e.target.closest('button');
     if(!b)return;
     gesture=null;
+    if(b.hasAttribute('data-walk')){
+      if(!displayed?.valid){message('Sprawdź parametry układu.');return;}
+      b.disabled=true;
+      import('/spacer/scene.mjs').then(({visit})=>visit(view.visitParts(),.001,'Projekt słomkowy'))
+        .catch(e=>message('Błąd podglądu 3D. '+e.message)).finally(()=>b.disabled=false);
+      return;
+    }
     if(b.hasAttribute('data-move-column')){setMoveMode(!moveMode);return;}
     if(b.hasAttribute('data-opening-edit')){setOpeningMode(!openingMode);return;}
     if(b.matches('[data-top],[data-detail],[data-camera],[data-example],[data-linked-example],[data-undo-example],[data-undo],[data-add-column],.straw-additions button')){

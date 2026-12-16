@@ -284,7 +284,7 @@ function indexedProfile(slat,contacts){
   return {points,indices};
 }
 
-function softwareMesh(layer) {
+function softwareMesh(layer,exportOnly=false) {
   const vertices=[],faces=[],profiles=new Map(),rail=fittingMesh(layer);
   function light(normal){return .73+.21*dot(normal,LIGHT)+.06*Math.max(normal[2],0);}
   for(const rod of layer.rods){
@@ -308,7 +308,7 @@ function softwareMesh(layer) {
   for(let i=0;i<rail.indices.length;i+=3)
     faces.push([offset+rail.indices[i],offset+rail.indices[i+1],offset+rail.indices[i+2]]);
   return {vertices,faces,railStart,jointStart:railStart+rail.railCount/3,
-    projected:vertices.map(([,light])=>[0,0,0,light])};
+    projected:exportOnly?null:vertices.map(([,light])=>[0,0,0,light])};
 }
 
 // A depth value at every sample keeps crossing rods and both halves of the ring
@@ -752,6 +752,26 @@ export function createStrawView(canvas) {
   const observer=new ResizeObserver(queue);
   observer.observe(canvas);
   return {
+    visitParts(){
+      return layers.map((l,i)=>{
+        const mesh=softwareMesh(l,true);
+        const positions=new Float32Array(mesh.vertices.length*3);
+        mesh.vertices.forEach(([v],j)=>positions.set(v,j*3));
+        const index=new Uint32Array(mesh.faces.length*3);
+        mesh.faces.forEach((v,j)=>index.set(v,j*3));
+        const enter=i===model.settings.selected||(!model.settings.selected&&i===0);
+        const eye=enter&&l.rods.length ? height=>{
+          const center=[0,0];
+          for(const rod of l.rods){
+            const t=Math.max(0,Math.min(1,(height-rod.base[2])/(rod.tip[2]-rod.base[2]||1)));
+            for(let k=0;k<2;k++)center[k]+=(rod.base[k]+t*(rod.tip[k]-rod.base[k]))/l.rods.length;
+          }
+          return center;
+        }:null;
+        return {positions,index,eye,color:'#ce9962',name:'Pierścień '+(i+1),
+                rails:mesh.railStart*3,joints:mesh.jointStart*3};
+      });
+    },
     update(newModel) {
       if(newModel.valid===false)return;
       const next=newModel.layers||[newModel], old=layers;

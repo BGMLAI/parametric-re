@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dom na Twojej działce — parametric.re</title>
+<meta name="description" content="Wybierz zdjęcie działki i ustaw na nim jeden z pięciu projektów parametric.re. Zmieniaj widok i zapisuj wizualizacje na swoim urządzeniu.">
+<link rel="icon" href="../identyfikacje/brand/odlew/znak/favicon.svg">
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<header><a class="brand" href="../"><img src="../identyfikacje/brand/odlew/znak/podpis.svg" alt="parametric.re"></a><a href="../#domy">Katalog projektów ↗</a></header>
+<main>
+<div class="intro"><div><small>STUDIO &nbsp; / &nbsp; WIZUALIZACJA</small><h1>Dom na Twojej działce</h1></div>
+<p>Wybierz zdjęcie, a potem przeciągnij budynek w miejsce, w którym chcesz go zobaczyć.</p></div>
+<div class="studio">
+<section class="preview">
+<div class="stage" id="drop">
+<canvas id="photo" width="1600" height="1100" tabindex="0" aria-label="Podgląd. Przeciągnij budynek lub przesuń go klawiszami strzałek."></canvas>
+<div class="toolbar"><span id="tag">Tło przykładowe</span><button type="button" id="compare" aria-pressed="false">Pokaż tło</button></div>
+</div>
+<div class="caption"><div><strong id="project">Dwie pochylone bryły</strong><span> / </span><span id="view">01 z 12</span></div><a id="link" href="../modele/dwie-bryly/">Obróć model 3D ↗</a></div>
+</section>
+<aside>
+<div class="top"><small>01 &nbsp; TWOJE ZDJĘCIE</small><button id="clear" hidden>Usuń zdjęcie</button></div>
+<button class="primary" id="upload">＋ &nbsp; Wybierz zdjęcie działki</button>
+<input id="file" type="file" hidden accept="image/jpeg,image/png,image/webp,image/avif">
+<p id="status" role="status">Zdjęcie zostaje na Twoim urządzeniu. Możesz je też przeciągnąć na podgląd.</p>
+<div class="top"><small>02 &nbsp; PROJEKT</small></div>
+<div id="models" role="group" aria-label="Projekty"></div>
+<div class="top"><small>03 &nbsp; DOPASOWANIE</small><button id="reset">Wyzeruj</button></div>
+<div id="adjust">
+<label>Obrót <output for="angle"></output><input id="angle" type="range" min="0" max="11" value="0"></label>
+<label>Wielkość <output for="size"></output><input id="size" type="range" min="8" max="150" value="69"></label>
+<label>Jasność <output for="light"></output><input id="light" type="range" min="45" max="155" value="100"></label>
+<label>Cień <output for="shadow"></output><input id="shadow" type="range" min="0" max="100" value="55"></label>
+</div>
+<button class="save" id="save" disabled>Zapisz wizualizację &nbsp; ↓</button>
+</aside>
+</div>
+<footer>Fotomontaż koncepcyjny z widoków modeli 3D. Wielkość i perspektywę dobierasz na oko. Zdjęcie najlepiej zrobić z wysokości oczu, z widocznym gruntem. Zapisany PNG zawiera tylko obraz i budynek.</footer>
+</main><script src="studio.js"></script>
+</body></html>

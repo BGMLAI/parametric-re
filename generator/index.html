@@ -36,14 +36,14 @@
     .cad-embedded iframe{flex:1;min-height:180px;height:auto}
     .cad-embedded .cad-heading,.cad-embedded #open,.cad-embedded [role=status]{margin:0}
     .cad-embedded form{max-width:100%}
-  </style>
+  #save{flex-wrap:wrap}#save label{flex:1 1 100px}#save #walk{background:#193f36;color:white;border-color:#193f36}</style>
 </head>
 <body class="straw-public">
   <header class="straw-mast"><div><a href="/">parametric.re</a><a class="straw-main-editor" href="/slomki/">Generator słomkowy</a></div></header>
   <main class="cad-workshop">
     <div class="cad-heading">
       <h1>Generator brył</h1>
-      <form id="save"><label>Nazwa projektu<input name="name" maxlength="80" value="Moja bryła" required></label><button type="submit" disabled>Zapisz projekt</button></form>
+      <form id="save"><label>Nazwa projektu<input name="name" maxlength="80" value="Moja bryła" required></label><button type="submit" disabled>Zapisz projekt</button><button type="submit" id="walk" disabled>Zapisz i wejdź w 3D</button></form>
     </div>
     <a class="cad-latest" id="resume" hidden></a>
     <p role="status" aria-live="polite"></p>
@@ -53,6 +53,6 @@
     <form id="open"><label>Wersje zapisane na tym urządzeniu<select name="revision"></select></label><button type="submit" disabled>Otwórz wersję</button></form>
     <footer><a href="./licencje/THIRD_PARTY_NOTICES.md">Licencje komponentów edytora</a></footer>
   </main>
-  <script type="module" src="./pracownia.mjs?v=modul30-1"></script>
+  <script type="module" src="./pracownia.mjs?v=spacer-1"></script>
 </body>
 </html>
