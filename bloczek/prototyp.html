@@ -25,6 +25,8 @@ li{margin:10px 0}ol{padding-left:22px}
 aside{max-width:850px;margin:40px 0}
 @media(max-width:670px){section{grid-template-columns:1fr}body{font-size:16px}.intro{font-size:17px}table{font-size:13px}header img{width:139px}header a:last-child{font-size:13px}td{padding:10px 3px}}
 @media(prefers-reduced-motion:reduce){figure img{transition:none}}
+.closure{grid-column:1/-1}
+@media(min-width:850px){.closure{display:grid;grid-template-columns:1fr 1fr;gap:8px 26px;align-content:center}.closure>a{grid-column:1;grid-row:1/5}.closure>p,.closure>.row{grid-column:2;align-self:end}.closure>p{margin-top:13%}.closure>.row{align-self:start}}
 </style></head>
 <body><header><a href="../"><img src="../identyfikacje/brand/odlew/znak/podpis.svg" alt="parametric.re"></a><a href="../#pracownia-3d">← Generatory 3D</a></header>
 <main><small>OFFGRIT &nbsp; / &nbsp; PRACOWNIA PROTOTYPÓW</small>
@@ -35,6 +37,7 @@ aside{max-width:850px;margin:40px 0}
 <article><a href="Widok.html"><figure><span>↗</span><img src="klin-model.png" alt="Płat odsłania rdzenie pięciu trójkątów"></figure><small>02 &nbsp; / &nbsp; WĘZEŁ P9</small><h2>Zajrzyj pod pokrycie</h2></a><p>Wybierz szczyt lub falę i zdejmuj kolejne warstwy. Pod nimi leżą kliny grube na 9 mm przy osi węzła i 1 mm na brzegu. Każdy bloczek ma jeden rodzaj płata.</p><div class="row"><a href="Widok.html">Odsłoń kliny</a><a href="P9.zip">STEP, STL i wyniki ↓</a></div></article>
 <article><a href="Budowle.html"><figure><span>↗</span><img src="budowle-model.png" alt="Widok grzbietów i otworu w pawilonie"></figure><small>03 &nbsp; / &nbsp; TRZY POWŁOKI</small><h2>Obejdź pawilon</h2></a><p>Pokaż kolejne połacie, odwróć widok i sprawdź, gdzie spotyka się pięć, a gdzie sześć trójkątów. W pobranych modelach GLB widać rzeczywiste kształty rdzeni P9.</p><div class="row"><a href="Budowle.html">Porównaj bryły</a><a href="Budowle.zip">Modele i obliczenia ↓</a></div></article>
 <article><a href="Poszycie.html"><figure><span>↗</span><img src="polacie-model.png" alt="Układ płatów na trójkątnej połaci"></figure><small>04 &nbsp; / &nbsp; WYKROJE</small><h2>Ułóż płaty po kolei</h2></a><p>Każdy płat ma 0,40 mm grubości. Sprawdź kolejność zakładów, rozstaw znaków i miejsca, w których materiał musi się ułożyć lub rozciągnąć.</p><div class="row"><a href="Poszycie.html">Wybierz połać</a><a href="Poszycie.zip">Szablony i tabele ↓</a></div></article>
+<article class="closure"><a href="Montaz.html"><figure><span>↗</span><img src="montaz-model.png" alt="Pięć rozsuniętych naroży P9 widzianych od góry"></figure><small>05 &nbsp; / &nbsp; MONTAŻ P9</small><h2>Domknij ostatnie połączenie</h2></a><p>Ostatni trójkąt zahacza o sąsiadów. Sprawdź, co się zmieni, gdy najpierw ułożysz rzędy, a potem zsuniesz całe połacie. Suwak pokazuje ruch przy szczycie i na grzbiecie oraz w trzech pełnych złożeniach.</p><div class="row"><a href="Montaz.html">Zobacz ruch</a><a href="Montaz-P9.zip" download>Kolejność i wyniki ↓</a></div></article>
 </section>
 <div class="data"><small>GEOMETRIA &nbsp; / &nbsp; BOK 300 MM</small><h2>Trzy układy z tego samego rdzenia</h2>
 <table><thead><tr><th>Powłoka</th><th>Rdzenie</th><th>Piątki</th><th>Szóstki</th></tr></thead>
@@ -44,6 +47,6 @@ aside{max-width:850px;margin:40px 0}
 <ol><li><b>Złącze.</b> Ustaw oba lica w tę samą stronę, obróć drugi element o pół obrotu i dosuń od boku. W P9 czoła wałków są cofnięte po 0,30 mm od środka. Mimo tego przy przesunięciu wzdłuż osi o +0,36 mm w teście pojawiła się kolizja.</li>
 <li><b>Izolacja.</b> W 92 ustawieniach na szczycie i fali najmniejszy zapas pod klinem wyniósł 1,77 mm. Na prostym grzbiecie przy sześciu trójkątach wyniósł 11,56 mm. Sprawdzenia wymaga utrzymanie klinów i docisk płatów.</li>
 <li><b>Pokrycie.</b> W modelu wszystkie sprawdzane pola są zakryte w rzucie. Miejscami potrzeba około 14,6% wydłużenia. Sprawdź fałdy przy pięciu narożach, brzegi przy wejściu i ewentualne przecieki po zginaniu.</li></ol>
-<p><strong>Zakres wyników.</strong> To modele geometryczne i wykroje do prób. Nie potwierdzono trwałego mocowania, kolejności zamknięcia konstrukcji, nośności, izolacyjności ani szczelności budynku. Brakuje projektu posadowienia, krawędzi i otworów oraz badań materiału.</p>
+<p><strong>Zakres wyników.</strong> Dla trzech powłok sprawdziliśmy ciągły ruch sztywnych rdzeni w modelu STL. <a href="Montaz.html#calosc">Prześledź domykanie połaci.</a> Pozostają do sprawdzenia podparcie i prowadzenie podczas montażu, mocowanie, współpraca z izolacją i płatami, nośność oraz szczelność. Brakuje projektu posadowienia, krawędzi i otworów oraz badań materiału.</p>
 <h3>Poprzednie wersje złącza</h3><p><a href="czola.html">Półstożki bez luzu czołowego</a> · <a href="krycie.html">Płaty przed dodaniem klinów</a> · <a href="index.html">Starszy wariant 40%</a></p></aside>
 </main></body></html>

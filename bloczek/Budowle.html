@@ -5,6 +5,7 @@
 </style></head>
 <body><header><a href="./prototyp.html">← Prototyp P9</a><span>OFFGRIT / P9 &nbsp;·&nbsp; KONCEPCJA</span></header>
 <h1>Jeden bloczek, trzy powłoki</h1>
+<p><a href="Montaz.html#calosc" id="montaz">Zobacz kolejność montażu i ruch całych połaci w 3D ↗</a></p>
 <nav aria-label="Wariant"><button>Dach pięciopołaciowy</button><button>Pawilon z wejściem</button><button>Pawilon bez otworu</button></nav>
 <main><article><figure><canvas id="model" tabindex="0" aria-label="Widok przestrzenny. Obróć myszą, palcem lub strzałkami."></canvas><div id="read"></div>
 <div class="controls"><button id="reset">Ustaw widok</button><label><input id="inside" type="checkbox"> Od środka</label><label><input id="show" type="checkbox" checked> Zgięcia i węzły</label></div></figure>
@@ -16,6 +17,7 @@
 <details><summary>Granice projektu i montaż próbny</summary><p>Każdy blok obraca się tą samą stroną na zewnątrz. Na wspólnym boku kierunki biegną przeciwnie, więc obie połówki 150 mm się uzupełniają. Najpierw należy sprawdzić próbkę załamania sześciu i szczytu pięciu, także po dołożeniu płatów. Suwak pól pokazuje podział, bez symulacji wsuwania ostatniego elementu.</p><p>Przed realizacją potrzeba projektu podpór, ustalenia i zamknięcia połączeń, uszczelnienia i zabezpieczenia krawędzi oraz obliczeń dla miejsca budowy. Modele nie obejmują podłogi ani fundamentu. Nie potwierdzono nośności, odporności na wiatr, wodę ani strat ciepła.</p></details>
 <script>
 if(location.protocol==='file:'){
+  document.getElementById('montaz').href='https://parametric.re/bloczek/Montaz.html#calosc'
   document.querySelector('header a').href='https://parametric.re/bloczek/prototyp.html'
   document.getElementById('cadfile').href='https://parametric.re/bloczek/Budowle.zip'
 }
