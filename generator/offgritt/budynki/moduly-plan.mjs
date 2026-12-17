@@ -70,10 +70,10 @@ function connectPanels(plan, side, hasTrims) {
 
 export function buildModulePlan({id,state,fit=true,method},side) {
   const generate = shapes.get(id);
-  if (!generate || side !== 300) throw Error('Ten układ wymaga hali kolebkowej lub pawilonu z dziedzińcem i modułu 30 cm.');
+  if (!generate || side !== 300) throw Error('Ten układ wymaga hali kolebkowej lub pawilonu z dziedzińcem i siatki o boku pola 30 cm.');
   const smooth = fit && method !== 'building-fit-v2';
   const smoothBuilder = id === 'hala-kolebkowa' ? smoothHallModules : smoothPavilionModules;
   const plan = smooth ? smoothBuilder(state,side) : generate(state,side,{fit});
-  if (!plan) throw Error('Brak rozwiązania modułowego dla tych zmian bryły.');
+  if (!plan) throw Error('Brak siatki dla tych zmian bryły.');
   return {...plan,...connectPanels(plan,side,smooth),method:smooth?'building-skin-v3':fit?'building-fit-v2':'building-modules-v1',side,sideMM:side};
 }

@@ -47,7 +47,7 @@ function section(width,height,opening,side,offsets) {
     }
   }
   for(const [p,ns] of adjacent)if(ns.length===1)foot.push(p);
-  if(foot.length!==2)throw Error('Nie udało się domknąć przekroju hali na siatce modułów.');
+  if(foot.length!==2)throw Error('Nie udało się domknąć przekroju hali na siatce trójkątów.');
   const rim=[foot.sort((a,b)=>points[a][0]-points[b][0])[0]];
   while(true){
     const choices=adjacent.get(rim.at(-1)).filter(p=>p!==rim.at(-2));
@@ -113,11 +113,11 @@ function roofOpeningPlan(edits,source,profile,bays,side,offsets) {
   const limit=profile.length-1,halfLength=bays*side/2;
   for(const [n,edit] of edits.entries()){
     if(edit.type!=='hole'){
-      if(edit.offset?.some(v=>Math.abs(v)>1e-8))throw Error('Projekt ma ręcznie odkształconą powłokę. Cofnij przesunięcie, aby otrzymać wariant kolebki z pełnych modułów.');
+      if(edit.offset?.some(v=>Math.abs(v)>1e-8))throw Error('Projekt ma ręcznie odkształconą powłokę. Cofnij przesunięcie, aby otrzymać wariant kolebki z pełnych trójkątów.');
       continue;
     }
     const a=edit.anchors?.[0];
-    if(edit.anchors?.length!==1||!a?.group?.startsWith('kolebka-')||!(Number.isFinite(edit.radius)&&edit.radius>0))throw Error('Wariant modułowy obsługuje okrągłe otwory na obu połaciach kolebki.');
+    if(edit.anchors?.length!==1||!a?.group?.startsWith('kolebka-')||!(Number.isFinite(edit.radius)&&edit.radius>0))throw Error('Ten wariant siatki obsługuje okrągłe otwory na obu połaciach kolebki.');
     // The editor reuses the saved face only while its geometry signature still matches.
     const {width,length,height,opening}=source.state;
     const signature=[source.faces.length,source.vertices.length,width,length,height,opening].join('/');
@@ -145,7 +145,7 @@ function roofOpeningPlan(edits,source,profile,bays,side,offsets) {
     if(!inside.length)inside.push([Math.min(limit-1,Math.max(0,Math.floor(station))),Math.min(bays-1,Math.max(0,Math.floor(longitudinal)))]);
     for(const [i,j] of inside){
       if(i<1||i>=limit-1||j<1||j>=bays-1)throw Error('Świetlik dochodzi do podstawy lub szczytu hali. Przesuń go w głąb połaci albo zmniejsz promień.');
-      for(let x=i-1;x<=i+1;x++)for(let y=j-1;y<=j+1;y++)if(removed.has(x+','+y))throw Error('Świetliki łączą się na siatce modułów. Zwiększ odstęp między nimi.');
+      for(let x=i-1;x<=i+1;x++)for(let y=j-1;y<=j+1;y++)if(removed.has(x+','+y))throw Error('Świetliki łączą się na siatce trójkątów. Zwiększ odstęp między nimi.');
     }
     for(const [i,j] of inside)removed.add(i+','+j);
     const xs=inside.map(p=>p[0]),ys=inside.map(p=>p[1]),loX=Math.min(...xs),hiX=Math.max(...xs)+1,loY=Math.min(...ys),hiY=Math.max(...ys)+1;
@@ -203,7 +203,7 @@ function candidateDimensions(source,side,candidate) {
     {label:'Długość między ścianami szczytowymi',before:length,after:bays*side},
     {label:'Najwyższy punkt dachu nad podstawą',before:height,after:newHeight},
     {label:'Prawa połać w połowie pierwotnej wysokości · od osi',before:width*Math.sqrt(3)/4,after:atElevation(height/2)},
-    {label:'Brama · prześwit przy podłożu',before:opening,after:actualOpening},
+    {label:'Brama · szerokość w siatce przy podłożu',before:opening,after:actualOpening},
     {label:'Brama · maksymalna wysokość otworu',before:doorHeight,after:newDoorHeight},
     ...holes.changes
   ];
@@ -240,11 +240,11 @@ function assemble(source,side,candidate) {
   }
   const changes=candidateDimensions(source,side,candidate);
   return {vertices,faces,groups,changes,steps:[
-    {group:'tyl',label:'Tylny szczyt',detail:'Ułóż pełny szczyt poziomymi rzędami trójkątów od podstawy do korony.'},
-    {group:'przod',label:'Szczyt z bramą',detail:'Pozostaw wolne pole bramy. Jej łuk biegnie schodkowo po całych bokach modułów.'},
-    {group:'kolebka-lewa',label:'Lewa połać',detail:'Połącz szczyty pasami. Cztery trójkąty tworzą jedno załamanie na polu '+mm(side)+' × '+mm(side)+' mm.'},
-    {group:'kolebka-prawa',label:'Prawa połać',detail:'Domknij kolebkę przy wspólnych krawędziach i pozostaw zaznaczone otwory.'}
-  ],notes:['Kolebka ma '+bays+' przęseł wzdłuż hali. Każde pole dachu składa się z czterech pełnych modułów. Wierzchołek fałdy leży '+mm(side/Math.SQRT2)+' mm od płaszczyzny jej czterech narożników.','Wymiary odnoszą się do węzłów siatki. Gładkie łuki szczytu i bramy zastępują odcinki trójkątnej siatki.',...holes.notes]};
+    {group:'tyl',label:'Tylny szczyt',detail:'Poziome rzędy trójkątów wypełniają szczyt od podstawy do korony.'},
+    {group:'przod',label:'Szczyt z bramą',detail:'Łuk bramy biegnie schodkowo po bokach trójkątów.'},
+    {group:'kolebka-lewa',label:'Lewa połać',detail:'Pasy biegną między szczytami. Cztery trójkąty tworzą jedno załamanie na polu '+mm(side)+' × '+mm(side)+' mm.'},
+    {group:'kolebka-prawa',label:'Prawa połać',detail:'Krawędź prawej połaci styka się z lewą. Zaznaczone otwory pozostają puste.'}
+  ],notes:['Kolebka ma '+bays+' przęseł wzdłuż hali. Każde pole dachu składa się z czterech pełnych trójkątów. Wierzchołek fałdy leży '+mm(side/Math.SQRT2)+' mm od płaszczyzny jej czterech narożników.','Wymiary odnoszą się do węzłów siatki. Gładkie łuki szczytu i bramy zastępują odcinki trójkątnej siatki.',...holes.notes]};
 }
 
 // For distance queries cache the direction and inverse squared length of each real edge.
@@ -334,8 +334,8 @@ function measureCandidate(c,ref,length,side) {
 }
 
 export function hallModules(state,side=300,{fit=true}={}) {
-  if(!(side>0&&Number.isFinite(side)))throw Error('Podaj dodatnią długość modułu.');
-  if(state.planeCuts?.some(c=>c.enabled)||state.meshMoves?.some(m=>m.offset?.some(v=>Math.abs(v)>1e-8)))throw Error('Obecny wariant kolebki wymaga pełnego przekroju. Cofnij cięcie lub przesunięcie powierzchni, aby rozłożyć moduły.');
+  if(!(side>0&&Number.isFinite(side)))throw Error('Podaj dodatnią długość boku pola.');
+  if(state.planeCuts?.some(c=>c.enabled)||state.meshMoves?.some(m=>m.offset?.some(v=>Math.abs(v)>1e-8)))throw Error('Obecny wariant kolebki wymaga pełnego przekroju. Cofnij cięcie lub przesunięcie powierzchni, aby rozłożyć siatkę.');
   const source=buildingGeometry('hala-kolebkowa',state);
   const original=createCandidate(state,source,side,initial,null);
   if(!fit)return assemble(source,side,original);
@@ -421,7 +421,7 @@ export function hallModules(state,side=300,{fit=true}={}) {
   }
   const result=assemble(source,side,best);
   result.fit={candidates:seen.size,previousMaxMM:previous.maxMM,previousRmsMM:previous.rmsMM,...metrics,previousRegions:previous.regions,
-    openingPolicy:'Brama zachowuje co najmniej dotychczasowe światło do wartości zadanej. Oba wymiary świetlika pozostają co najmniej tak blisko projektu jak w pierwszym układzie.',
+    openingPolicy:'Szerokość bramy w siatce zachowuje co najmniej wcześniejszy wymiar do wartości zadanej. Oba wymiary świetlika pozostają co najmniej tak blisko projektu jak w pierwszym układzie.',
     metricLabel:'Odległości w obu kierunkach od końców i środków krawędzi do porównywanego obrysu. Porównujemy przekrój szczytu, połowę przęsła, bramę, obrzeża świetlików i wszystkie wymiary z tabeli. RMS nadaje jednakową wagę każdemu obrysowi i grupie wymiarów z tabeli.'};
   return result;
 }
@@ -479,7 +479,7 @@ function refineAperture(c,reference,source,side,offsets){
     }
     if(mask)masks.set(key,mask);
   }
-  if(!removedPanels)throw Error('Wycięcie nie objęło pełnego modułu.');
+  if(!removedPanels)throw Error('Wycięcie nie objęło pełnego trójkąta.');
   for(const {ids:[a,b]} of edges.values())for(const [v,w] of [[a,b],[b,a]]){
     if(!rimNodes.has(v))rimNodes.set(v,[]);
     rimNodes.get(v).push(w);
@@ -493,5 +493,5 @@ function refineAperture(c,reference,source,side,offsets){
   const limits=k=>{const values=rimUV.map(p=>p[k]);return [Math.min(...values),Math.max(...values)];};
   const [u0,u1]=limits(0),[v0,v1]=limits(1);
   [v1-v0,u1-u0,(v0+v1-bays)/2,(u0+u1)/2].forEach((value,i)=>{holes.changes[i].after=value*side;});
-  holes.notes=['Świetlik pomija '+removedPanels+' pełnych modułów. Obrzeże prowadzi także po ukośnych krawędziach fałd. ¹Położenie źródłowe rzutowano na przekrój modułowy.'];
+  holes.notes=['Świetlik pomija '+removedPanels+' pełnych trójkątów. Obrzeże prowadzi także po ukośnych krawędziach fałd. ¹Położenie źródłowe rzutowano na przekrój modułowy.'];
 }

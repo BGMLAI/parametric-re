@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Jak z arkuszy tektury falistej powstaje rdzeń płyty. Przekroje styku trójkątnych modułów A/B i przykłady wymiennych paneli.">
+    <meta name="description" content="Jak powstaje rdzeń płyty z tektury falistej i jak łączą się identyczne bloczki o boku 300 mm. Zobacz naroże w 3D, okładziny i przeszklenia.">
     <title>Jak powstaje płyta · parametric.re</title>
     <link rel="stylesheet" href="architektura.css">
     <link rel="stylesheet" href="materialy.css?v=7e66ecb4eb">
@@ -19,12 +19,12 @@
       <header class="intro">
         <p class="back"><a href="index.html#materialy">← Materiały</a></p>
         <h1>Jak powstaje płyta</h1>
-        <p>Punktem wyjścia są całe arkusze tektury falistej z odzysku. Sklejamy je w blok, który można ciąć w poprzek warstw. Z odciętych fragmentów i dwóch okładzin powstaje płyta do rozkroju na elementy ściany. Jej projektowany format to <strong>1250 × 2500 mm</strong>.</p>
+        <p>W modelu P9 używamy jednego rodzaju bloczka o boku <strong>300 mm</strong> i grubości rdzenia <strong>75 mm</strong>. Poniżej pokazujemy pomysł na materiał rdzenia i wcześniejsze próby okładzin. Wykonanie z tej płyty całego bloczka wraz z wałkami i gniazdami wymaga przymiarki.</p>
       </header>
 
       <section>
         <h2>Od arkuszy do rdzenia</h2>
-        <p>Rdzeń to środkowa część płyty. Okładziny, czyli jej dwie zewnętrzne warstwy, zamykają go z obu stron. W proponowanym procesie przenosimy i obracamy cały sklejony fragment naraz.</p>
+        <p>W projekcie płyty o formacie <strong>1250 × 2500 mm</strong> między dwiema okładzinami znajduje się rdzeń ze sklejonych arkuszy tektury falistej z odzysku. Proponowany proces ma trzy etapy.</p>
         <ol>
           <li><strong>Klejenie bloku.</strong> Wałek rozprowadza cienką warstwę kleju na płaskiej stronie arkusza. Kolejne arkusze trafiają na stos w takiej orientacji, w jakiej są podawane. Równomierny docisk ma utrzymać płaskie powierzchnie w kontakcie i zachować wysokość fal.</li>
           <li><strong>Cięcie i obrót.</strong> Po związaniu kleju bloki tniemy na jednakowej grubości plastry. Każdy obracamy o ćwierć obrotu. Powierzchnia cięcia staje się szeroką stroną rdzenia, a odstęp między cięciami wyznacza jego grubość. Na tej powierzchni widać otwory tam, gdzie cięcie przecięło kanaliki w poprzek.</li>
@@ -41,45 +41,45 @@
       </section>
 
       <section>
-        <h2>Jak łączą się trójkąty A i B</h2>
-        <p>Wypukły profil jest częścią trójkąta. Wzdłuż boku wchodzi w podłużne gniazdo sąsiedniego modułu, a w narożu odpowiada mu profil kulisty. Wypukły bok i naroże zachowują pełny kształt. Po stronie wklęsłej otwieramy brzeg gniazda, żeby zostawić miejsce na obrót.</p>
-        <p>Pokazany model ruchu ma rozstaw naroży <strong>640 mm</strong>, grubość 160 mm i gniazdo o łuku <strong>144°</strong>, czyli 40% obwodu. W budynkach dobieramy rozmiar trójkątów do krzywizny i obrysu otworów. Grubość całej ogrzewanej przegrody rozpatrujemy w zakresie 30–40 cm. <a href="izolacja.html#grubosc-przegrody">Jak dobieramy grubość przegrody ↗</a></p>
-        <p>Przekrój i animacja pokazują geometrię krawędzi. Sposób wykonania tej geometrii w płycie warstwowej oraz zachowanie spoin pod obciążeniem wymagają osobnego sprawdzenia.</p>
-        <figure><a href="projekty/modul-ab64/#styk"><img src="projekty/modul-ab64/styk.webp" loading="lazy" alt="Przekrój CAD przez obły bok w gnieździe i miejscowe wybranie po stronie wklęsłej."></a><figcaption>Styk dwóch modułów A/B. <a href="projekty/modul-ab64/#model">Obróć komplet sześciu modułów w 3D ↗</a></figcaption></figure>
+        <h2>Jak połączyć dwa identyczne bloczki?</h2>
+        <p>Trójkątny bloczek P9 ma trzy jednakowe boki po <strong>300 mm</strong>. Każdy bok dzieli się na <strong>150 + 150 mm</strong>. Na pierwszej połowie jest wałek, na drugiej gniazdo. Ten sam układ powtarza się wokół całego trójkąta.</p>
+        <p>Ustaw obie sztuki zewnętrznym licem do góry. Obróć drugą w płaszczyźnie tak, żeby boki się spotkały. Na wspólnej krawędzi kierunki obiegu są przeciwne, więc wałek każdej sztuki trafia w gniazdo sąsiada.</p>
+        <p>Rdzeń w modelu ma grubość 75 mm. Pełny przekrój ściany zależy także od okładzin i izolacji. <a href="izolacja.html#grubosc-przegrody">Co wiemy o grubości ściany ↗</a></p>
+        <figure><a href="/#naroza"><img src="bloczek/klin-model.png" loading="lazy" alt="Zielone rdzenie bloczków pod zachodzącymi na siebie jasnymi płatami pokrycia."></a><figcaption>W modelu naroża odsuń płaty, żeby zobaczyć, gdzie pod nimi mieszczą się kliny. <a href="/#naroza">Obejrzyj węzły pięciu i sześciu bloczków ↗</a></figcaption></figure>
       </section>
 
       <section id="duze-panele">
-        <h2>Jak większy panel pokrywa kilka pól</h2>
+        <h2>Wcześniejsze studia większych okładzin</h2>
+        <p>W aktualnym modelu każdy bloczek P9 dostaje ten sam wykrój pokrycia. <a href="/#poszycie">Zobacz, jak płaty układają się na połaci ↗</a></p>
         <p>We wcześniejszym studium poszycia jeden trójkątny panel o boku <strong>60 cm</strong> przykrywał cztery płaskie pola o boku 30 cm. To przykład dla tego obrysu. Panel o zaokrąglonym brzegu albo o większej liczbie boków może sięgać na części sąsiednich pól.</p>
         <figure><a href="projekty/panel-60-na-siatce.svg"><img src="projekty/panel-60-na-siatce.svg" width="720" height="360" loading="lazy" alt="Trójkątny panel o boku 60 cm. Linie przerywane dzielą go na cztery równe pola o boku 30 cm."></a><figcaption>Widok prostopadle do lica. Pod panelem mieszczą się trzy trójkąty narożne i jeden odwrócony w środku.</figcaption></figure>
         <h3 id="modul-30-60">Porównanie pól 30 i 60 cm</h3>
-        <p>Na łagodnym łuku większe pola oznaczają mniej łączeń. Na płaskiej połaci cztery trójkąty o boku 30 cm mają razem taką samą powierzchnię jak jeden o boku 60 cm. Przy tym samym równomiernym nacisku na metr kwadratowy na jeden większy panel przypada cztery razy większa siła. Na tym samym łuku środek dłuższego boku leży dalej od prostej łączącej węzły.</p>
-        <p>Na wygładzonej <a href="modele/wstega-dwie-krzywizny/pierwotny.html">Wstędze</a> porównaliśmy odcinki długości 30 i 60 cm w tych samych miejscach i kierunkach. Mierzyliśmy, jak daleko powierzchnia odchodzi od prostej łączącej końce odcinka. W połowie spośród 2173 par wynik był nie większy niż <strong>1,9 mm dla 30 cm i 7,7 mm dla 60 cm</strong>. Próg obejmujący 95% wyników wyniósł odpowiednio 7,2 i 28,5 mm.</p>
-        <p>Dlatego 60 cm warto rozważyć na łagodnych fragmentach i przy większych wymiennych panelach. Przy ciasnych skrętach oraz wokół otworów łatwiej odwzorować kształt siatką 30 cm. Przy podwójnej krzywiźnie liczy się również to, czy arkusz daje się uformować w poprzek pola. Pomiary pokazują kształt. O nośności większego elementu decydują także jego sztywność i praca połączeń. <a href="https://web.mit.edu/hyperbook/Patrikalakis-Maekawa-Cho/node190.html">O gięciu płaskich arkuszy (MIT)</a>.</p>
+        <p>Na płaskiej połaci cztery trójkąty o boku 30 cm mają razem taką samą powierzchnię jak jeden o boku 60 cm. Na łuku znaczenie ma także to, jak daleko powierzchnia odchodzi od prostej łączącej końce odcinka.</p>
+        <p>W <a href="modele/wstega-dwie-krzywizny/pierwotny.html">pierwszym modelu Wstęgi</a> porównywaliśmy odcinki długości 30 i 60 cm w tych samych miejscach i kierunkach. Takie porównanie opisuje krzywiznę powierzchni. Dopasowanie okładziny do złożonej połaci wymaga jeszcze próby gięcia.</p>
+        <p>Bok 60 cm dotyczył wymiennej okładziny. Bok pojedynczego bloczka w siatce pod nią nadal ma 30 cm. <a href="https://web.mit.edu/hyperbook/Patrikalakis-Maekawa-Cho/node190.html">O gięciu płaskich arkuszy (MIT)</a>.</p>
         <h3>Jak panele zachodzą na siebie</h3>
         <p>Najpierw dwa panele dolnego rzędu zachodzą na siebie bokami. Potem na ich górne krawędzie nachodzi panel z rzędu wyżej. Jego dolny brzeg osłania również miejsce styku obu dolnych paneli.</p>
         <figure><a href="projekty/panele-zaklad-rzedow.svg"><img src="projekty/panele-zaklad-rzedow.svg" width="420" height="724" loading="lazy" alt="Panel z wyższego rzędu przykrywa oba dolne. Dwa dolne zachodzą na siebie z boku. Przekrój A–A pokazuje kolejność warstw."></a><figcaption>Widok od zewnątrz i przekrój przez zakład. Szerokość zakładu pozostaje do ustalenia.</figcaption></figure>
         <h3>Panel swobodnie podwieszony</h3>
         <p>Panel wisi na szkielecie. Wolny brzeg może odstawać od sąsiedniego lica.</p>
         <figure><a href="projekty/panel-swobodnie-podwieszony.svg"><img src="projekty/panel-swobodnie-podwieszony.svg" width="720" height="300" loading="lazy" alt="Schemat z boku. Strefa podwieszenia znajduje się u góry, dolna krawędź panelu odstaje od płaszczyzny za nim."></a><figcaption>Widok z boku. Sposób zawieszenia i zakres ruchu brzegu pozostają do opracowania.</figcaption></figure>
-        <p>W odrębnym układzie łuskowym element obejmuje dwa pola wzdłuż kierunku układania, a kolejny przesuwa się o jedno. W tym układzie przewidziano dwa mocowania przy górnej krawędzi.</p>
-        <details><summary>Większe elementy wielokątne</summary><p>W rozkroju próbnym arkusza 1250 × 2500 × 150 mm mieści się osiem regularnych sześciokątów. Każdy ma 500 mm między przeciwległymi, równoległymi bokami zewnętrznego lica. Obrysy zajmują 55,4% powierzchni arkusza. Pod krzywiznę kopuły wzajemne położenie płaszczyzn wyznacza osobny obrys każdej kasety.</p></details>
+        <details><summary>Dawna próba rozkroju kaset sześciokątnych</summary><p>W rozkroju próbnym arkusza 1250 × 2500 × 150 mm mieści się osiem regularnych sześciokątów. Każdy ma 500 mm między przeciwległymi, równoległymi bokami zewnętrznego lica. Obrysy zajmują 55,4% powierzchni arkusza. Pod krzywiznę kopuły wzajemne położenie płaszczyzn wyznacza osobny obrys każdej kasety.</p></details>
       </section>
 
       <section id="powierzchnie">
         <h2>Pola pełne i przeszklenia</h2>
         <dl>
-          <dt>Pola pełne A/B</dt><dd>Trójkąty spotykają się na krawędziach z wypukłym bokiem i otwartym gniazdem. Mniejsze pola łatwiej dopasować przy ciasnych zakrętach i otworach.</dd>
+          <dt>Pola pełne</dt><dd>W dachu i obu wariantach pawilonu każde pełne pole zajmuje jeden taki sam bloczek o boku 300 mm. <a href="/#budowle">Zobacz podział połaci ↗</a></dd>
           <dt>Przeszklenia</dt><dd>Przezroczyste pola i pasy okien doprowadzają światło do wnętrza. Kształt przeszklenia dobieramy do obrysu otworu i sąsiednich pól pełnych.</dd>
           <dt>Ściany ogrzewane</dt><dd>Układ małych pól wyznacza rytm elewacji, a grubość izolowanej przegrody zależy od przekroju całej ściany.</dd>
         </dl>
-        <h3>Wymienne panele zewnętrzne</h3>
-        <p>Ten sam trójkątny szkielet można pokryć panelami o różnych kształtach. Na rysunku zaokrąglony panel przechodzi przez kilka pól. Niżej widać trzy obrysy z atlasu pracowni. Kształt brzegu i wykończenie powierzchni dobieramy osobno. Panel może być płaski, wypukły, żebrowany, łuskowy lub perforowany.</p>
-        <figure><a href="projekty/wymienne-lica-na-szkielecie.svg"><img src="projekty/wymienne-lica-na-szkielecie.svg" width="760" height="538" loading="lazy" alt="Trójkątny szkielet pod panelem o zaokrąglonym brzegu. Poniżej kwadrat, pięciokąt i sześciokąt z atlasu pracowni."></a><figcaption>Obrys wymiennego panelu można dobrać niezależnie od siatki pod spodem.</figcaption></figure>
+        <h3>Wcześniejsze szkice okładzin zewnętrznych</h3>
+        <p>Na szkicu zaokrąglony panel przechodzi przez kilka pól. Niżej widać trzy obrysy z atlasu pracowni. Sposób mocowania tych okładzin do bloczków P9 pozostaje do sprawdzenia.</p>
+        <figure><a href="projekty/wymienne-lica-na-szkielecie.svg"><img src="projekty/wymienne-lica-na-szkielecie.svg" width="760" height="538" loading="lazy" alt="Trójkątny szkielet pod panelem o zaokrąglonym brzegu. Poniżej kwadrat, pięciokąt i sześciokąt z atlasu pracowni."></a><figcaption>Obrys okładziny nałożony na siatkę trójkątnych pól.</figcaption></figure>
       </section>
       <section id="okna">
         <h2>Jak wyglądają okna?</h2>
-        <p>W Dwóch pochylonych bryłach przeszklenia tworzą niskie pasy otwierające widok na wodę. Wstęga ma przezroczyste pola dopasowane do łuków. W modelach 3D można obejrzeć przebieg tych otworów względem pełnych trójkątów A/B. <a href="modele/dwie-bryly/">Dwie pochylone bryły ↗</a> · <a href="modele/r27-wstega/">Wstęga ↗</a></p>
+        <p>W Dwóch pochylonych bryłach niskie pasy okien otwierają widok na wodę. We Wstędze przezroczyste pola biegną wzdłuż łuków. Te dwa studia pokazują rozmieszczenie przeszkleń. Dopasowanie ram do bloczka P9 wymaga osobnego sprawdzenia. <a href="modele/dwie-bryly/">Dwie pochylone bryły ↗</a> · <a href="modele/r27-wstega/">Wstęga ↗</a></p>
         <details>
           <summary>Wcześniejsze studia przeszkleń</summary>
           <div class="window-samples">
@@ -91,20 +91,19 @@
       </section>
       <section id="szklo-z-odzysku">
         <h2>Drugie życie szyb i ram</h2>
-        <p>Rozważamy też wykorzystanie całych szyb z demontażu. W tym wariancie rozmiar odzyskanej szyby wyznacza wielkość pola. Ramę przerabiamy pod konkretną szybę i osadzamy ją ponownie.</p>
+        <p>W jednym ze studiów rozważamy wykorzystanie całych szyb z demontażu. Wymiary szyby wyznaczałyby obrys otworu. Osadzenie ramy i połączenie z sąsiednimi bloczkami wymagają osobnego projektu.</p>
       </section>
       <section id="drzwi-unoszone">
         <h2>Drzwi unoszone do góry</h2>
-        <p>W szklarni drzwi tworzy zakrzywiony fragment ściany. Po zamknięciu skrzydło podąża za obrysem budynku. Przy otwieraniu obraca się wokół osi przy górnej krawędzi i unosi nad wejście.</p>
-        <p>Takie otwieranie planujemy także w domach i lokalach. W każdym wejściu trzeba dobrać mocowanie do szkieletu i zostawić miejsce na ruch całego skrzydła. Sposób podtrzymania otwartych drzwi zależy od ich masy.</p>
+        <p>W modelu szklarni drzwi tworzy zakrzywiony fragment ściany. Po zamknięciu skrzydło podąża za obrysem budynku. Przy otwieraniu obraca się wokół osi przy górnej krawędzi i unosi nad wejście.</p>
+        <p>Animacja pokazuje ruch skrzydła. Do wykonania takich drzwi potrzebny jest jeszcze projekt mocowania i podtrzymania otwartego skrzydła.</p>
         <p><a href="modele/szklarnia/?widok=skrzydlo">Zobacz ruch drzwi w modelu szklarni</a></p>
       </section>
       <section id="zadruk-paneli">
         <h2>Kolor materiału i nadruk</h2>
-        <figure><a href="index.html#panel-elewacyjny"><img src="projekty/panel-na-domu/panel.webp?v=b7338aecb7" width="1280" height="1024" loading="lazy" alt="Błękit i biel na wypukłej kasecie z elewacji Owalu."></a><figcaption>Błękitna kaseta z Owalu. <a href="index.html#panel-elewacyjny">Zobacz ją na budynku</a>.</figcaption></figure>
-        <p>W płytach z recyklatu kolor pochodzi z tworzywa, które trafia do prasy. Każdy arkusz ma własny układ smug i drobin. Za dopłatą możesz wskazać kolory mieszanki.</p>
-        <p>Całą widoczną powierzchnię panelu można zadrukować według Twojego projektu. Wzór, ilustrację lub oznaczenia nanosimy drukiem cyfrowym albo transferem, czyli przeniesieniem grafiki z nośnika na panel. Technikę dobieramy do podłoża.</p>
-        <p>Na zamówienie dobieramy także inne materiały. Koszt elewacji zależy od ceny arkusza, liczby cięć i sposobu mocowania.</p>
+        <figure><a href="index.html#panel-elewacyjny"><img src="projekty/panel-na-domu/panel.webp?v=b7338aecb7" width="1280" height="1024" loading="lazy" alt="Błękit i biel na wypukłej kasecie z elewacji Owalu."></a><figcaption>Błękitna kaseta z wcześniejszego studium Owalu. <a href="index.html#panel-elewacyjny">Zobacz ją na budynku</a>.</figcaption></figure>
+        <p>W przykładach płyt z odzyskanego tworzywa widoczne smugi i drobiny tworzą wzór powierzchni. Kolor zależy od tworzywa użytego w danej partii.</p>
+        <p>Wśród pomysłów na wykończenie jest nadruk. Przyczepność i trwałość wzoru trzeba najpierw sprawdzić na próbce wybranej okładziny.</p>
         <p><a href="index.html#detale-plyt">Zobacz powierzchnie płyt w powiększeniu</a></p>
         <p><a href="projekty/formy-kafli/">Sześciokątne kafelki Precious Plastic i projekty form ↗</a></p>
       </section>

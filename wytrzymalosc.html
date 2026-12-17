@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Droga obciążenia od okładziny do podpór. Dwa przykłady obliczeń projektowych i wyniki badań opublikowanych dla tektury falistej.">
+    <meta name="description" content="Jak rozłożyć założone obciążenie na podpory? Przykłady obliczeń dla pojedynczych pól i wyniki badań tektury. Nośność powłoki z P9 wymaga prób.">
     <title>Wytrzymałość płyty · parametric.re</title>
     <link rel="stylesheet" href="architektura.css">
     <link rel="stylesheet" href="materialy.css">
@@ -19,39 +19,39 @@
       <header class="intro">
         <p class="back"><a href="index.html#materialy">← Materiały</a></p>
         <h1>Co przenosi obciążenie?</h1>
-        <p>Gdy wiatr naciska na ścianę, pierwsza ugina się jej powierzchnia. Żeby siła dotarła do konstrukcji, muszą współpracować okładziny, rdzeń, wzmocnione krawędzie i mocowania panelu.</p>
+        <p>Bloczek P9 ma bok <strong>300 mm</strong> i rdzeń grubości <strong>75 mm</strong>. W modelu sprawdzamy geometrię połączeń. Dopuszczalne obciążenie powłoki pozostaje do wyznaczenia.</p>
       </header>
 
       <section>
-        <h2>Dwie okładziny pracują razem</h2>
-        <p>Przy zginaniu jedna okładzina się rozciąga, a druga ściska. Rdzeń utrzymuje między nimi odstęp. Spoina przenosi siły, które próbują przesunąć jedną warstwę względem drugiej. Jeśli puści przy brzegu, okładziny tracą część tej współpracy. Przy punktowym nacisku osobnym ograniczeniem może być miejscowe zgniecenie tektury.</p>
+        <h2>Jak pracuje sklejona płyta?</h2>
+        <p>W uproszczonym modelu zginania sklejonej płyty jedna okładzina się rozciąga, a druga ściska. Rdzeń utrzymuje między nimi odstęp. Spoina przenosi siły, które próbują przesunąć warstwy względem siebie. Sztywność konkretnej płyty zależy od materiałów, ich rozmieszczenia i jakości spoin. Żeby ją wyznaczyć, trzeba zmierzyć ugięcie próbki przy znanym obciążeniu.</p>
       </section>
 
       <section>
-        <h2>Wcześniejsze obliczenia dla pól 30 i 60 cm</h2>
-        <p>W pierwszym przykładzie przyjęliśmy <strong>300 mm</strong> na każdy bok. Powierzchnia trójkąta równobocznego wynosi bok² × √3 ÷ 4. Dla boku 0,30 m otrzymujemy <strong>0,03897 m²</strong>. Przy równomiernym parciu prostopadłym do pola równym 1 kPa siła wynosi 1000 N/m² × 0,03897 m², czyli około <strong>39 N na panel</strong>. W modelu z trzema jednakowymi punktowymi oparciami w narożach na każde przypada około <strong>13 N</strong>. To obciążenie do przeniesienia w tym przykładzie. Nośność rzeczywistego połączenia zależy od jego wykonania.</p>
-        <h3>Wcześniejszy przykład porównawczy z bokiem 60 cm</h3>
-        <p>W obliczeniu przyjęliśmy równomierne parcie prostopadłe do trójkąta równobocznego. Przy <strong>1 kPa</strong>, czyli tysiącu niutonów na metr kwadratowy, na całe jego pole o powierzchni około 0,156 m² przypada <strong>156 N</strong>. Gdy panel opiera się w trzech narożach, symetria daje po <strong>52 N na każde oparcie</strong>.</p>
-        <p>Wyobraź sobie nacisk skupiony bliżej jednego naroża. Jeżeli obejmuje tylko narożną ćwiartkę pola, najbliższa podpora przyjmuje dwie trzecie siły działającej na tę ćwiartkę. W rzeczywistym połączeniu o rozkładzie decyduje też rozmiar powierzchni styku i geometria podpór. Podane siły mówią, czego wymaga ten scenariusz od oparć. Ich rzeczywista wytrzymałość wymaga pomiaru.</p>
-        <figure><a href="projekty/panel-na-domu/panel.webp?v=b7338aecb7"><img src="projekty/panel-na-domu/panel.webp?v=b7338aecb7" alt="Pojedyncza trójkątna kaseta z modelu Owalu z widoczną krawędzią." loading="lazy"></a><figcaption>Kaseta z elewacji Owalu. W obliczeniu pojedynczego pola przyjęliśmy trzy punktowe podpory w narożach.</figcaption></figure>
+        <h2>Ile siły przypada na jedno pole?</h2>
+        <p>Przyjmijmy przykładowe, równomierne parcie <strong>1 kPa</strong>, czyli 1000 N na metr kwadratowy. To założenie do porównania wielkości pól. Obciążenie dla konkretnej lokalizacji wymaga osobnego określenia.</p>
+        <p>Pole trójkąta równobocznego o boku 300 mm wynosi 0,30² × √3 ÷ 4 ≈ <strong>0,03897 m²</strong>. Siła prostopadła do płaskiego pola wynosi wtedy około <strong>39 N</strong>. Gdyby trójkąt spoczywał na trzech jednakowych punktowych podporach w narożach, każda z nich przenosiłaby około <strong>13 N</strong>. W powłoce P9 siły mogą przechodzić także przez krawędzie. Rozkład sił w złączach pozostaje do sprawdzenia.</p>
+        <h3>Wcześniejsze porównanie z okładziną 60 cm</h3>
+        <p>Jedna płaska okładzina o boku 60 cm przykrywałaby cztery pola o boku 30 cm. Przy tym samym założonym parciu na powierzchnię 0,156 m² przypadałoby około <strong>156 N</strong>. Bok bloczka pod okładziną pozostaje równy 300 mm.</p>
+        <figure><a href="/#budowle"><img src="bloczek/budowle-model.png" alt="Siatka trójkątnych pól na dachu i ścianach pawilonu z wejściem." loading="lazy"></a><figcaption>W każdym polu mieści się ten sam bloczek. Przy wejściu część boków pozostaje wolna. <a href="/#budowle">Zobacz, jak zmienia się układ przy otworze ↗</a></figcaption></figure>
       </section>
 
       <section>
-        <h2>Arkusz oparty w dwóch miejscach</h2>
-        <p>Drugi przykład dotyczy pełnego arkusza o szerokości 1,25 m z wcześniejszego wariantu żebrowego B. Podpieramy go wzdłuż dwóch linii oddalonych o <strong>2,40 m</strong>. Parcie 1 kPa działa na 3 m² pomiędzy nimi. Każda podpora musi więc przejąć <strong>1,50 kN</strong>, czyli 1500 N. W połowie rozpiętości moment zginający, czyli miara działania siły z uwzględnieniem jej ramienia, wynosi <strong>0,90 kN·m</strong>.</p>
-        <p>Ten rachunek pomija ciężar własny. Pokazuje, jak rozstaw podpór wpływa na obciążenie, które muszą przenieść przekrój i połączenia. Dopuszczalnego obciążenia domu ani ugięcia płyty z ciętych bloków nie określiliśmy tym obliczeniem.</p>
+        <h2>Osobny przykład dla dużego arkusza</h2>
+        <p>We wcześniejszym obliczeniu dla arkusza o szerokości 1,25 m przyjęliśmy dwie linie podparcia oddalone o 2,40 m. Parcie 1 kPa działało na 3 m² pomiędzy nimi. Przy swobodnym podparciu reakcja na każdej linii wynosiła <strong>1,50 kN</strong>, czyli 1500 N. Moment zginający w połowie rozpiętości wynosił <strong>0,90 kN·m</strong>.</p>
+        <p>Rachunek pomija ciężar własny. Jego wyniki dotyczą wyłącznie arkusza o podanych wymiarach i przyjętego rozstawu podpór.</p>
       </section>
 
       <section>
         <h2>Co zmierzono na próbkach</h2>
-        <p>M. Abu-Saleem i J. M. Gattas skleili rdzenie z tektury falistej, dodali okładziny ze sklejki i obciążyli belki w próbie zginania czteropunktowego. Belka leżała na dwóch podporach, a badacze przykładali obciążenie w dwóch miejscach pomiędzy nimi. W badanych belkach o zachowaniu pod obciążeniem decydowały przede wszystkim drewniane okładziny. To istotny punkt odniesienia dla procesu klejenia bloku. U nas okładziny mogą zawierać tworzywo z odzysku, więc potrzeba danych dla innej spoiny i innego materiału. <a href="https://doi.org/10.1016/j.engstruct.2024.117678">Engineering Structures, tom 305, 2024, artykuł 117678</a>.</p>
+        <p>M. Abu-Saleem i J. M. Gattas skleili rdzenie z tektury falistej, dodali okładziny ze sklejki i obciążyli belki w próbie zginania czteropunktowego. Belka leżała na dwóch podporach, a badacze przykładali obciążenie w dwóch miejscach pomiędzy nimi. W badanych belkach o zachowaniu pod obciążeniem decydowały przede wszystkim drewniane okładziny. To istotny punkt odniesienia dla procesu klejenia bloku. Wykorzystanie tworzywa z odzysku wymagałoby sprawdzenia okładzin i spoin na nowych próbkach. <a href="https://doi.org/10.1016/j.engstruct.2024.117678">Engineering Structures, tom 305, 2024, artykuł 117678</a>.</p>
         <p>Jerzy F. Łątka i współautorzy podają wyniki rozciągania pięciowarstwowej tektury falistej BC o grubości 6,01 mm. Średnia wytrzymałość wyniosła <strong>14,0 MPa wzdłuż fali</strong> i <strong>16,7 MPa w poprzek fali</strong>. MPa to jednostka naprężenia, czyli siły przypadającej na powierzchnię przekroju próbki. Badano rozrywanie arkusza w jego płaszczyźnie. Zgniatanie rdzenia i zginanie całej płyty to inne próby. <a href="https://www.mdpi.com/1996-1944/18/17/4134#table_body_display_materials-18-04134-t001">Materials, tom 18, 2025, artykuł 4134, tabela 1</a>.</p>
       </section>
 
       <section>
         <h2>Od obliczenia do ściany domu</h2>
-        <p>W modelu ruchu A/B sprawdziliśmy ułożenie i miejsca zetknięcia się brył o rozstawie naroży 640 mm i grubości 160 mm. W budynkach dobieramy mniejsze pola do krzywizny powłoki. Rachunki dla pojedynczych pól 30 i 60 cm pomagają porównać obciążenie elementu. Nośność całego układu A/B wymaga próby na gotowym złożeniu. <a href="projekty/modul-ab64/#model">Zobacz ruch złącza A/B ↗</a></p>
-        <p>Dla naszej płyty pozostają do ustalenia ugięcie pod obciążeniem, przyczepność okładziny do tekturowego rdzenia i zachowanie obłej krawędzi A/B oraz jej gniazda. Szczególne znaczenie mają wilgoć oraz długotrwałe obciążenie. O tym, ile może przenieść gotowa ściana, decyduje także pierwsze miejsce, które zaczyna się zgniatać, rozwarstwiać lub wysuwać z mocowania.</p>
+        <p>Dach i oba warianty pawilonu złożyliśmy w modelu z identycznych bloczków P9 o boku <strong>300 mm</strong>. Każdy bok ma ten sam podział <strong>150 + 150 mm</strong> na wałek i gniazdo. W widoku 3D widać, gdzie trójkąty leżą w jednej płaszczyźnie, a gdzie łączą się pod kątem. <a href="/#budowle">Obejrzyj grzbiety i wolne krawędzie ↗</a></p>
+        <p>W przykładzie z trzema podporami obliczyliśmy siły dla pojedynczego pola. W powłoce trzeba ustalić, jak złącza przekazują obciążenie na kolejne bloczki i podpory. Na próbkach pozostaje zmierzyć ugięcie, przyczepność okładzin do tektury i odkształcenia wałka oraz gniazda, również przy zawilgoceniu i długotrwałym obciążeniu. Nośność całego złożenia pozostaje niepotwierdzona.</p>
       </section>
       <nav aria-label="Więcej o materiale"><a href="plyta.html">Jak powstaje płyta</a><a href="izolacja.html">Izolacja cieplna</a><a href="biomimetyka.html">Biomimetyka konstrukcji</a><a href="index.html#materialy">Wróć do materiałów</a></nav>
     </main>

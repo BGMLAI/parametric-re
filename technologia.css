@@ -5,35 +5,31 @@
 .re-steps span{font:600 11px/1 'Courier New',monospace;text-transform:uppercase;letter-spacing:.5px;color:var(--leaf)}
 .re-lab .re-steps a:is(:hover,[aria-expanded=true]){background:var(--leaf);color:#163d34}
 .re-lab .re-steps a:is(:hover,[aria-expanded=true]) span{color:inherit}
-.re-lab .re-step-link{font-weight:bold;text-underline-offset:4px;color:var(--leaf)}
-.re-lab .re-step-link:hover{color:white}
-#re-stage[hidden],#re-stage .re-stage-options[hidden]{display:none}
+#re-stage[hidden]{display:none}
 #re-stage{margin-top:24px;border-radius:14px;overflow:hidden;background:var(--paper);color:#14382e;scroll-margin-top:12px}
 #re-stage .re-stage-top{display:flex;align-items:center;gap:12px;padding:16px 2.45%;flex-wrap:wrap;border-bottom:1px solid #12382d33}
 #re-stage h3{margin:0 auto 0 0;font:700 clamp(21px,2.4vw,36px)/1.1 var(--display);letter-spacing:-.045em;color:inherit}
 #re-stage .re-stage-top a,#re-stage button{font:600 14px/1.3 Arial,sans-serif;color:inherit;text-underline-offset:4px}
 #re-stage button{border:1px solid #96a99f;border-radius:100px;background:none;min-height:42px;padding:8px 14px;cursor:pointer}
 #re-stage button:hover{color:white;background:var(--ink)}
-#re-stage .re-stage-options{display:flex;gap:4px;margin:12px 2.45% 0;padding:4px;width:fit-content;background:#e1e9df;border-radius:28px}
-#re-stage .re-stage-options a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:22px;padding:8px 20px;font:bold 15px/1.2 Arial,sans-serif;text-decoration:none;color:#14382e}
-#re-stage .re-stage-options a:hover{background:#f9fff3}
-#re-stage .re-stage-options a[aria-current=true]{background:#143f35;color:#fff}
 #re-stage p{color:inherit;margin:18px}
 #re-stage iframe{border:0;width:100%;display:block;background:var(--paper)}
 #re-stage :focus-visible{outline:3px solid #d45e2a}
-@media(max-width:919px){.re-lab .re-steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}}
+.re-lab p+p{margin-top:12px}
+@media(max-width:919px){.re-lab .re-steps a:last-child{grid-column:1/-1}.re-lab .re-steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}}
 @media(min-width:560px) and (max-width:919px){
  .re-lab .re-steps a{display:grid;grid-template-columns:40% 1fr;grid-template-rows:1fr 1fr;gap:7px;padding:7px;align-items:start;font-size:clamp(14px,2vw,17px)}
  .re-steps img{grid-row:span 2;align-self:center}
  .re-steps span{align-self:end}
 }
 @media(max-width:559px){
+ .re-lab .re-steps a:last-child{display:grid;grid-template-columns:47% auto;align-content:center;align-items:end}
+ .re-lab .re-steps a:last-child img{grid-row:span 2}
+ .re-lab .re-steps a:last-child b{align-self:start}
  .re-lab .re-steps a{gap:9px;padding:5px 5px 11px}.re-steps b,.re-steps span{padding:0 3px}.re-steps span{font-size:10px}
 }
 @media(max-width:620px){
  #re-stage{margin-inline:calc(-1 * clamp(20px,4vw,64px));border-radius:8px}
  #re-stage h3{width:100%}#re-stage .re-stage-top{justify-content:space-between;padding:15px 4%}
  #re-stage .re-stage-top a,#re-stage button{font-size:13px}
- #re-stage .re-stage-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 3% 0;width:auto;gap:2px}
- #re-stage .re-stage-options a{padding:5px 2px;font-size:clamp(13px,4vw,14px);text-align:center;text-wrap:balance}
 }

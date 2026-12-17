@@ -81,7 +81,7 @@ function sourceEdgeRange(surface){
 export function installTriangleUI(dialog) {
   if(dialog.parametricMeshSettings || !dialog.open)return;
   const controls=element("div");controls.className="ptri-controls";
-  const label=element("label","Bok trójkąta (mm)");
+  const label=element("label","Bok pola siatki (mm)");
   const side=element("input");side.type="number";side.step="any";side.inputMode="decimal";
   side.dataset.triangleSide="";label.append(side);
   const generate=button("Generuj trójkąty",()=>start());generate.dataset.meshGenerate="";
@@ -97,7 +97,7 @@ export function installTriangleUI(dialog) {
   const supportsModules=typeof dialog.parametricModuleInput === 'function';
   const moduleSelected=()=>supportsModules && side.valueAsNumber === 300;
   if (supportsModules) side.value='300';
-  function nameAction() { generate.textContent=moduleSelected()?'Dopasuj kształt do modułów 30 cm':'Generuj trójkąty'; }
+  function nameAction() { generate.textContent=moduleSelected()?'Dopasuj kształt do siatki 30 cm':'Generuj trójkąty'; }
   syncPresets();nameAction();
   const sourceOnly=button("Sprawdź samą powierzchnię",()=>start(false,true));sourceOnly.hidden=true;
   const show=button("Pokaż siatkę",showResult);show.hidden=true;
@@ -155,7 +155,7 @@ export function installTriangleUI(dialog) {
     revealWhenReady=true;
     controls.scrollIntoView({block:"nearest",inline:"nearest"});
     side.focus({preventScroll:true});
-    if(!worker)status.textContent=moduleSelected()?"Wybierz „Dopasuj kształt do modułów 30 cm”, aby porównać bryłę z układem pełnych pól i docinek.":"Wybierz 30 cm, 60 cm lub wpisz własną długość boku, a następnie wygeneruj trójkąty.";
+    if(!worker)status.textContent=moduleSelected()?"Wybierz „Dopasuj kształt do siatki 30 cm”, aby porównać bryłę z układem pełnych pól i fragmentów przy brzegach.":"Wybierz 30 cm, 60 cm lub wpisz własną długość boku pola. Wymiar dotyczy tylko siatki.";
   };
   if(supportsModules) dialog.openModuleExample=()=>{side.value='300';syncPresets();nameAction();start();};
   dialog.restoreParametricMesh=settings=>{
@@ -199,8 +199,8 @@ export function installTriangleUI(dialog) {
             fitApplied=savedSettings ? savedSettings.applied===true : true;
           }
           result.vertices=dialog.placeParametricModules(result.vertices);
-          show.textContent="Otwórz plan montażu";
-          status.textContent=num.format(result.faces.length)+" pełnych trójkątów 30 cm"+(result.extraPieceCount ? " i "+num.format(result.extraPieceCount)+" docinek brzegowych" : "")+".";
+          show.textContent="Otwórz podgląd siatki";
+          status.textContent=num.format(result.faces.length)+" pełnych trójkątów 30 cm"+(result.extraPieceCount ? " i "+num.format(result.extraPieceCount)+" fragmentów przy brzegach" : "")+".";
           if(!restoring || revealWhenReady){revealWhenReady=false;showResult();}
           return;
         }
@@ -228,8 +228,8 @@ export function installTriangleUI(dialog) {
           host.querySelector('button[type="submit"]').click();
         });
         heading.append(apply);
-      }else heading.append(button("Dopasuj kształt do modułów 30 cm",()=>start()));
-      view.append(button("Zapisz projekt z planem montażu",()=>{
+      }else heading.append(button("Dopasuj kształt do siatki 30 cm",()=>start()));
+      view.append(button("Zapisz projekt z siatką",()=>{
         fitApplied=isFitted(result);
         saveProject();
       }));
@@ -315,12 +315,12 @@ export function installTriangleUI(dialog) {
             onRotate:(yaw,pitch)=>{for(const sibling of previews)if(sibling!==current)sibling.setAngles(yaw,pitch);}});
           previews.push(current);
           if(!source)meshPreview=current;
-          spanTerm.textContent=flat?"Wymiary płaskiego arkusza X × Y":source?"Rozpiętość bryły wyjściowej X × Y × Z":"Rozpiętość siatki X × Y × Z";
+          spanTerm.textContent=flat?"Rozpiętość płaskiej siatki X × Y":source?"Rozpiętość bryły wyjściowej X × Y × Z":"Rozpiętość siatki X × Y × Z";
           spanValue.textContent=(flat?current.extent.slice(0,2):current.extent).map(n=>num.format(n)).join(" × ")+" mm";
         }catch(error){pane.append(element("p",error.message));}
       }
     }
-    view.append(header,summary);
+    view.append(header,summary,element("p","Siatka opisuje powierzchnię bez grubości i złączy. Liczba trójkątów nie określa liczby bloczków potrzebnych do budowy."));
     if(Number.isFinite(result.shapeToMeshMM)&&Number.isFinite(result.meshToShapeMM)){
       view.append(element("p","Od bryły do siatki: "+mmError(result.shapeToMeshMM)+" · Od siatki do bryły: "+mmError(result.meshToShapeMM)));
     }

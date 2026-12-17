@@ -68,7 +68,7 @@ function dimensions(changes) {
 function moduleLookup(plan, choose, reveal) {
   const box = el('details', undefined, 'mod-lookup');
   box.dataset.moduleLookup = '';
-  box.append(el('summary', 'Połączenia jednego trójkąta'));
+  box.append(el('summary', 'Sąsiedzi jednego trójkąta'));
   const search = el('div', undefined, 'mod-nav');
   const label = el('label', 'Numer pola (1–' + plan.faces.length + ')');
   const input = el('input');
@@ -108,7 +108,7 @@ function moduleLookup(plan, choose, reveal) {
   const steps = new Map(plan.steps.map((step, index) => [step.group, (index + 1) + '. ' + step.label]));
   function update(index) {
     input.value = String(index + 1);
-    heading.textContent = 'Pole ' + (index + 1) + ' · Etap ' + steps.get(plan.groups[index]);
+    heading.textContent = 'Pole ' + (index + 1) + ' · Widok ' + steps.get(plan.groups[index]);
     nodes.replaceChildren(...plan.faces[index].map((vertex, corner) => {
       const position = plan.vertices[vertex].map(value => number.format(value / 10)).join(' / ');
       const node = el('li');
@@ -118,7 +118,7 @@ function moduleLookup(plan, choose, reveal) {
     controls.forEach((neighbor, edge) => {
       const target = plan.neighbors[index][edge];
       neighbor.disabled = target < 0;
-      neighbor.textContent = plan.extraTriangles ? 'Krawędź przy docince, szwie lub otworze' : 'Wolny brzeg';
+      neighbor.textContent = plan.extraTriangles ? 'Krawędź przy fragmencie pola, szwie lub otworze' : 'Wolny brzeg';
       if (target >= 0) {
         const face = plan.faces[index];
         const farId = plan.faces[target].find(vertex => !face.includes(vertex));
@@ -192,17 +192,17 @@ export function showModulePlan(host, plan, source, onBack) {
   addStyle();
   const section = el('section', undefined, 'mod-plan');
   section.dataset.modulePlan = '';
-  const title = el('h2', 'Układ modułów ' + cm(plan.side ?? 300));
+  const title = el('h2', 'Siatka · bok pola ' + cm(plan.side ?? 300));
   title.tabIndex = -1;
   const heading = el('header', undefined, 'mod-heading');
   heading.append(title, button('Wróć do kształtu', onBack));
-  section.append(heading);
+  section.append(heading, el('p', 'Siatka pokazuje kształt bryły. Pola nie uwzględniają grubości bloczka 75 mm ani połączeń. Kolejność widoków służy wyłącznie do oglądania modelu.', 'mod-hint'));
   const smooth = Array.isArray(plan.extraTriangles);
   if (smooth) {
     const box = el('div', undefined, 'mod-fit');
     box.dataset.moduleFit = '';
     box.append(el('strong', number.format(plan.faces.length) + ' pełnych trójkątów 30 cm · ' +
-      number.format(plan.extraPieceCount) + ' docinek'), el('p',plan.fitSummary));
+      number.format(plan.extraPieceCount) + ' fragmentów przy brzegach'), el('p',plan.fitSummary));
     section.append(box);
   } else if (plan.fit) {
     const fit = plan.fit, box = el('div', undefined, 'mod-fit');
@@ -217,7 +217,7 @@ export function showModulePlan(host, plan, source, onBack) {
       el('p','RMS odchyłek: ' + cm(fit.previousRmsMM) + ' → ' + cm(fit.rmsMM) + '.'));
     if (fit.openingPolicy) details.append(el('p',fit.openingPolicy));
     const worst = fit.worstFeature || fit.regions?.find(region => Math.abs(region.maxMM-fit.maxMM)<1e-6)?.label;
-    const caption = 'Układ początkowy → wybrany układ modułów 30 cm.';
+    const caption = 'Układ początkowy → wybrana siatka 30 cm.';
     box.append(errorSummary,el('p',worst ? caption + ' Miejsce pomiaru: ' + worst + '.' : caption),details);
     section.append(box);
   }
@@ -236,7 +236,7 @@ export function showModulePlan(host, plan, source, onBack) {
     trimIds.set(face,plan.extraPieceIds[i]);
   });
   const modes = groupLabel(el('div', undefined, 'mod-modes'), 'Widok modelu');
-  const single = button('Moduły', () => selectMode(false));
+  const single = button('Siatka', () => selectMode(false));
   const paired = button('Porównaj z bryłą', () => selectMode(true));
   single.dataset.moduleMode = 'assembly';
   paired.dataset.moduleMode = 'compare';
@@ -250,7 +250,7 @@ export function showModulePlan(host, plan, source, onBack) {
     });
     joints.setAttribute('aria-pressed','true');
     modes.append(joints);
-    const toggle = button('Wyróżnij docinki', () => {
+    const toggle = button('Wyróżnij fragmenty brzegowe', () => {
       highlightCuts = !highlightCuts;
       toggle.setAttribute('aria-pressed',String(highlightCuts));
       assemblyView?.setHighlightCuts(highlightCuts);
@@ -263,11 +263,11 @@ export function showModulePlan(host, plan, source, onBack) {
   const before = el('figure');
   const after = el('figure');
   before.append(el('figcaption', 'Bryła wyjściowa'));
-  const caption = el('figcaption', 'Projekt z modułów');
+  const caption = el('figcaption', 'Siatka koncepcyjna');
   after.append(caption);
   stage.append(before, after);
   const stageBar = el('div', undefined, 'mod-stagebar');
-  const instruction = plan.neighbors ? 'Przeciągnij bryłę, aby ją obrócić. Dotknij trójkąta, aby sprawdzić połączenia.' : 'Przeciągnij bryłę, aby ją obrócić.';
+  const instruction = plan.neighbors ? 'Przeciągnij bryłę, aby ją obrócić. Dotknij trójkąta, aby zobaczyć sąsiednie pola.' : 'Przeciągnij bryłę, aby ją obrócić.';
   stageBar.append(modes, el('span', instruction, 'mod-hint'));
 
   const stages = el('section', undefined, 'mod-steps');
@@ -275,7 +275,7 @@ export function showModulePlan(host, plan, source, onBack) {
   select.dataset.moduleStep = '';
   select.add(new Option('Cały model', '-1'));
   plan.steps.forEach((step, index) => select.add(new Option((index + 1) + '. ' + step.label, String(index))));
-  const menuLabel = el('label', 'Etap składania');
+  const menuLabel = el('label', 'Część modelu');
   menuLabel.append(select);
   const prev = button('Poprzedni', () => setStep(stepIndex - 1));
   const next = button('Rozpocznij', () => setStep(stepIndex + 1));
@@ -284,7 +284,7 @@ export function showModulePlan(host, plan, source, onBack) {
   const isolate = el('input');
   isolate.type = 'checkbox';
   const isolateLabel = el('label', undefined, 'mod-isolate');
-  isolateLabel.append(isolate, document.createTextNode('Pokaż tylko ten etap'));
+  isolateLabel.append(isolate, document.createTextNode('Pokaż tylko tę część'));
   const counts = el('strong');
   counts.dataset.moduleCount = '';
   const detail = el('p');
@@ -306,8 +306,10 @@ export function showModulePlan(host, plan, source, onBack) {
     section.append(notes);
   }
   const note = el('p', 'To studium podziału powierzchni. Bok pola i prześwity mierzymy między węzłami. Rzeczywiste światło otworów zależy od zastosowanych paneli i połączeń.', 'mod-hint');
-  const mechanism = el('a', 'Zobacz aktualny mechanizm A/B 64 × 16 cm');
-  mechanism.href = new URL('../../../projekty/modul-ab64/#model', import.meta.url).href;
+  const mechanism = el('a', 'Zobacz bloczek 300 mm i podział boku 150 + 150 mm ↗');
+  mechanism.href = new URL('../../../#naroza', import.meta.url).href;
+  mechanism.target = '_blank';
+  mechanism.rel = 'noopener';
   note.append(' ', mechanism);
   section.append(note);
   host.append(section);
@@ -417,20 +419,20 @@ export function showModulePlan(host, plan, source, onBack) {
       const currentFaces = stepFaces.get(step.group);
       const throughStep = plan.steps.slice(0, stepIndex + 1).flatMap(s => stepFaces.get(s.group));
       displayed = isolate.checked ? currentFaces : throughStep;
-      counts.textContent = 'W tym etapie ' + number.format(currentFaces.length) + ' szt. · Łącznie ' +
-        number.format(throughStep.length) + ' z ' + number.format(total) + ' szt.';
+      counts.textContent = 'Pola w tej części · ' + number.format(currentFaces.length) + ' · Łącznie ' +
+        number.format(throughStep.length) + ' z ' + number.format(total) + ' pól';
       if (smooth) {
         trims = isolate.checked ? trimsByGroup.get(step.group) :
           plan.steps.slice(0,stepIndex+1).flatMap(s => trimsByGroup.get(s.group));
         counts.textContent = 'Widoczne pełne pola: ' + number.format(displayed.length) + ' z ' + number.format(total) +
-          ' · Docinki: ' + number.format(new Set(trims.map(face => trimIds.get(face))).size) + ' z ' + number.format(plan.extraPieceCount);
+          ' · Fragmenty brzegowe: ' + number.format(new Set(trims.map(face => trimIds.get(face))).size) + ' z ' + number.format(plan.extraPieceCount);
       }
       detail.textContent = step.detail;
-      caption.textContent = (isolate.checked ? 'Etap ' : 'Po etapie ') + (stepIndex + 1) + ' · ' + step.label;
+      caption.textContent = (isolate.checked ? 'Widok ' : 'Widoki do ') + (stepIndex + 1) + ' · ' + step.label;
     } else {
       counts.textContent = 'Liczba trójkątów równobocznych · ' + number.format(total);
       detail.textContent = '';
-      caption.textContent = 'Projekt z modułów';
+      caption.textContent = 'Siatka koncepcyjna';
     }
     after.dataset.visibleFaces = String(displayed.length);
     assemblyView?.destroy();

@@ -152,7 +152,7 @@ function scorePlan(p,state) {
     sample(x-(end-.5)*opening,'Oba portale • położenie ościeża');
   }
   const clearPortalWidth=p.position(p.gateLeft+p.gateCount,0,0)[0]-p.position(p.gateLeft,0,1)[0];
-  sample(clearPortalWidth-opening,'Oba portale • wspólna szerokość w świetle');
+  sample(clearPortalWidth-opening,'Oba portale • wspólna szerokość w siatce');
   sample(p.doorRows*p.rise-Math.min(2250,.76*height*.86),'Oba portale • wysokość przejścia');
   sample(streetLeftMax+width/2,'Zachodnia elewacja • największe cofnięcie od obrysu projektu');
   sample(-width/2-streetLeftMin,'Zachodnia elewacja • skrajne wysunięcie na zachód');
@@ -223,15 +223,15 @@ function closestLayout(state,side,original) {
   }
   return {plan:best, fit:{candidates:count,previousMaxMM:previous.max,maxMM:score.max,
     previousRmsMM:previous.rms,rmsMM:score.rms,samples:score.samples,worstFeature:score.worstFeature,
-    metricLabel:'Wysokości węzłów połaci i uskoków, odsunięcia ścian od obrysów, wymiary zewnętrzne oraz światło dziedzińca i portali. Prześwity zachowują wymagany wymiar lub wcześniejszy osiągnięty, gdy był mniejszy.'}};
+    metricLabel:'Wysokości węzłów połaci i uskoków, odsunięcia ścian od obrysów, wymiary zewnętrzne oraz rozpiętość dziedzińca i portali w siatce. Porównanie dotyczy odległości między węzłami.'}};
 }
 
 export function pavilionModules(state, side = 300, {fit=true} = {}) {
-  if (side !== 300) throw Error('Ten wariant pawilonu wykorzystuje moduł o boku 300 mm.');
+  if (side !== 300) throw Error('Siatka tego wariantu pawilonu wymaga pól o boku 300 mm.');
   const movesGeometry = edit => !Array.isArray(edit.offset) || edit.offset.some(n => Math.abs(n)>1e-8);
   if (state.surfaceEdits?.some(e => e.type==='hole' || movesGeometry(e)) ||
       state.meshMoves?.some(movesGeometry) || state.planeCuts?.some(c=>c.enabled !== false)) {
-    throw Error('Wariant modułowy pawilonu wymaga bryły bez indywidualnych cięć, otworów i przesunięć siatki. Zachowaj edytowany projekt i utwórz wariant z jego czterech wymiarów.');
+    throw Error('Siatka pawilonu wymaga bryły bez indywidualnych cięć, otworów i przesunięć siatki. Zachowaj edytowany projekt i utwórz wariant z jego czterech wymiarów.');
   }
   const {width, length, height, opening} = state;
   if (![width,length,height,opening].every(Number.isFinite) || width<2400 || length<2400 || height<1400 ||
@@ -312,9 +312,9 @@ export function pavilionModules(state, side = 300, {fit=true} = {}) {
   const roofChange=(label,amount,point)=>({...delta(label,0,amount),...(point?{point,originalPoint:[point[0],point[1],point[2]-amount]}:{})});
   return {vertices,faces,groups,clearances,...(fitted?{fit:fitted.fit}:{}),
     steps:[
-      {group:'elewacje',label:'Obwód zewnętrzny',detail:'Układaj kolejne pasy trójkątów od podstawy. Zostaw przejście w południowej elewacji.'},
-      {group:'dziedziniec',label:'Obwód dziedzińca',detail:'Powtórz układ pasów wokół pustego środka. Drugi portal leży na osi pierwszego.'},
-      {group:'dach',label:'Cztery skrzydła dachu',detail:'Połącz oba obwody pasami od okapu ku dziedzińcowi. Kolejne poziomy łączą skośne rzędy pełnych modułów.'}
+      {group:'elewacje',label:'Obwód zewnętrzny',detail:'Pasy trójkątów biegną nad podstawą. W południowej elewacji widać przejście.'},
+      {group:'dziedziniec',label:'Obwód dziedzińca',detail:'Pasy otaczają dziedziniec. Drugi portal leży na osi pierwszego.'},
+      {group:'dach',label:'Cztery skrzydła dachu',detail:'Od okapu ku dziedzińcowi biegną skośne rzędy trójkątów.'}
     ],
     changes:[
       delta('Szerokość obrysu zewnętrznego',width,xMax-xMin),
@@ -323,7 +323,7 @@ export function pavilionModules(state, side = 300, {fit=true} = {}) {
       delta('Zachodnia elewacja • skrajne wysunięcie na zachód',0,-width/2-ranges.leftMin),
       delta('Dziedziniec • wolna szerokość między uskokami',.46*width,bounds.east-bounds.west),
       delta('Dziedziniec • wolna długość między uskokami',.44*length,bounds.north-bounds.south),
-      delta('Oba portale • wspólna szerokość w świetle',opening,(p.gateCount-.5)*side),
+      delta('Oba portale • wspólna szerokość w siatce',opening,(p.gateCount-.5)*side),
       delta('Oba portale • wysokość przejścia',Math.min(2250,.76*height*.86),p.doorRows*p.rise),
       delta('Okap zewnętrzny • wysokość',.76*height,fit ? ranges.eaveMin : p.eave*p.rise),
       delta('Dach przy dziedzińcu • najwyższy poziom',height,fit ? ranges.crownMax : p.crown*p.rise),
@@ -331,6 +331,6 @@ export function pavilionModules(state, side = 300, {fit=true} = {}) {
       roofChange('Dach • największe obniżenie w porównanych węzłach',bounds.roofDown,roofLowPoint)
     ],
     notes:['Rzut zachowuje cztery skrzydła i dwa przejścia od południa. Boki od wschodu i zachodu mają zębaty obrys. W pionie kolejne pasy odchylają się naprzemiennie.',
-      'Pochyłe połacie zmieniają się w tarasy. Różnice wysokości dachu porównano w węzłach leżących nad obrysem wyjściowych połaci. Światło portali uwzględnia odsunięcie boków między pasami.']
+      'Pochyłe połacie zmieniają się w tarasy. Różnice wysokości dachu porównano w węzłach leżących nad obrysem wyjściowych połaci. Wymiar portali w siatce uwzględnia odsunięcie boków między pasami.']
   };
 }

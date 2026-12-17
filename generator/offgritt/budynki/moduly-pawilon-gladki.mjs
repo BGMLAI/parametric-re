@@ -18,7 +18,7 @@ function assertUnmodified(state) {
 // Bases are local to the individual surfaces so a panel has its true side
 // length on a slope as well as on a vertical wall.
 export function smoothPavilionModules(state,side=300) {
-  if(side!==300)throw Error('Moduł pawilonu ma bok 300 mm.');
+  if(side!==300)throw Error('Pełne pole siatki pawilonu ma bok 300 mm.');
   assertUnmodified(state);
   const source=buildingGeometry('pawilon-z-dziedzincem',state);
   const {width,length,height}=source.state;
@@ -66,17 +66,17 @@ export function smoothPavilionModules(state,side=300) {
     'Okap '+(eaveDifference>0?'podnosi się':'obniża się')+' o '+cm(eaveDifference)+' cm do pełnego rzędu trójkątów.';
   const {vertices,faces,groups,extraTriangles,extraGroups,extraPieceIds,extraPieceCount}=mesh;
   return {vertices,faces,groups,extraTriangles,extraGroups,extraPieceIds,extraPieceCount,changes,
-    fitSummary:adjustment+' Cztery połacie są płaskie. Docinki domykają krawędzie i oba przejścia.',
+    fitSummary:adjustment+' Cztery połacie są płaskie. Przy krawędziach i przejściach widać fragmenty pól.',
     clearances:{
       courtyard:{min:[-courtyardWidth/2,-courtyardLength/2,0],max:[courtyardWidth/2,courtyardLength/2,height]},
       passage:{min:[-doorWidth/2,-l/2,0],max:[doorWidth/2,0,doorHeight]}
     },
     steps:[
-      {group:'elewacje',label:'Cztery ściany zewnętrzne',detail:'Zacznij od podstawy. Pasy modułów biegną poziomo. W południowej ścianie pozostaw otwór wejściowy.'},
-      {group:'dziedziniec',label:'Ściany dziedzińca',detail:'Na obrysie dziedzińca ułóż pionowe ściany. Drugi portal leży na osi pierwszego.'},
-      {group:'dach',label:'Cztery płaskie połacie',detail:'Układaj moduły od okapu do wyższej krawędzi dziedzińca. Przy narożach połącz połacie wzdłuż prostych linii.'}
+      {group:'elewacje',label:'Cztery ściany zewnętrzne',detail:'Pasy trójkątów biegną poziomo. W południowej ścianie widać otwór wejściowy.'},
+      {group:'dziedziniec',label:'Ściany dziedzińca',detail:'Pionowe ściany otaczają dziedziniec. Drugi portal leży na osi pierwszego.'},
+      {group:'dach',label:'Cztery płaskie połacie',detail:'Siatka biegnie od okapu do wyższej krawędzi dziedzińca. Połacie stykają się wzdłuż prostych linii.'}
     ],
     notes:['Szerokość i długość budynku dopasowano do najbliższych 15 cm, a wysokość okapu do pełnych rzędów trójkątów. Wymiary dziedzińca i obu otworów pochodzą z projektu.',
-      'Pełny trójkąt ma trzy boki po 30 cm. Na prostych krawędziach ścian, połaci i otworów osobno pokazano pola docinane.']
+      'Pełny trójkąt ma trzy boki po 30 cm. Na prostych krawędziach ścian, połaci i otworów widać fragmenty trójkątów.']
   };
 }

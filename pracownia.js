@@ -2,7 +2,7 @@
   const cover = document.querySelector('.re-cover');
   const projects = [
     ['dwie-bryly', 'Dwie pochylone bryły', cover.querySelector('img').alt],
-    ['dom-muszla', 'Dom Muszla', 'Niska spirala otwiera się od strony ścieżki. Tam, gdzie mijają się jej dwa końce, wąska szczelina rozszerza się w przeszklone wejście.', 'modele/dom-muszla/ogrod.webp?v=08124c90a0'],
+    ['dom-muszla', 'Dom Muszla', 'Niska spirala otwiera się od strony ścieżki. Między zawiniętymi brzegami powłoki widać otwarte wejście z przeszkleniami po bokach.', 'modele/dom-muszla/ogrod.webp?v=08124c90a0'],
     ['r27-kasety', 'Owal dla dwojga', 'Namiot glampingowy dla dwóch osób. Wypukły front wypełniają trójkątne pola PET. Za łóżkiem 160 × 200 cm znajduje się ściana z pionowych tub i osobna łazienka.', 'modele/r27-kasety/ogrod.webp?v=a435cf02bf'],
     ['between-waves', 'Between Waves', 'Wysoka bryła z ażurowymi, skręconymi ścianami.'],
     ['grzbiet-basen', 'Grzbiet nad tarasem', 'Dwa szczyty na północnym tarasie. Wyższy jest nad barem, niższy nad leżakami. Porównaj, ile słońca dociera do tej samej niecki przed zmianą i po niej.', 'modele/grzbiet-basen/ogrod.webp?v=bd045954f8'],

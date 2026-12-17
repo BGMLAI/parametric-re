@@ -11,11 +11,9 @@ h1,h2,h3{font:700 clamp(38px,6.6vw,104px)/.99 Chivo,sans-serif;letter-spacing:-.
 h2{font-size:clamp(28px,3vw,48px);letter-spacing:-.05em}h3{font-size:26px;letter-spacing:-.04em;margin-top:30px}
 em{font:italic 1.07em/1 Georgia,serif}small{font:600 12px monospace;letter-spacing:1.6px}
 .intro{max-width:66ch;font-size:19px}
-.rzedy{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,54px);max-width:none;padding:clamp(18px,3vw,36px);border-radius:17px;background:#e6eadf;margin:0}
-.rzedy>div{display:flex;flex-direction:column;align-items:flex-start;scroll-margin-top:24px}
-.rzedy h3{margin:12px 0}.rzedy p{max-width:79ch;margin:0 0 18px}.rzedy .row{margin-top:auto}
-@media(max-width:850px){.rzedy{grid-template-columns:1fr}.rzedy .obrot{border-top:1px solid #bec6bd;padding-top:24px}}
+
 section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 22px;align-items:stretch;margin:43px 0 65px}
+@media(min-width:950px){section{grid-template-columns:repeat(6,minmax(0,1fr))}article{grid-column:span 2}article:nth-child(-n+2){grid-column:span 3}article:nth-child(n+3) img{height:clamp(190px,19vw,285px)}}
 article{display:flex;flex-direction:column;align-items:flex-start}article>a{width:100%;text-decoration:none}
 figure{position:relative;overflow:hidden;border-radius:17px;margin:0 0 18px;background:#e6eadf}
 figure img{display:block;width:100%;height:clamp(250px,27vw,400px);object-fit:cover;transition:transform .35s}
@@ -24,6 +22,7 @@ article p{margin:0 0 22px}article .row{margin-top:auto}
 .row{font-size:15px;justify-content:flex-start}.row a:first-child{background:#173f34;color:white;text-decoration:none;padding:12px 18px;font-weight:bold;border-radius:32px}
 .row a:hover{color:#c28d40}
 .data{background:#163d34;color:white;padding:clamp(18px,4.4vw,70px);border-radius:18px}
+@media(max-width:420px){.data{margin-inline:-3vw;padding-inline:3vw}th,td{overflow-wrap:anywhere}}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;border-bottom:1px solid #ffffff3f;padding:12px 0}th:first-child,td:first-child{text-align:left}
 li{margin:10px 0}ol{padding-left:22px}
 aside{max-width:850px;margin:40px 0}
@@ -33,49 +32,22 @@ aside{max-width:850px;margin:40px 0}
 <body><header><a href="../"><img src="../identyfikacje/brand/odlew/znak/podpis.svg" alt="parametric.re"></a><a href="../#pracownia-3d">← Generatory 3D</a></header>
 <main><small>OFFGRIT &nbsp; / &nbsp; PRACOWNIA PROTOTYPÓW</small>
 <h1>Od arkusza<br><em>do pawilonu.</em></h1>
-<p class="intro">W dziesięciu etapach możesz prześledzić drogę od tekturowej makiety do pawilonu z 3222 trójkątów. Porównaj złącza i zobacz, jak z jednej pary powstaje rząd bloczków. Makieta T1 i precyzyjny model P9 mają ten sam rozstaw osi, ale różne końcówki.</p>
+<p class="intro">Jeden trójkątny bloczek ma trzy boki po 300 mm. Każdy bok tworzą wałek i gniazdo po 150 mm. Makieta T1 z tektury upraszcza końcówki złącza. Pozostałe cztery modele dotyczą geometrii rdzenia P9 o grubości 75 mm.</p>
 <section>
-<article><a href="Tektura.html"><figure><span>↗</span><img src="tektura-model.png" alt="Rozłożony bloczek z trzema tekturowymi wałkami"></figure><small>01 &nbsp; / &nbsp; MAKIETA T1</small><h2>Złóż pierwszy bloczek</h2></a><p>Z arkusza 1 × 2 m o grubości 1,5 mm wytniesz sześć kompletów. Zobacz, jak zagiąć ścianki i zwinąć rurkę. Pierwszą parę trzeba przytrzymać.</p><div class="row"><a href="Tektura.html">Złóż w 3D</a><a href="Instrukcja.pdf">Instrukcja</a><a href="T1.zip">Wykroje i CAD ↓</a></div></article>
-<article><a href="Widok.html"><figure><span>↗</span><img src="klin-model.png" alt="Płat odsłania rdzenie pięciu trójkątów"></figure><small>02 &nbsp; / &nbsp; WĘZEŁ P9</small><h2>Zajrzyj pod pokrycie</h2></a><p>Wybierz szczyt lub falę i zdejmuj kolejne warstwy. Pod nimi leżą kliny grube na 9 mm przy osi węzła i 1 mm na brzegu. Każdy bloczek ma jeden rodzaj płata.</p><div class="row"><a href="Widok.html">Odsłoń kliny</a><a href="P9.zip">STEP, STL i wyniki ↓</a></div></article>
+<article><a href="Tektura.html"><figure><span>↗</span><img src="tektura-model.png" alt="Rozłożony bloczek z trzema tekturowymi wałkami"></figure><small>01 &nbsp; / &nbsp; MAKIETA T1</small><h2>Złóż pierwszy bloczek</h2></a><p>Z arkusza 1 × 2 m o grubości 1,5 mm wytniesz sześć kompletów. Litery A–E na wykroju oznaczają części jednego bloczka. A to pudełko, B to wałek, C to gniazdo, D to stożek, a E to podkładka. Do przymiarki złóż dwa identyczne komplety.</p><div class="row"><a href="Tektura.html">Złóż w 3D</a><a href="Instrukcja.pdf">Instrukcja</a><a href="T1.zip">Wykroje i CAD ↓</a></div></article>
+<article><a href="Widok.html"><figure><span>↗</span><img src="klin-model.png" alt="Płat odsłania rdzenie pięciu trójkątów"></figure><small>02 &nbsp; / &nbsp; WĘZEŁ P9</small><h2>Zajrzyj pod pokrycie</h2></a><p>Wybierz szczyt lub falę i zdejmuj kolejne warstwy. Pod nimi leżą kliny grube na 9 mm przy osi węzła i 1 mm na brzegu. Na wszystkich bloczkach powtarza się ten sam wykrój płata.</p><div class="row"><a href="Widok.html">Odsłoń kliny</a><a href="P9.zip">STEP, STL i wyniki ↓</a></div></article>
 <article><a href="Budowle.html"><figure><span>↗</span><img src="budowle-model.png" alt="Widok grzbietów i otworu w pawilonie"></figure><small>03 &nbsp; / &nbsp; TRZY POWŁOKI</small><h2>Obejdź pawilon</h2></a><p>Pokaż kolejne połacie, odwróć widok i sprawdź, gdzie spotyka się pięć, a gdzie sześć trójkątów. W pobranych modelach GLB widać rzeczywiste kształty rdzeni P9.</p><div class="row"><a href="Budowle.html">Porównaj bryły</a><a href="Budowle.zip">Modele i obliczenia ↓</a></div></article>
 <article><a href="Poszycie.html"><figure><span>↗</span><img src="polacie-model.png" alt="Układ płatów na trójkątnej połaci"></figure><small>04 &nbsp; / &nbsp; WYKROJE</small><h2>Ułóż płaty po kolei</h2></a><p>Każdy płat ma 0,40 mm grubości. Sprawdź kolejność zakładów, rozstaw znaków i miejsca, w których materiał musi się ułożyć lub rozciągnąć.</p><div class="row"><a href="Poszycie.html">Wybierz połać</a><a href="Poszycie.zip">Szablony i tabele ↓</a></div></article>
-<article><a href="Montaz.html"><figure><span>↗</span><img src="montaz-model.png?v=2" alt="Pięć rozsuniętych naroży P9 widzianych od góry"></figure><small>05 &nbsp; / &nbsp; MONTAŻ P9</small><h2>Domknij ostatnie połączenie</h2></a><p>Ostatni trójkąt zahacza o sąsiadów. Sprawdź, co się zmieni, gdy najpierw ułożysz rzędy, a potem zsuniesz całe połacie. Suwak pokazuje ruch przy szczycie i na grzbiecie oraz w trzech pełnych złożeniach.</p><div class="row"><a href="Montaz.html">Zobacz ruch</a><a href="Montaz-P9.zip" download>Kolejność i wyniki ↓</a></div></article>
-<article><a href="Spiecie.html"><figure><span>↗</span><img src="spiecie-model.png" alt="Dwie próbki z pomarańczową linką od spodu"></figure><small>06 &nbsp; / &nbsp; SPIĘCIE P9-W</small><h2>Przeprowadź linkę przez rdzeń</h2></a><p>Zobacz kanał w przekroju i porównaj pętlę na płasko i na grzbiecie. Przy tej samej długości linki bloczki mogą się rozsunąć o 1 mm. Karta próby służy do sprawdzenia dwóch podpartych wycinków.</p><div class="row"><a href="Spiecie.html">Zobacz pętlę</a><a href="Proba.pdf">Karta A4</a><a href="Spiecie-P9.zip" download>Próbka i wyniki ↓</a></div></article>
-<article><a href="Sworzen.html"><figure><span>↗</span><img src="sworzen-model.png" alt="Sworzeń w osi obu wałków i kołek w szczelinie od strony wnętrza"></figure><small>07 &nbsp; / &nbsp; SWORZEŃ P9-S</small><h2>Połącz wałki w osi</h2></a><p>Jeden sworzeń chowa się w pierwszym wałku. Gdy bloczki są już razem, wsuwa się w drugi. Obejrzyj ruch od środka i sprawdź na schemacie, gdzie trzeba zapewnić dostęp od spodu.</p><div class="row"><a href="Sworzen.html">Zobacz ruch</a><a href="Przymiarka.pdf">Karta A4</a><a href="Sworzen-P9.zip" download>Modele i wyniki ↓</a></div></article>
-<article><a href="Kolek.html"><figure><span>↗</span><img src="kolek-model.png" alt="Główka kołka po obrocie w poprzecznym gnieździe sworznia"></figure><small>08 &nbsp; / &nbsp; KOŁEK T</small><h2>Obróć kołek o 90°</h2></a><p>Zobacz w przekroju, co utrzymuje kołek w sworzniu. Zmień stronę obsługi, ustaw poziom stołu i sprawdź, gdzie przy wyjmowaniu narzędzia brakuje miejsca na palce.</p><div class="row"><a href="Kolek.html">Zobacz ruch</a><a href="Karta-T.pdf">Karta A4</a><a href="Kolek-P9.zip" download>Modele i wyniki ↓</a></div></article>
-<article class="przymiarka">
-  <a href="Podpora.html"><figure><span aria-hidden="true">↗</span><img src="podpora-model.png" alt="Dwa wycinki bloczka na sankach między prowadnicami stołu"></figure><small>09 &nbsp; / &nbsp; PRZYMIARKA P9-S</small><h2>Dosuń wycinki na sankach</h2></a>
-  <p>Na każdej z dwóch przesuwnych podstaw leży wycinek bloczka. Dosuń je do siebie i zobacz, jak sworzeń łączy wałki. Porównaj trzy ustawienia podpór — na płasko, na grzbiecie (+41,81°) i w zagłębieniu (−34°). To model geometryczny. Próba w warsztacie jest jeszcze przed nami.</p>
-  <div class="row"><a href="Podpora.html">Zobacz ruch</a><a href="Szablony.pdf">Szablony A4</a><a href="Pomiar-P9.csv" download>Arkusz pomiarów ↓</a><a href="Podpora-P9.zip" download>Modele i wyniki ↓</a></div>
-</article>
-<article class="rzad">
-  <a href="Rzad.html"><figure><span aria-hidden="true">↗</span><img src="rzad-model.png" alt="Dwa pełne bloczki na dyskach z prowadzeniem w ukośnych rowkach stołu"></figure><small>10 &nbsp; / &nbsp; RZĄD P9-S</small><h2>Złóż rząd</h2></a>
-  <p>Pod każdym bloczkiem jest taki sam dysk. Dwa kołki prowadzą go w rowku, a trzeci od spodu ustala położenie. Połącz na płasko dwa pełne bloczki. Obejrzyj rząd 35 sztuk w dachu i dwa odcinki przy wejściu do pawilonu. Pasowanie wymaga próby w warsztacie.</p>
-  <div class="row"><a href="Rzad.html">Zobacz ruch</a><a href="Rzad-A4.pdf">Karta A4</a><a href="Rzedy.csv" download>Układ bloczków ↓</a><a href="Rzad-P9.zip" download>Modele i wyniki ↓</a><a href="#prowadzenie">Połącz rzędy ↓</a><a href="#obrot">Odsłoń lico ↓</a></div>
-</article>
-<aside class="rzedy" aria-label="Kolejne widoki etapu 10">
-<div class="prowadzenie" id="prowadzenie">
-  <small>10 &nbsp; / &nbsp; DRUGI WIDOK P9-S</small>
-  <h3 id="prowadzenie-title">Połącz rzędy</h3>
-  <p>Zobacz, jak docisk kołków do jednej ścianki rowka ustala kierunek ruchu. Dosuń kolejny rząd i obejrzyj wejście do pawilonu. Przed zdjęciem podpory oba odcinki przy otworze wymagają niezależnego podtrzymania. To symulacja bez prób obciążeniowych.</p>
-  <div class="row"><a href="Prowadzenie.html">Połącz rzędy w 3D</a><a href="Prowadzenie-A4.pdf">Karta A4</a><a href="Podparcie.csv" download>Podparcie ↓</a><a href="Prowadzenie-P9.zip" download>Modele i wyniki ↓</a></div>
-</div>
-<div class="obrot" id="obrot">
-  <small>10 &nbsp; / &nbsp; TRZECI WIDOK P9-S</small>
-  <h3 id="obrot-title">Odsłoń lico</h3>
-  <p>Trzy stopki podpierają bloczek od strony wnętrza. Zobacz, jak po obrocie między dwoma stołami odsłania się lico, czyli zewnętrzna powierzchnia pod poszycie. Obrót pokazujemy wyłącznie w symulacji.</p>
-  <div class="row"><a href="Obrot.html">Odsłoń lico w 3D</a><a href="Odbior-A4.pdf">Karta A4</a><a href="Stopki.csv" download>Położenie stopek ↓</a><a href="Obrot-P9.zip" download>Modele i wyniki ↓</a></div>
-</div>
-</aside>
+<article><a href="Montaz.html"><figure><span>↗</span><img src="montaz-model.png?v=2" alt="Pięć rozsuniętych naroży P9 widzianych od góry"></figure><small>05 &nbsp; / &nbsp; MONTAŻ P9</small><h2>Zsuń połacie</h2></a><p>Ostatni trójkąt zahacza o sąsiadów. Sprawdź, co się zmieni, gdy najpierw ułożysz rzędy, a potem zsuniesz całe połacie. Suwak pokazuje ruch przy szczycie i na grzbiecie oraz w trzech pełnych złożeniach.</p><div class="row"><a href="Montaz.html">Zobacz ruch</a><a href="Montaz-P9.zip" download>Kolejność i wyniki ↓</a></div></article>
 </section>
-<div class="data"><small>GEOMETRIA &nbsp; / &nbsp; BOK 300 MM</small><h2>Trzy układy z tego samego rdzenia</h2>
-<table><thead><tr><th>Powłoka</th><th>Rdzenie</th><th>Piątki</th><th>Szóstki</th></tr></thead>
+<div class="data"><small>GEOMETRIA &nbsp; / &nbsp; BOK 300 MM</small><h2>Trzy układy z jednego typu bloczka</h2>
+<table><thead><tr><th>Powłoka</th><th>Rdzenie</th><th>Węzły po 5</th><th>Węzły po 6</th></tr></thead>
 <tbody><tr><td>Dach pięciopołaciowy</td><td>1620</td><td>1</td><td>765</td></tr><tr><td>Pawilon z wejściem</td><td>3222</td><td>6</td><td>1564</td></tr><tr><td>Bez wejścia</td><td>3375</td><td>6</td><td>1645</td></tr></tbody></table>
 <p>Na grzbietach sąsiednie ściany odchylają się o 41,81° od ułożenia płaskiego. W 58 różnych układach sąsiednich rdzeni odległość była dodatnia, najmniejsza około 0,225 mm. To niewielki zapas na nierówności i błędy montażu.</p></div>
 <aside><h2>Co sprawdzić w warsztacie?</h2>
 <ol><li><b>Złącze.</b> Ustaw oba lica w tę samą stronę, obróć drugi element o pół obrotu i dosuń od boku. W P9 czoła wałków są cofnięte po 0,30 mm od środka. Mimo tego przy przesunięciu wzdłuż osi o +0,36 mm w teście pojawiła się kolizja.</li>
 <li><b>Izolacja.</b> W 92 ustawieniach na szczycie i fali najmniejszy zapas pod klinem wyniósł 1,77 mm. Na prostym grzbiecie przy sześciu trójkątach wyniósł 11,56 mm. Sprawdzenia wymaga utrzymanie klinów i docisk płatów.</li>
-<li><b>Pokrycie.</b> W modelu wszystkie sprawdzane pola są zakryte w rzucie. Miejscami potrzeba około 14,6% wydłużenia. Sprawdź fałdy przy pięciu narożach, brzegi przy wejściu i ewentualne przecieki po zginaniu.</li></ol>
+<li><b>Pokrycie.</b> W modelu płaty zakrywają badane pola w rzucie. Miejscami potrzeba około 14,6% wydłużenia. Sprawdź fałdy przy pięciu narożach, brzegi przy wejściu i ewentualne przecieki po zginaniu.</li></ol>
 <p><strong>Zakres wyników.</strong> Dla trzech powłok sprawdziliśmy ciągły ruch sztywnych rdzeni w modelu STL. <a href="Montaz.html#calosc">Prześledź domykanie połaci.</a> Pozostają do sprawdzenia podparcie i prowadzenie podczas montażu, mocowanie, współpraca z izolacją i płatami, nośność oraz szczelność. Brakuje projektu posadowienia, krawędzi i otworów oraz badań materiału.</p>
-<h3>Poprzednie wersje złącza</h3><p><a href="czola.html">Półstożki bez luzu czołowego</a> · <a href="krycie.html">Płaty przed dodaniem klinów</a> · <a href="index.html">Starszy wariant 40%</a></p></aside>
+</aside>
 </main></body></html>

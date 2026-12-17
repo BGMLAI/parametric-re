@@ -66,11 +66,12 @@
       <h1>Generator brył</h1>
       <form id="save"><label>Nazwa projektu<input name="name" maxlength="80" value="Moja bryła" required></label><button type="submit" disabled>Zapisz projekt</button><button type="submit" id="walk" disabled>Zapisz i wejdź w 3D</button></form>
     </div>
+    <p style="font-size:.9rem;line-height:1.45;margin:4px 0 10px">Generator i eksport pokazują koncepcję bryły. Siatka opisuje powierzchnię. Nie sprawdzamy tu montażu z bloczków o boku 300 mm i grubości 75 mm, z wałkiem i gniazdem po 150 mm.</p>
     <a class="cad-latest" id="resume" hidden></a>
     <p role="status" aria-live="polite"></p>
     <a id="fresh" class="cad-latest" hidden>Otwórz nowy projekt</a>
     <iframe title="Edycja brył i ścian" allowfullscreen></iframe>
-    <nav class="cad-plans" aria-label="Przykładowe plany montażu z modułów 30 cm"><span>Montaż z modułów 30 cm</span><a href="?przyklad=hala-kolebkowa" target="_blank" rel="noopener">Hala z bramą</a><a href="?przyklad=pawilon-z-dziedzincem" target="_blank" rel="noopener">Pawilon z dziedzińcem</a></nav>
+    <nav class="cad-plans" aria-label="Przykłady siatek o boku pola 30 cm"><span>Przykładowe siatki · bok pola 30 cm</span><a href="?przyklad=hala-kolebkowa" target="_blank" rel="noopener">Hala z bramą</a><a href="?przyklad=pawilon-z-dziedzincem" target="_blank" rel="noopener">Pawilon z dziedzińcem</a></nav>
     <form id="open"><label>Wersje zapisane na tym urządzeniu<select name="revision"></select></label><button type="submit" disabled>Otwórz wersję</button></form>
     <footer><a href="./licencje/THIRD_PARTY_NOTICES.md">Licencje komponentów edytora</a></footer>
   </main>

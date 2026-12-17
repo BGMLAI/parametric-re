@@ -159,7 +159,7 @@ function strips(profile,length,features) {
 }
 
 export function smoothHallModules(state={},side=300) {
-  if(!Number.isFinite(side)||side<=0)throw Error('Podaj dodatni bok modułu.');
+  if(!Number.isFinite(side)||side<=0)throw Error('Podaj dodatnią długość boku pola.');
   if(state.planeCuts?.some(c=>c.enabled)||state.meshMoves?.some(m=>m.offset?.some(v=>Math.abs(v)>eps)) ||
      state.surfaceEdits?.some(e=>e.type!=='hole' && e.offset?.some(v=>Math.abs(v)>eps)))
     throw Error('Gładka kolebka wymaga stałego przekroju. Cofnij cięcie lub przesunięcie powierzchni.');
@@ -206,15 +206,15 @@ export function smoothHallModules(state={},side=300) {
       }
     });
   }
-  const closure=fitted.closure>eps ? ' Pas docinek na każdej połaci ma '+cm(fitted.closure)+' cm szerokości. Jego środek leży '+cm(fitted.closureHeight)+' cm nad podstawą.' : '';
+  const closure=fitted.closure>eps ? ' Pas fragmentów brzegowych na każdej połaci ma '+cm(fitted.closure)+' cm szerokości. Jego środek leży '+cm(fitted.closureHeight)+' cm nad podstawą.' : '';
   const {vertices,faces,groups,extraTriangles,extraGroups,extraPieceIds,extraPieceCount}=mesh;
   return {vertices,faces,groups,extraTriangles,extraGroups,extraPieceIds,extraPieceCount,changes,
     fitSummary:'Porównano '+fitted.candidates+' układów pasów. Największa zmierzona odchyłka od obrysu CAD wynosi '+cm(fitted.max)+' cm na wysokości '+cm(fitted.where[1])+' cm, po obu stronach hali.'+closure,
     steps:[
-      {group:'tyl',label:'Pełny szczyt',detail:'Ułóż płaską siatkę i domknij obrys docinkami.'},
-      {group:'przod',label:'Szczyt z bramą',detail:'Prowadź docinki po źródłowym łuku bramy.'},
-      {group:'kolebka-lewa',label:'Lewa połać',detail:'Połącz płaskie pasy wzdłuż całej hali. Zmiana nachylenia przypada na styk sąsiednich pasów.'},
-      {group:'kolebka-prawa',label:'Prawa połać',detail:'Domknij drugą połać oraz obrzeża otworów.'}
+      {group:'tyl',label:'Pełny szczyt',detail:'Fragmenty trójkątów wypełniają brzeg płaskiej siatki.'},
+      {group:'przod',label:'Szczyt z bramą',detail:'Brzegi pól biegną po łuku bramy z projektu.'},
+      {group:'kolebka-lewa',label:'Lewa połać',detail:'Płaskie pasy biegną wzdłuż hali. Nachylenie zmienia się na styku sąsiednich pasów.'},
+      {group:'kolebka-prawa',label:'Prawa połać',detail:'Prawa połać pokazuje podział pól przy otworach.'}
     ],
     notes:['Pełny pas ma '+cm(pitch)+' cm szerokości. Styki kolejnych trójkątów wzdłuż hali mijają się o '+cm(side/2)+' cm.'],
     profile,roofNetAreaMM2:roof.netArea,profileDeviationMM:fitted.max};

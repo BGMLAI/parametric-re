@@ -26,13 +26,6 @@
     if (open) a.setAttribute('aria-controls', viewer.id);
     else a.removeAttribute('aria-controls');
   }
-  function select(trigger) {
-    if (active) expanded(active, false);
-    active = trigger;
-    expanded(trigger, true);
-    link.href = trigger.href;
-  }
-
   function close(restoreFocus = true) {
     if (!active) return;
     observer?.disconnect();
@@ -64,26 +57,16 @@
       child.hidden = true;
     }
     if (child !== frame) return;
-    const model = doc?.querySelector('model-viewer#model');
-    if (!model && !doc?.querySelector('#scene')) return unavailable();
+    if (!doc?.querySelector('#scene, model-viewer#model')) return unavailable();
     doc.documentElement.classList.add('re-g3-inner');
     doc.addEventListener('keydown', escape);
-    if (model) {
-      // The project's own viewer changes geometry and the download link.
-      // Keep the address and full view in sync without recreating that viewer.
-      const base = cards.get(active.pathname).querySelector('a.house-model');
-      for (const button of doc.querySelectorAll('#moduly-ab button[data-model-src]')) {
-        button.addEventListener('click', () => {
-          if (frame !== child || button.getAttribute('aria-pressed') !== 'true') return;
-          const next = button.dataset.modelMode === 'modules'
-            ? views.get(base.dataset.reView + '-moduly-ab') : base;
-          if (!next || next === active) return;
-          select(next);
-          history.replaceState(null, '', next.dataset.reView);
-        });
-      }
-    }
     for (const a of doc.querySelectorAll('a[href]:not([download])')) {
+      if (a.origin === location.origin && a.pathname === '/' && ['#budowle', '#naroza'].includes(a.hash)) {
+        // Navigate the host by fragment so the workshop opens in place.
+        a.href = new URL(a.hash, location.href).href;
+        a.target = '_top';
+        continue;
+      }
       a.target = '_blank';
       a.rel = 'noopener';
     }
@@ -131,7 +114,9 @@
     const fallback = card.hidden ? hero : trigger;
     source = from || (trigger.getClientRects().length ? trigger : fallback);
     if (source === hero) expanded(hero, true);
-    select(trigger);
+    active = trigger;
+    expanded(trigger, true);
+    link.href = trigger.href;
     title.textContent = card.dataset.project;
     link.setAttribute('aria-label', 'Pełny projekt w nowej karcie · ' + title.textContent);
     status.hidden = false;
@@ -152,9 +137,7 @@
     const model = card.querySelector('a.house-model');
     if (!model || model.origin !== location.origin || !model.pathname.startsWith('/modele/')) continue;
     cards.set(model.pathname, card);
-    const extra = card.hidden ? document.querySelectorAll('.re-about a[href$="#moduly-ab"]')
-      : card.querySelectorAll('.block-fit-note a, .house-caption a[href$="#moduly-ab"]');
-    for (const a of [model, ...extra]) {
+    for (const a of [model, ...card.querySelectorAll('.block-fit-note a')]) {
       if (a.origin !== model.origin || a.pathname !== model.pathname) continue;
       a.dataset.reView = '#3d-' + card.id + (a.hash ? '-' + a.hash.slice(1) : '');
       views.set(a.dataset.reView, a);
@@ -174,7 +157,11 @@
     if (arrow) arrow.textContent = arrow.textContent.replace('↗', '↓');
   }
   function followHash() {
-    const view = views.get(location.hash);
+    // Keep old bookmarks on the same building, always using its complete shell.
+    const view = views.get(location.hash.replace(/-moduly-ab$/, ''));
+    if (view && view.dataset.reView !== location.hash) {
+      history.replaceState(history.state, '', view.dataset.reView);
+    }
     if (view && view !== active) openView(view);
     if (!view && active) close(false);
   }

@@ -72,7 +72,7 @@ export function attachTubeWalls(app,dialog,buildingView) {
   const save=button('Wstaw ścianę'),remove=button('Usuń tę ścianę'),back=button('Wróć do bryły');
   save.dataset.tubeWallApply='';remove.dataset.tubeWallRemove='';
   const line=el('div');line.style.cssText='display:flex;flex-wrap:wrap;gap:7px';line.append(save,remove,back);
-  const legend=el('p','Rzut z góry. Podczas edycji ściany są widoczne przez bryłę w podglądzie 3D.');
+  const legend=el('p','Rzut ściany z góry. Średnica dotyczy pionowych tub przegrody. Podczas edycji ściany widać przez bryłę w podglądzie 3D.');
   legend.style.cssText='margin:6px 0;color:#4b6258';
   pane.append(list,legend,plan,place,note,rowBox,grid,line);
   body.prepend(tool,pane);

@@ -1,14 +1,11 @@
 (() => {
   if (!window.ResizeObserver || !/^https?:$/.test(location.protocol)) return;
-  const tabs = [...document.querySelectorAll('.re-steps a, .re-lab a[data-step]')];
+  const tabs = [...document.querySelectorAll('.re-steps a')];
   const host = document.querySelector('#re-stage');
   const title = host.querySelector('h3');
   const link = host.querySelector('.re-stage-top a');
   const status = host.querySelector('p');
-  const options = host.querySelector('.re-stage-options');
-  const switches = [...options.querySelectorAll('a')];
-  const hash = tab => '#' + (tab.dataset.step || tab.id);
-  const card = tab => tab.dataset.card ? document.getElementById(tab.dataset.card) : tab;
+  const hash = tab => '#' + tab.id;
   const byHash = value => tabs.find(tab => hash(tab) === value);
   let active, observer, frame;
   function clear() {
@@ -16,13 +13,12 @@
     frame?.remove();
     if (active) {
       active.setAttribute('aria-expanded','false');
-      card(active).setAttribute('aria-expanded','false');
     }
     active = frame = observer = null;
   }
   function close() {
     if (!active) return;
-    const previous = card(active);
+    const previous = active;
     if (location.hash === hash(active)) history.replaceState(null,'','#modul');
     clear();
     host.hidden = true;
@@ -36,13 +32,11 @@
     clear();
     active = tab;
     tab.setAttribute('aria-expanded','true');
-    card(tab).setAttribute('aria-expanded','true');
-    options.hidden = card(tab).id !== 'rzad';
-    for (const a of switches) a.setAttribute('aria-current',String(a.hash === hash(tab)));
     const child = document.createElement('iframe');
     frame = child;
     title.textContent = tab.dataset.title;
-    link.href = tab.href;
+    const whole = tab.id === 'montaz' && history.state?.reMode === 'calosc';
+    link.href = tab.href + (whole ? '#calosc' : '');
     child.title = tab.dataset.title + ' · parametric.re';
     child.style.height = '520px';
     child.style.visibility = 'hidden';
@@ -69,12 +63,15 @@
       doc.head.append(style);
       for (const a of doc.links) {
         if (a.hasAttribute('download') || a.getAttribute('href')?.startsWith('#')) continue;
-        const other = tabs.find(t => t.href === a.href);
+        const other = tabs.find(t => t.href === a.href.split('#')[0]);
         if (other) {
           a.addEventListener('click', e => {
             if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
             e.preventDefault();
-            if (frame === child && other !== active) other.click();
+            if (frame !== child || other === active) return;
+            const state = a.hash === '#calosc' ? {reMode: 'calosc'} : null;
+            history.pushState(state, '', hash(other));
+            open(other, true);
           });
           continue;
         }
@@ -91,7 +88,7 @@
       });
       observer.observe(doc.body);
     }, {once:true});
-    child.src = tab.href;
+    child.src = link.href;
     host.hidden = false;
     host.append(child);
     if (focus) title.focus({preventScroll:true});
@@ -108,18 +105,13 @@
       open(tab,true);
     });
   }
-  for (const a of switches) {
-    a.addEventListener('click', e => {
-      if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-      const tab = byHash(a.hash);
-      if (!tab) return;
-      e.preventDefault();
-      if (tab === active) return;
-      history.pushState(null,'',hash(tab));
-      open(tab,false);
-    });
-  }
   function followHash() {
+    // Retired links lead to the relevant current study.
+    const alias = {
+      '#spiecie':'#naroza', '#sworzen':'#naroza', '#kolek':'#naroza',
+      '#podpora':'#montaz', '#rzad':'#montaz', '#prowadzenie':'#montaz', '#obrot':'#montaz'
+    }[location.hash];
+    if (alias) history.replaceState(null, '', alias);
     const target = byHash(location.hash);
     if (target) open(target,false);
     else if (active) {clear();host.hidden = true;}

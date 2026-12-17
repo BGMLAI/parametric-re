@@ -176,7 +176,7 @@ function editBuilding(app,id,source=null){
       const axes=[[1,0,0],[0,1,0],[0,0,1]].map(p=>toWorld(p).map((v,k)=>v-origin[k]));
       for (let i=0;i<3;i++) for (let j=i;j<3;j++) {
         const dot=axes[i].reduce((sum,n,k)=>sum+n*axes[j][k],0);
-        if (Math.abs(dot-(i===j?1:0))>1e-6) throw Error('Skala sceny zmienia długość modułów. Ustaw skalę 1:1 i podaj wymiary w edytorze budynku.');
+        if (Math.abs(dot-(i===j?1:0))>1e-6) throw Error('Skala sceny zmienia długości boków pól siatki. Ustaw skalę 1:1 i podaj wymiary w edytorze budynku.');
       }
       return {id,state:{...structuredClone(state),rotation:[0,0,0]}};
     };
@@ -201,7 +201,9 @@ function editBuilding(app,id,source=null){
     dialog.dispatchEvent(new Event('parametric:geometry-changed'));
   }
   if(!source||generatorSurface)form.append(shapePicker(choices,id,next=>switchShape(app,dialog,next)));
-  form.append(element('h2',{},p.title),preview.canvas,historyButtons,rotationHost,addCut,planeOptions,surfaceHost,grid,error,buttons);
+  form.append(element('h2',{},p.title),
+    element('p',{},'Wariant z panelami pokazuje starszą koncepcję z wypełnieniem 40 mm i tubami Ø80 mm. Wariant dopasowany do siatki zapisuje samą powierzchnię. Oba służą do porównania kształtów.'),
+    preview.canvas,historyButtons,rotationHost,addCut,planeOptions,surfaceHost,grid,error,buttons);
   grid.addEventListener('input',event=>change(event.target));update();
   form.onsubmit=e=>{
     e.preventDefault();
@@ -244,6 +246,9 @@ function install(app){
     render();
     const nodes=this.editor.selectedNodes(),source=nodes.length===1?nodes[0]:null,id=source?.params?.offgrittBuilding?.id;
     const folded=source?.params?.formaZwijana?.kind;
+    if((source?.params?.offgrittRigid||source?.params?.r27)&&!this.host.querySelector('.r27-note')){
+      this.host.querySelector('.insp-head')?.after(element('p',{className:'r27-note'},'R27 · Eksport starszej koncepcji zachowuje wymiary tego modelu.'));
+    }
     if(Object.hasOwn(rolledNames,folded)&&!source.locked&&!this.host.querySelector('[data-rolled-edit]')){
       const btn=element('button',{type:'button',className:'btn btn-outline'},'Edytuj formę');
       btn.dataset.rolledEdit=folded;btn.onclick=()=>openRolled(app,folded,source);
@@ -260,6 +265,12 @@ function install(app){
   const query=new URLSearchParams(location.search);
   let initial=(location.pathname==='/wstega'||(location.pathname==='/generator/edytor/'&&!query.has('revision')))?query.get('shape'):null;
   const attach=dialog=>{
+    if(dialog.matches?.('dialog[data-rigid-stage],dialog[data-rigid-saved-report],dialog[data-panel-editor]') && !dialog.querySelector('.r27-note')){
+      dialog.querySelector('h2')?.after(element('p',{className:'r27-note'},
+        dialog.hasAttribute('data-panel-editor')
+          ? 'Panel okładzinowy · Rozstaw, grubość ścianki i wypiętrzenie dotyczą tylko tego panelu.'
+          : 'R27 to archiwalna koncepcja. Rozstaw 600 mm, elementy 40 mm i tuby Ø100 mm dotyczą tylko tego wariantu. Montaż pozostaje niesprawdzony.'));
+    }
     if(dialog.matches?.('dialog[data-ribbon-mode]'))dialog.parametricSurfaceMM=()=>generatorSurfaceMM(dialog);
     if(dialog.open && dialog.matches?.('dialog[data-ribbon-mode]'))attachTubeWalls(app,dialog);
     if(!dialog.matches?.('dialog[data-ribbon-mode]')||(!generatorSurface&&dialog.dataset.ribbonMode!=='new'&&!dialog.ribbonState?.formaZwijana)||

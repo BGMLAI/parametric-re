@@ -61,6 +61,7 @@ export function mountStraws(main) {
   main.innerHTML = `<section class="straw-editor" aria-labelledby="straw-title">
     <header class="straw-title"><h1 id="straw-title">Generator słomkowy</h1>
       <button type="button" data-linked-example hidden></button></header>
+    <p class="straw-help">Model koncepcyjny kolumn i ścian. Podane średnice dotyczą tub, a szerokości dotyczą listew. Podgląd i eksport pokazują geometrię bez weryfikacji montażu.</p>
     <div class="straw-layout"><div class="straw-stage">
       <div class="straw-scene"><canvas tabindex="0" aria-label="Model 3D. Złap krawędź lub wnętrze górnej obręczy, aby ją przesunąć. Złap ścianę, aby przesunąć kolumnę. Przeciągnij tło, aby obrócić widok.">Podgląd bryły ze słomek</canvas></div>
       <div class="straw-primary-actions"><button type="button" data-walk style="background:#193f36;color:white">Wejdź w 3D</button>
@@ -231,7 +232,7 @@ export function mountStraws(main) {
       if(coverage?.extraRowSpacingMM>0.05)
         note+=' Dodatkowy rozstaw między rzędami przy tym ustawieniu wynosi '+pl.format(coverage.extraRowSpacingMM)+' mm.';
       if(coverage?.solidBarrier) {
-        note+=' Tuby sąsiednich rzędów stykają się na całej wysokości od podstawy do obręczy.';
+        note+=' W modelu tuby sąsiednich rzędów stykają się od podstawy do obręczy. Szczelność wymaga próby.';
       } else if (coverage && Number.isFinite(coverage.maxGapMM)) {
         const where=coverage.sampled?' w '+coverage.sections+' sprawdzonych przekrojach':' od podstawy do obręczy';
         note+=coverage.continuous?' Patrząc od środka, tuby zasłaniają obwód'+where+'.'
