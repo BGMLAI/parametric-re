@@ -15,7 +15,7 @@ function meshOf(position,index,material){
 function paint(color){
  return new T.MeshStandardMaterial({color,roughness:.84,flatShading:true,side:T.DoubleSide});
 }
-export function makeLayingScene(assembly,cfg,spec){
+export function makeLayingScene(assembly,cfg,spec,joined=false){
  const {d,read}=assembly.coverSource;
  const count=assembly.count,hen=cfg.id==='kurnik',cut=hen?328:count;
  check(cfg.assembly.endsWith(spec.assembly.slice(0,10))&&spec.order.length===count&&spec.entry_y_mm===5200);
@@ -76,46 +76,70 @@ export function makeLayingScene(assembly,cfg,spec){
   const box=new T.Box3().setFromArray(points);
   steps.push({...meta,box,start,length:indices.length-start,seat:vec(seat),offset:vec(offset)});
  };
- for(let stage=0;stage<=(hen?1:0);stage++){
-  for(const g of spec.groups){
-   if(g.stage_0!==stage)continue;
-   const start=indices.length,old=positions.length,cores=[];
-   for(const k of g.wedge_0){
-    const c=Math.floor(k/3);
-    check(k>=0&&k<count*3&&!seen.has(k)&&stage===+(c>=cut));
-    seen.add(k);cores.push(c);
-    const base=positions.length/3;
-    positions.push(...wedges.xyz.subarray(18*k,18*k+18));
-    const tone=[1,.51,.84,.64,.92,.4][cores.length-1];
-    for(let i=0;i<6;i++)tones.push(.8+.2*tone,tone,tone);
-    for(const j of wedges.ids.subarray(k*24,k*24+24)){
-     check(j>=k*6&&j<k*6+6);
-     indices.push(base+j-6*k);
-    }
+ // The first sheet in contact with a corner carries all its sectors.
+ const below=new Map();
+ if(joined){
+  check(spec.carriers.length===spec.groups.length);
+  const rank=new Map(spec.order.map((b,i)=>[b,i]));
+  spec.groups.forEach((g,i)=>{
+   const b=spec.carriers[i],around=g.wedge_0.map(k=>Math.floor(k/3)+1);
+   check(around.includes(b)&&around.every(a=>rank.get(a)>=rank.get(b)));
+   if(!below.has(b))below.set(b,[]);
+   below.get(b).push(g);
+  });
+ }
+ function fan(g,stage){
+  const cores=[],old=positions.length;
+  for(const k of g.wedge_0){
+   const c=Math.floor(k/3);
+   check(k>=0&&k<count*3&&!seen.has(k)&&stage===+(c>=cut));
+   seen.add(k);cores.push(c);
+   const base=positions.length/3;
+   positions.push(...wedges.xyz.subarray(18*k,18*k+18));
+   const tone=[1,.51,.84,.64,.92,.4][cores.length-1];
+   for(let i=0;i<6;i++)if(joined)tones.push(.85+.15*tone,.36*tone*tone,.035*tone);else tones.push(.8+.2*tone,tone,tone);
+   for(const j of wedges.ids.subarray(k*24,k*24+24)){
+    check(j>=k*6&&j<k*6+6);
+    indices.push(base+j-6*k);
    }
-   check(cores.length<=6&&new Set(cores).size===cores.length);
+  }
+  check(cores.length<=6&&new Set(cores).size===cores.length);
+  return {cores,box:new T.Box3().setFromArray(positions.slice(old))};
+ }
+ for(let stage=0;stage<=(hen?1:0);stage++){
+  if(!joined)for(const g of spec.groups){
+   if(g.stage_0!==stage)continue;
+   const start=indices.length,old=positions.length;
+   const {cores}=fan(g,stage);
    add(start,positions.slice(old),g.seat_mm,g.offset_mm,{stage,cores,vertex:g.vertex_0,kind:'pads'});
   }
   for(const [rank,{node,xyz,ids}] of panels.entries()){
    const block=node.extras.block;
    if(+(block>cut)!==stage)continue;
    check(block===spec.order[rank]&&node.extras.order===rank+1);
-   const start=indices.length,base=positions.length/3;
-   let y=Infinity;
-   for(let k=1;k<xyz.length;k+=3)y=Math.min(y,xyz[k]*1000);
+   const start=indices.length,old=positions.length,fans=below.get(block)||[];
+   check(fans.length<=3);
+   const corners=fans.map(g=>fan(g,stage).box);
+   const base=positions.length/3;
    const tone=[1,.75,.9][rank%3];
    for(let p=0;p<xyz.length;p+=3){
-    positions.push(xyz[p],xyz[p+1],xyz[p+2]);tones.push(tone,tone,tone);
+    positions.push(xyz[p],xyz[p+1],xyz[p+2]);
+    if(joined)tones.push(.21,1,.95);
+    else tones.push(tone,tone,tone);
    }
    for(const j of ids)indices.push(j+base);
-   const pair=spec.turns[block], [x,z]=pair||[0,0];
-   add(start,xyz,[x,pair?2:20,z],[x,spec.entry_y_mm-y,z],
-    {stage,cores:[block-1],kind:'sheet',block,rank:rank+1,diagonal:!!pair});
+   const pair=spec.turns[block],bend=joined&&spec.bends[block];
+   const seat=bend||(pair?[pair[0],2,pair[1]]:[0,20,0]);
+   const points=positions.slice(old);
+   let y=Infinity;
+   for(let k=1;k<points.length;k+=3)y=Math.min(y,points[k]*1000);
+   add(start,points,seat,[seat[0],spec.entry_y_mm-y,seat[2]],
+    {stage,cores:[block-1],kind:'sheet',block,rank:rank+1,diagonal:!!(pair||bend),bend:!!bend,fans,corners});
   }
  }
- check(seen.size===count*3&&steps.length===count+spec.groups.length);
+ check(seen.size===count*3&&steps.length===count+(joined?0:spec.groups.length));
  const placed=meshOf(new T.Float32BufferAttribute(positions,3),indices,paint(0x427e70));
- const moving=meshOf(placed.geometry.attributes.position,placed.geometry.index,paint(0xf8882e));
+ const moving=meshOf(placed.geometry.attributes.position,placed.geometry.index,paint(joined?0xffffff:0xf8882e));
  const tint=new T.Float32BufferAttribute(tones,3);
  for(const m of [moving,placed]){
   m.geometry.setAttribute('color',tint);m.material.vertexColors=true;
@@ -150,14 +174,23 @@ export function makeLayingScene(assembly,cfg,spec){
 // Use one viewer for both the close-up and the whole roof. The camera can
 // follow the approach without magnifying the last millimetres of movement.
 export function layingControls({assembly,cfg,spec,camera,orbit,canvas,note,refresh}){
- const model=makeLayingScene(assembly,cfg,spec);
+ const together=makeLayingScene(assembly,cfg,spec,true);
+ let model=together,loose,joined=true,inspect=false,corner=-1;
+ const isolated=new T.Scene();
+ isolated.background=together.scene.background;
+ for(const light of together.scene.children)if(light.isLight)isolated.add(light.clone());
+ const sample=together.moving.clone();
+ isolated.add(sample);
  const panel=document.createElement('aside');
  panel.id='lay-controls';panel.hidden=true;
  panel.setAttribute('aria-label','Układanie klinów i płatów P9');
  panel.innerHTML=`
   <small>Próba geometryczna · P9</small>
-  <label for="lay-jump">Przejdź do etapu</label>
-  <select id="lay-jump"></select>
+  <select id="lay-mode" aria-label="Sposób układania">
+   <option value="joined">Kliny razem z płatem</option>
+   <option value="loose">Kliny osobno</option>
+  </select>
+  <select id="lay-jump" aria-label="Przejdź do etapu"></select>
   <div class="row-readout"><strong id="lay-name"></strong><span id="lay-count"></span></div>
   <div class="row-actions">
    <button id="lay-prev" type="button" aria-label="Poprzedni krok">←</button>
@@ -170,31 +203,50 @@ export function layingControls({assembly,cfg,spec,camera,orbit,canvas,note,refre
    <button id="lay-play" type="button">Odtwórz</button>
    <button id="lay-wide" type="button">Cały dach</button>
   </div>
+  <select id="lay-corner" hidden aria-label="Zbliżenie od spodu"></select>
+  <button type="button" id="lay-under" hidden>Pokaż spód</button>
   <p id="lay-info"></p>`;
  const solar=document.querySelector('.view>aside');
  solar.after(panel);
  const el=id=>panel.querySelector('#lay-'+id);
- const {steps,moving}=model,jump=el('jump'),step=el('step'),progress=el('progress');
- const play=el('play'),wide=el('wide'),hen=cfg.id==='kurnik';
- step.max=steps.length;
+ const jump=el('jump'),step=el('step'),progress=el('progress');
+ const play=el('play'),wide=el('wide'),hen=cfg.id==='kurnik',under=el('under'),pick=el('corner');
  const places=new Map();
- for(let i=0;i<steps.length;i++){
-  const t=steps[i],prev=steps[i-1],kind=t.kind,mark=t.stage?'Daszek · ':hen?'Dach dolny · ':'';
-  if(!i||prev.stage!==t.stage||prev.kind!==kind)places.set(i,mark+(kind==='pads'?'Pierwsze kliny':'Pierwszy płat'));
-  if(kind==='pads'&&t.cores.length>=5){
-   const label=mark+t.cores.length+' klinów w narożu';
-   if(![...places.values()].includes(label))places.set(i,label);
+ let steps,moving,index=0,full=false,frame=0;
+ function setup(){
+  ({steps,moving}=model);
+  step.max=steps.length;places.clear();jump.replaceChildren();
+  for(let i=0;i<steps.length;i++){
+   const t=steps[i],prev=steps[i-1],kind=t.kind,mark=t.stage?'Daszek · ':hen?'Dach dolny · ':'';
+   if(!i||prev.stage!==t.stage||prev.kind!==kind)places.set(i,mark+(kind==='pads'?'Pierwsze kliny':'Pierwszy płat'));
+   const num=joined&&t.fans.length===1?t.fans[0].wedge_0.length:kind==='pads'?t.cores.length:0;
+   if(num>=5){
+    const label=mark+num+' klinów w narożu';
+    if(![...places.values()].includes(label))places.set(i,label);
+   }
+   if(joined&&t.fans.length>1){
+    const label=mark+t.fans.length+' naroża na płacie';
+    if(![...places.values()].includes(label))places.set(i,label);
+   }
+   if(t.diagonal)places.set(i,(t.bend?'Z klinami po skosie · ':'Skos · ')+'płat '+t.block);
+   if(!steps[i+1]||t.stage!==steps[i+1].stage)places.set(i,mark+'Ostatni płat');
   }
-  if(t.diagonal)places.set(i,'Skos · płat P9 nr '+t.block);
-  if(!steps[i+1]||t.stage!==steps[i+1].stage)places.set(i,mark+'Ostatni płat');
+  jump.add(new Option('Wybierz przykład…',''));jump.options[0].disabled=true;
+  const first=steps.findIndex(s=>joined?
+   hen?s.fans.some(g=>g.vertex_0===190):cfg.id==='wstega-dwie-krzywizny'?s.block===254:s.fans.length===1&&s.fans[0].wedge_0.length===6
+   :s.kind==='pads'&&s.cores.length===(hen?5:6));
+  index=Math.max(0,first);
+  if(joined){
+   const t=steps[index],n=t.fans.reduce((a,g)=>a+g.wedge_0.length,0);
+   places.set(index,(t.stage?'Daszek · ':'')+'płat '+t.block+' · '+n+' klinów');
+  }
+  for(const [i,title] of [...places].sort((a,b)=>a[0]-b[0]))jump.add(new Option((i+1)+' · '+title,String(i+1)));
  }
- jump.add(new Option('Wybierz przykład…',''));jump.options[0].disabled=true;
- for(const [i,title] of places)jump.add(new Option((i+1)+' · '+title,String(i+1)));
- const first=steps.findIndex(s=>s.kind==='pads'&&s.cores.length===(hen?5:6));
- let index=Math.max(0,first),full=false,frame=0;
+ setup();
  const target=new T.Vector3(),eye=new T.Vector3();
  function center(){
   const cur=steps[index];
+  if(inspect)return (corner>=0?cur.corners[corner]:cur.box).getCenter(target);
   if(full)return assembly.box.getCenter(target).setY((assembly.box.min.y+5.23)/2);
   return cur.box.getCenter(target).add(moving.position);
  }
@@ -206,7 +258,7 @@ export function layingControls({assembly,cfg,spec,camera,orbit,canvas,note,refre
   const c=center();
   const top=1-margin/(h||1);
   let length;
-  if(full){
+  if(full&&!inspect){
    const box=assembly.box.clone();box.max.y=Math.max(box.max.y,5.62);
    const right=new T.Vector3(dir.z,0,-dir.x).normalize();
    const up=new T.Vector3().crossVectors(dir,right);
@@ -217,13 +269,20 @@ export function layingControls({assembly,cfg,spec,camera,orbit,canvas,note,refre
      Math.abs(p.dot(up))/top)/Math.tan(camera.fov*Math.PI/360));
    }
   }else{
-   const r=cur.kind==='pads'?.032:.236;
+   const r=inspect&&corner>=0?.022:cur.kind==='pads'?.032:.236;
    length=r/Math.sin(camera.fov*Math.PI/360)/Math.min(top,camera.aspect);
   }
   camera.position.copy(c).addScaledVector(dir,length);
   orbit.target.copy(c);camera.lookAt(c);orbit.update();depth();refresh();
  }
  function direction(){
+  if(inspect){
+   const s=steps[index];
+   const axis=corner>=0?vec(s.fans[corner].seat_mm):new T.Vector3().fromArray(assembly.nodes[s.block-1].matrix,8);
+   axis.normalize().negate();
+   const side=Math.abs(axis.x)<.8?new T.Vector3(1,0,0):new T.Vector3(0,0,1);
+   return axis.addScaledVector(side,.48).normalize();
+  }
   if(full)return new T.Vector3(.5,.63,1).normalize();
   const axis=new T.Vector3();
   for(const id of steps[index].cores)axis.add(new T.Vector3().fromArray(assembly.nodes[id].matrix,8));
@@ -238,10 +297,10 @@ export function layingControls({assembly,cfg,spec,camera,orbit,canvas,note,refre
   const label=cur.kind==='pads'?'Kliny · węzeł '+(cur.vertex+1):'Płat P9 nr '+cur.block;
   el('left').textContent=mm+' mm';
   progress.setAttribute('aria-valuetext',mm+' mm nad położeniem docelowym');
-  const phase=pos===100?'Położenie docelowe':pos<55?'Opuszczanie':cur.diagonal?'Dosunięcie pod kątem':'Dosunięcie';
+  const phase=inspect?'Widok od spodu':pos===100?'Położenie docelowe':pos<55?'Opuszczanie':cur.diagonal?'Dosunięcie pod kątem':'Dosunięcie';
   note.textContent=label+' · '+phase;
   canvas.setAttribute('aria-label',note.textContent);
-  if(track&&!full){
+  if(track&&!full&&!inspect){
    eye.copy(camera.position).sub(orbit.target);
    orbit.target.copy(center());camera.position.copy(orbit.target).add(eye);
    orbit.update();
@@ -258,13 +317,46 @@ export function layingControls({assembly,cfg,spec,camera,orbit,canvas,note,refre
   el('name').textContent=title;el('count').textContent=(i+1)+' / '+steps.length;
   el('prev').disabled=i===0;el('next').disabled=i===steps.length-1;
   step.setAttribute('aria-valuetext','Krok '+(i+1)+' z '+steps.length+' · '+title);
-  const off=Math.round(1000*Math.hypot(cur.seat.x,cur.seat.z));
-  const about=pads?(n===1?'Ostatnie 20 mm klin pokonuje wzdłuż swojej osi.':'Kliny jednego naroża pokonują ostatnie 20 mm razem, wzdłuż wspólnej osi.'):
-   cur.diagonal?'Przez ostatnie 2 mm płat przesuwa się też o '+off+' mm w bok, żeby minąć sąsiada.':'Uformowany płat opada pionowo na wcześniejsze warstwy.';
-  el('info').textContent=(hen?(cur.stage?'Daszek. ':'Dach dolny. '):'')+about+' Pomarańczowy kolor wskazuje ruchomy element.';
+  const fans=cur.fans||[];
+  under.hidden=!joined||!fans.length;
+  pick.replaceChildren(new Option('Cały płat od spodu','-1'));
+  for(const [k,g] of fans.entries())pick.add(new Option('Węzeł '+(g.vertex_0+1)+' · '+g.wedge_0.length+(g.wedge_0.length===1?' klin':g.wedge_0.length<=4?' kliny':' klinów'),String(k)));
   jump.value=places.has(i)?String(i+1):'';
+  setView(false);
+ }
+ function setView(show,k=0){
+  const cur=steps[index],fans=cur.fans||[];
+  inspect=show&&joined&&fans.length>0;
+  corner=inspect?k:-1;
+  pick.hidden=!inspect;pick.value=String(corner);
+  under.textContent=inspect?'Wróć do ruchu':'Pokaż spód';
+  under.setAttribute('aria-pressed',String(inspect));
+  progress.hidden=progress.labels[0].hidden=play.parentElement.hidden=inspect;
+  const fmt=n=>n.toLocaleString('pl-PL',{maximumFractionDigits:2});
+  const off=fmt(1000*Math.hypot(cur.seat.x,cur.seat.z));
+  const n=cur.cores.length,total=fans.reduce((sum,g)=>sum+g.wedge_0.length,0);
+  const title=(hen?(cur.stage?'Daszek. ':'Dach dolny. '):'');
+  let info;
+  if(inspect){
+   const g=fans[corner];
+   info=g?(g.wedge_0.length===1?'Klin z pola ':'Kliny z pól ')+g.wedge_0.map(w=>Math.floor(w/3)+1).join(', ')+'.':'Pomarańczowe kliny dotykają spodu tego płata. Obróć widok lub wybierz naroże.';
+   info+=' Trwałość połączenia wymaga próby.';
+  }else if(cur.kind==='pads'){
+   info=(n===1?'Klin':'Kliny razem')+' · ostatnie 20 mm wzdłuż osi naroża. Do przykrycia potrzebne jest podtrzymanie.';
+  }else{
+   info=total?'Płat niesie '+total+(total===1?' klin. ':total>=2&&total<=4?' kliny. ':' klinów. '):'';
+   info+=cur.diagonal?'Na końcu ruchu '+fmt(cur.seat.y*1000)+' mm w dół i '+off+' mm w bok.':'Płat opada pionowo.';
+  }
+  el('info').textContent=title+info;
   slide(false);fit(direction());
  }
+ under.onclick=()=>{pause();setView(!inspect);};
+ pick.onchange=()=>setView(true,+pick.value);
+ el('mode').onchange=()=>{
+  pause();joined=el('mode').value==='joined';
+  model=joined?together:(loose??=makeLayingScene(assembly,cfg,spec));
+  full=false;wide.textContent='Cały dach';setup();choose(index);
+ };
  function go(i){pause();choose(i);}
  jump.onchange=()=>go(+jump.value-1);
  step.oninput=()=>go(+step.value-1);
@@ -303,5 +395,5 @@ export function layingControls({assembly,cfg,spec,camera,orbit,canvas,note,refre
   if(panel.hidden)return;
   pause();panel.hidden=true;solar.hidden=false;camera.near=.2;camera.updateProjectionMatrix();
  }
- return {open,close,fit,get scene(){return panel.hidden?null:model.scene;}};
+ return {open,close,fit,get scene(){return panel.hidden?null:inspect?isolated:model.scene;}};
 }

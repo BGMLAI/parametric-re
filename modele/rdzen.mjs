@@ -642,7 +642,7 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
   if(skylight)skylight.toggle.disabled=true;
   try{
    if(!layUI){
-    const [module,data]=await Promise.all([import('./krycie.mjs?v=d75b31ad54'),fetch(cfg.coverMotion,{signal:task.signal})]);
+    const [module,data]=await Promise.all([import('./krycie.mjs?v=18a0314686'),fetch(cfg.coverMotion,{signal:task.signal})]);
     if(!data.ok)throw Error('Brak sekwencji pokrycia');
     const spec=await data.json();
     if(task.signal.aborted)return;
