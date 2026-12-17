@@ -46,7 +46,9 @@ function readAssembly(buffer,cfg){
  if(!Number.isInteger(count)||!cfg.core.endsWith(d.extras.inputs['P9.glb'].slice(0,10))||
     d.scenes[2].nodes.length!==count)throw Error('Niezgodne złożenie');
  const core=overviewCore(read(primitive.attributes.POSITION,'VEC3'),read(primitive.indices,'SCALAR'));
- const scene=new T.Scene(),body=new T.Group(),sheets=new T.Group();
+ const scene=new T.Scene(),body=new T.Group(),sheets=new T.Group(),supports=new T.Group();
+ body.add(supports);
+ let supportCount=0;
  const groups=cfg.rooflights?.units.map(()=>new T.Group());
  if(groups)scene.add(...groups);
  scene.background=new T.Color(0xe4e5d7);
@@ -71,7 +73,9 @@ function readAssembly(buffer,cfg){
  }
  for(const i of d.scenes[0].nodes){
   const node=d.nodes[i],p=d.meshes[node.mesh].primitives[0],k=p.material;
-  const parent=node.extras?.block?sheets:body;
+  const support=cfg.rooflights&&i>=count&&!node.extras?.block&&!cfg.rooflights.labels[node.name]&&node.name!=='Kliny 9–1 mm';
+  if(support)supportCount++;
+  const parent=support?supports:node.extras?.block?sheets:body;
   if(!batches.has(k))batches.set(k,{points:[],indices:[],parent});
   const batch=batches.get(k);
   if(batch.parent!==parent)throw Error('Warstwa P9');
@@ -109,7 +113,7 @@ function readAssembly(buffer,cfg){
  for(const [k,batch] of batches)flush(k,batch);
  if(groups?.some(g=>g.children.length!==2))throw Error('Brak szyb lub ramy');
  const coreBox=cfg.rowMotion?new T.Box3().setFromArray(read(primitive.attributes.POSITION,'VEC3')):null;
- return {scene,sheets,groups,count,box:new T.Box3().setFromObject(scene),coreBox,coreBatches,nodes:cfg.rowMotion?d.nodes.slice(0,count):null};
+ return {scene,sheets,groups,supports,supportCount,count,box:new T.Box3().setFromObject(scene),coreBox,coreBatches,nodes:cfg.rowMotion?d.nodes.slice(0,count):null};
 }
 
 // The same P9 placements as the complete GLB. Reorder only triangle indices
@@ -119,7 +123,8 @@ function readAssembly(buffer,cfg){
 function pathFrames(trip,rank,vector,locations){
  const ids=[...rank.keys()],at=[],frames=[];
  const labels={feed:'Podaj rdzeń',piece:'Dosuń rdzeń',row:'Dosuń rząd',lift:'Unieś połać',
-  carry:'Przenieś połać',lower:'Opuść połać',panels:'Zsuń pięć połaci',extend:'Przesuń część dachu',roof:'Połącz części dachu'};
+  carry:'Przenieś połać',lower:'Opuść połać',panels:'Zsuń pięć połaci',extend:'Przesuń część dachu',roof:'Połącz części dachu',seat:'Opuść dach na podpory'};
+ if(trip.at(-1)?.[0]!=='seat'||trip.filter(([code])=>code==='seat').length!==1)throw Error('Brak osadzenia na podporach');
  let sections=0;
  const valid=v=>v?.length===3&&v.every(Number.isFinite);
  for(const [code,groups] of trip){
@@ -148,7 +153,9 @@ function pathFrames(trip,rank,vector,locations){
   for(const [i,p] of pending)at[i]=p;
   const title=labels[code]+(['feed','piece'].includes(code)?' '+(ids[parts[0].first]+1):'');
   const location=locations[parts[0].first];
-  const where=location.roof+(['panels','roof','extend'].includes(code)?'':' · połać '+location.panel);
+  if(code==='seat'&&(parts[0].first!==0||parts[0].end!==ids.length||
+     parts[0].offset.distanceTo(vector([0,420,0]))>1e-8))throw Error('Tor osadzenia P9');
+  const where=code==='seat'?'42 cm':location.roof+(['panels','roof','extend'].includes(code)?'':' · połać '+location.panel);
   frames.push({code,parts,staticParts,title,where});
   if(code==='panels')sections++;
  }
@@ -230,6 +237,18 @@ function rowScene(assembly,cfg,spec){
  const stays=Array.from({length:spec.trips?7:1},()=>new T.Group()),fixed=stays[0];
  const movers=Array.from({length:roofs?5:1},()=>new T.Group());
  scene.background=assembly.scene.background;scene.add(...stays,...movers);
+ const supports=assembly.supports.clone();
+ const feet=[];
+ if(spec.trips){
+  if(assembly.supportCount!==24||!supports.children.length||!cfg.assembly.endsWith(spec.source.assembly.slice(0,10)))
+   throw Error('Niezgodne podpory P9');
+  scene.add(supports);
+  supports.traverse(mesh=>{
+   if(!mesh.isMesh)return;
+   const pos=mesh.geometry.attributes.position;
+   for(let i=0;i<pos.count;i++)feet.push(new T.Vector3().fromBufferAttribute(pos,i));
+  });
+ }
  for(const light of assembly.scene.children)if(light.isLight)scene.add(light.clone());
  const mats=[0x398471,0xe68837].map(color=>new T.MeshStandardMaterial({color,roughness:.82,flatShading:true,side:T.DoubleSide}));
  const ranges=coreBatches.map(({geometry,ids})=>{
@@ -257,7 +276,7 @@ function rowScene(assembly,cfg,spec){
    movers.forEach((_,i)=>draws[i+stays.length](parts[i]?.first??0,parts[i]?.end??0));
   };
  });
- return {scene,fixed,stays,moving:movers[0],movers,ranges,corners,rows,stroke,stages,vector};
+ return {scene,fixed,stays,moving:movers[0],movers,ranges,corners,rows,stroke,stages,vector,supports,feet};
 }
 
 function rowControls({assembly,cfg,camera,orbit,canvas,note,cover,refresh,returnToRoof,glazing}){
@@ -282,7 +301,7 @@ function rowControls({assembly,cfg,camera,orbit,canvas,note,cover,refresh,return
   <button type="button" id="row-play">Odtwórz</button>
   <button type="button" id="row-start">Od początku</button>
  </div>
- <p>Pomarańczowe elementy są w ruchu. Widok upraszcza krawędzie. Próba pomija pokrycie, podpory i sposób podtrzymania rzędów.</p>`;
+  <p>Pomarańczowe elementy są w ruchu. Krawędzie są uproszczone. <span id="row-scope"></span></p>`;
  solar.after(panel);cover.after(toggle);
  const el=id=>panel.querySelector('#row-'+id);
  const mode=el('mode'),jump=el('jump'),step=el('step'),travel=el('travel'),play=el('play');
@@ -296,6 +315,7 @@ function rowControls({assembly,cfg,camera,orbit,canvas,note,cover,refresh,return
   const {parts,staticParts}=phase,points=model.corners;
   const extents=new T.Box3();
   function each(fn){
+   if(model.supports.visible)for(const p of model.feet)fn(p);
    for(const {first,end,base} of staticParts)
     for(let i=first;i<end;i++)for(const p of points[i])fn(v.copy(p).add(base));
    for(const {first,end,offset,base=phase.base} of parts)for(let i=first;i<end;i++)for(const p of points[i]){
@@ -333,6 +353,8 @@ function rowControls({assembly,cfg,camera,orbit,canvas,note,cover,refresh,return
   const k=+step.value,{kind,parts:list,base}=model.stages.get(mode.value);
   const piece=kind==='piece',r=piece?model.rows[+mode.value]:list[k];
   let title,start,split,parts,staticParts,where;
+  model.supports.visible=kind==='trip';
+  el('scope').textContent=kind==='trip'?'Dach składamy 42 cm wyżej i opuszczamy na podpory. Próba pomija uchwyty i pokrycie.':'Próba pomija pokrycie, podpory i sposób podtrzymania rzędów.';
   if(kind==='trip'){
    ({title,parts,staticParts,where}=list[k-1]);
    let current=0;
