@@ -223,7 +223,7 @@ async function boot(){
    b.disabled=true;
    try {
     if(!first){
-     if(detail)$('#cores').disabled=true;
+     if(detail)for(const btn of document.querySelectorAll('#cores,#assembly'))btn.disabled=true;
      first=unpack(await fetch(cfg.original).then(r=>r.arrayBuffer()));
      first.visible=false;scene.add(first);
     }
@@ -234,7 +234,7 @@ async function boot(){
     const link=$('.camera a');
     link.href=old?cfg.original:cfg.file;link.download=old?'pierwotny.glb':cfg.id+'.glb';
     refresh();
-   } finally {b.disabled=false;if(detail)$('#cores').disabled=false}
+   } finally {b.disabled=false;if(detail)for(const btn of document.querySelectorAll('#cores,#assembly'))btn.disabled=false}
   };
  }
  $('#plan').onclick=()=>detail?.scene?detail.plan():pose(0,89.95);
@@ -253,7 +253,7 @@ async function boot(){
  if(!cfg.core&&$('#cores'))$('#cores').hidden=true;
  if(cfg.core&&$('#cores')){
   try{
-   const {detailView}=await import('./rdzen.mjs?v=b5ba38cdd0');
+   const {detailView}=await import('./rdzen.mjs?v=e6ca3b45d4');
    detail=detailView({cfg,camera,orbit,refresh,prepare:()=>{
     if(inside||$('#compare')?.getAttribute('aria-pressed')==='true'||$('#roof').getAttribute('aria-pressed')==='true')$('#reset').click();
    }});

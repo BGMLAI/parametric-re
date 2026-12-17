@@ -1,8 +1,7 @@
 import * as T from '../spacer/engine.js';
 
-// Local P9 exports contain a single indexed mesh in metres. Only keep the
-// matrices referenced by the detail views, never instantiate the whole roof.
-function readDetail(buffer){
+// Joint and assembly exports use the same indexed master mesh in metres.
+function parseP9(buffer){
  const view=new DataView(buffer);
  const word=i=>view.getUint32(i,true);
  if(word(0)!==0x46546c67||word(4)!==2||word(16)!==0x4e4f534a)throw Error('GLB P9');
@@ -19,6 +18,80 @@ function readDetail(buffer){
      (a.byteOffset||0)+length*Type.BYTES_PER_ELEMENT>b.byteLength)throw Error('Dane siatki P9');
   return new Type(buffer,start+(b.byteOffset||0)+(a.byteOffset||0),length);
  }
+ return {d,read,primitive};
+}
+// The six trial GLBs reference a single full resolution P9. Thin its dense
+// roundings only in the overview. The file and the joint use the exact mesh.
+function overviewCore(position,index){
+ const keys=new Map(),vertices=[],counts=[],faces=[];
+ const ids=new Uint32Array(position.length/3);
+ for(let i=0;i<position.length;i+=3){
+  const key=[0,1,2].map(j=>Math.round(position[i+j]/.014)).join();
+  if(!keys.has(key)){
+   keys.set(key,counts.length);counts.push(0);vertices.push(0,0,0);
+  }
+  const k=keys.get(key);ids[i/3]=k;counts[k]++;
+  for(let j=0;j<3;j++)vertices[3*k+j]+=position[i+j];
+ }
+ for(let i=0;i<vertices.length;i++)vertices[i]/=counts[Math.floor(i/3)];
+ for(let i=0;i<index.length;i+=3){
+  const a=ids[index[i]],b=ids[index[i+1]],c=ids[index[i+2]];
+  if(a!==b&&a!==c&&b!==c)faces.push(a,b,c);
+ }
+ return {vertices,faces};
+}
+function readAssembly(buffer,cfg){
+ const {d,read,primitive}=parseP9(buffer);
+ const count=d.extras.count;
+ if(!Number.isInteger(count)||!cfg.core.endsWith(d.extras.inputs['P9.glb'].slice(0,10))||
+    d.scenes[2].nodes.length!==count)throw Error('Niezgodne złożenie');
+ const core=overviewCore(read(primitive.attributes.POSITION,'VEC3'),read(primitive.indices,'SCALAR'));
+ const scene=new T.Scene(),body=new T.Group(),sheets=new T.Group();
+ scene.background=new T.Color(0xe4e5d7);
+ scene.add(body,sheets,new T.HemisphereLight(0xfffcf6,0xc0caca,1.45));
+ const key=new T.DirectionalLight(0xfff0d7,2.1);
+ key.position.set(-2,4,3);scene.add(key);
+ const materials=d.materials.map(({pbrMetallicRoughness:m})=>{
+  const [r,g,b,a]=m.baseColorFactor;
+  return new T.MeshStandardMaterial({color:new T.Color(r,g,b),roughness:.82,
+   flatShading:true,side:T.DoubleSide,transparent:a<1,opacity:a});
+ });
+ // Batch by material, keeping bounded temporary arrays on phones.
+ const batches=new Map(),v=new T.Vector3(),matrix=new T.Matrix4();
+ function flush(k,{points,indices,parent}){
+  if(!points.length)return;
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(points,3));
+  g.setIndex(indices);
+  parent.add(new T.Mesh(g,materials[k]));
+  points.length=indices.length=0;
+ }
+ for(const i of d.scenes[0].nodes){
+  const node=d.nodes[i],p=d.meshes[node.mesh].primitives[0],k=p.material;
+  const parent=node.extras?.block?sheets:body;
+  if(!batches.has(k))batches.set(k,{points:[],indices:[],parent});
+  const batch=batches.get(k);
+  if(batch.parent!==parent)throw Error('Warstwa P9');
+  const {points,indices}=batch;
+  const base=points.length/3;
+  const x=i<count?core.vertices:read(p.attributes.POSITION,'VEC3');
+  const ix=i<count?core.faces:p.indices==null?null:read(p.indices,'SCALAR');
+  if(i<count)matrix.fromArray(node.matrix);
+  for(let j=0;j<x.length;j+=3){
+   v.fromArray(x,j);
+   if(i<count)v.applyMatrix4(matrix);
+   points.push(v.x,v.y,v.z);
+  }
+  if(ix){for(const j of ix)indices.push(base+j);}
+  else for(let j=0;j<x.length/3;j++)indices.push(base+j);
+  if(points.length>150000)flush(k,batch);
+ }
+ for(const [k,batch] of batches)flush(k,batch);
+ return {scene,sheets,count,box:new T.Box3().setFromObject(scene)};
+}
+
+function readDetail(buffer){
+ const {d,read,primitive}=parseP9(buffer);
  const joints=d.extras.joints.map(({nodes,angle,vertex})=>{
   if(![5,6].includes(nodes.length)||new Set(nodes).size!==nodes.length||!Number.isFinite(angle))throw Error('Węzeł P9');
   const matrices=nodes.map(i=>{
@@ -109,6 +182,77 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
  const canvas=document.querySelector('#scene canvas'),label=canvas.getAttribute('aria-label');
  const target=new T.Vector3();
  let data,active=false,pending,original,index=0,next;
+ let assembly,whole=false;
+ const full=document.createElement('button'),cover=document.createElement('button');
+ full.id='assembly';cover.id='cover';cover.hidden=true;
+ full.type=cover.type='button';
+ full.textContent='Złożenie P9';full.setAttribute('aria-pressed','false');
+ if(cfg.assembly)button.after(full,cover);
+ function remember(){
+   original={near:camera.near,fov:camera.fov,eye:camera.position.clone(),target:orbit.target.clone(),
+    controls:{minDistance:orbit.minDistance,maxDistance:orbit.maxDistance,maxPolarAngle:orbit.maxPolarAngle}};
+ }
+ function fitAssembly(dir){
+  const center=assembly.box.getCenter(new T.Vector3());
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  const bottom=Math.min(h*.35,note.offsetHeight+14);
+  if(w&&h)camera.setViewOffset(w,h,0,bottom/2,w,h);
+  const height=h?1-bottom/h:1;
+  const right=new T.Vector3(dir.z,0,-dir.x).normalize();
+  const up=new T.Vector3().crossVectors(dir,right);
+  let distance=0;
+  const v=new T.Vector3(),scale=1.09/Math.tan(camera.fov*Math.PI/360);
+  assembly.scene.traverse(obj=>{
+   const positions=obj.geometry?.attributes.position;
+   if(!positions)return;
+   for(let j=0;j<positions.count;j++){
+    v.fromBufferAttribute(positions,j).sub(center);
+    const r=Math.max(Math.abs(v.dot(right))/camera.aspect,Math.abs(v.dot(up))/height);
+    distance=Math.max(distance,v.dot(dir)+scale*r);
+   }
+  });
+  camera.position.copy(center).addScaledVector(dir,distance);
+  orbit.target.copy(center);camera.lookAt(center);orbit.update();refresh();
+ }
+ function setCover(on){
+  assembly.sheets.visible=on;
+  cover.textContent=on?'Zdejmij pokrycie':'Załóż pokrycie';
+  cover.setAttribute('aria-pressed',String(on));
+  note.textContent='Próba dopasowania · '+assembly.count+' × P9 · '+(on?'z pokryciem':'bez pokrycia')+' · uproszczone krawędzie';
+  canvas.setAttribute('aria-label',note.textContent);
+  refresh();
+ }
+ cover.onclick=()=>setCover(!assembly.sheets.visible);
+ full.onclick=async()=>{
+  if(whole){close();return;}
+  close();prepare();
+  const request=pending=new AbortController();
+  full.disabled=true;full.textContent='Wczytywanie…';
+  try{
+   if(!assembly){
+    const res=await fetch(cfg.assembly,{signal:request.signal});
+    if(!res.ok)throw Error('GLB HTTP '+res.status);
+    const buf=await res.arrayBuffer();
+    if(request.signal.aborted)return;
+    assembly=readAssembly(buf,cfg);
+   }
+   remember();whole=true;
+   full.textContent='Powrót do budynku';full.setAttribute('aria-pressed','true');
+   link.href=cfg.assembly;link.download=cfg.id+'-zlozenie.glb';link.textContent='Pobierz złożenie P9 ↓';
+   note.hidden=cover.hidden=false;
+   orbit.minDistance=.12;orbit.maxPolarAngle=Math.PI-.001;
+   camera.near=.2;camera.fov=30;camera.updateProjectionMatrix();
+   setCover(true);
+   const [az,el]=cfg.start.map(a=>a*Math.PI/180);
+   fitAssembly(new T.Vector3(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el)));
+  }catch(error){
+   if(request.signal.aborted)return;
+   close();note.hidden=false;note.textContent='Nie udało się otworzyć złożenia. Spróbuj ponownie.';
+   console.warn(error);
+  }finally{
+   if(pending===request){pending=null;full.disabled=false;}
+  }
+ };
  let layerMode=false,layerStep=0,layerUi,coatRequest;
  function clearLayers(){
   if(!data)return;
@@ -194,6 +338,7 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
   layerUi={toggle,take,lay};
  }
  function fit(dir){
+  if(whole){fitAssembly(dir);return;}
   if(layerMode){layers(dir,true);return;}
   // Project the actual P9 vertices. Fitting the untransformed mesh boxes
   // would leave a large empty margin around these short angled segments.
@@ -238,13 +383,14 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
   else fit(direction(points));
  }
  function close(){
-  pending?.abort();pending=null;button.disabled=false;
+  pending?.abort();pending=null;button.disabled=full.disabled=false;
+  full.textContent='Złożenie P9';full.setAttribute('aria-pressed','false');cover.hidden=true;
   button.textContent=title;button.setAttribute('aria-pressed','false');
   if(next)next.hidden=true;
   exitLayers();if(layerUi)layerUi.toggle.hidden=true;
   note.textContent=text;note.hidden=document.querySelector('#roof').getAttribute('aria-pressed')!=='true';
-  if(!active)return;
-  active=false;
+  if(!active&&!whole)return;
+  active=whole=false;
   link.href=cfg.file;link.download=download;link.textContent=caption;
   canvas.setAttribute('aria-label',label);
   camera.near=original.near;camera.fov=original.fov;camera.clearViewOffset();
@@ -254,7 +400,7 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
  }
  button.onclick=async()=>{
   if(active){close();return;}
-  prepare();
+  close();prepare();
   const request=new AbortController();
   pending=request;button.disabled=true;button.textContent='Wczytywanie P9…';
   try{
@@ -265,8 +411,7 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
     if(request.signal.aborted)return;
     data=readDetail(buffer);
    }
-   original={near:camera.near,fov:camera.fov,eye:camera.position.clone(),target:orbit.target.clone(),
-    controls:{minDistance:orbit.minDistance,maxDistance:orbit.maxDistance,maxPolarAngle:orbit.maxPolarAngle}};
+   remember();
    active=true;
    orbit.minDistance=.025;orbit.maxDistance=30;orbit.maxPolarAngle=Math.PI-.001;
    camera.near=.002;camera.fov=32;camera.updateProjectionMatrix();
@@ -290,7 +435,7 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
   }
  };
  return {
-  get scene(){return active?data.scene:null;},
+  get scene(){return whole?assembly.scene:active?data.scene:null;},
   close,
   resize(){fit(camera.position.clone().sub(orbit.target).normalize());},
   plan(){fit(new T.Vector3(0,1,.00087).normalize());}
