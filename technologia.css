@@ -1,4 +1,4 @@
-.re-lab .re-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;justify-content:stretch}
+.re-lab .re-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;justify-content:stretch}
 .re-lab .re-steps a{display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:7px 7px 15px;border:1px solid #fff3;color:#fff;text-decoration:none;font:bold clamp(14px,1.08vw,19px)/1.2 Arial,sans-serif;letter-spacing:-.02em;border-radius:12px;transition:background .16s}
 .re-steps img{width:100%;aspect-ratio:1.55;border-radius:7px;background:#eff3ea;object-fit:cover}
 .re-steps b,.re-steps span{padding:0 6px}
@@ -15,21 +15,16 @@
 #re-stage p{color:inherit;margin:18px}
 #re-stage iframe{border:0;width:100%;display:block;background:var(--paper)}
 #re-stage :focus-visible{outline:3px solid #d45e2a}
-@media(min-width:1650px){
- .re-lab .re-steps{grid-template-columns:repeat(9,minmax(0,1fr))}
- .re-lab .re-steps a{font-size:16px}
-}
-@media(min-width:960px) and (max-width:1649px){
- .re-lab .re-steps a{display:grid;grid-template-columns:44% 1fr;grid-template-rows:1fr 1fr;gap:8px;padding:7px;align-items:start;font-size:clamp(15px,1.3vw,20px)}
+@media(max-width:919px){.re-lab .re-steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}}
+@media(min-width:560px) and (max-width:919px){
+ .re-lab .re-steps a{display:grid;grid-template-columns:40% 1fr;grid-template-rows:1fr 1fr;gap:7px;padding:7px;align-items:start;font-size:clamp(14px,2vw,17px)}
  .re-steps img{grid-row:span 2;align-self:center}
  .re-steps span{align-self:end}
 }
-@media(max-width:620px){
- .re-lab .re-steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+@media(max-width:559px){
  .re-lab .re-steps a{gap:9px;padding:5px 5px 11px}.re-steps b,.re-steps span{padding:0 3px}.re-steps span{font-size:10px}
- .re-lab .re-steps a:last-child:nth-child(odd){display:grid;grid-column:1/-1;grid-template-columns:calc(50% - 9px) 1fr;grid-template-rows:1fr 1fr;padding-bottom:5px;align-items:start}
- .re-steps a:last-child img{grid-row:span 2;align-self:center}
- .re-steps a:last-child span{align-self:end}
+}
+@media(max-width:620px){
  #re-stage{margin-inline:calc(-1 * clamp(20px,4vw,64px));border-radius:8px}
  #re-stage h3{width:100%}#re-stage .re-stage-top{justify-content:space-between;padding:15px 4%}
  #re-stage .re-stage-top a,#re-stage button{font-size:13px}
