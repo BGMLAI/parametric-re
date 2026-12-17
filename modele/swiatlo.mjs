@@ -159,7 +159,7 @@ async function boot(){
    const w=stage.clientWidth,h=stage.clientHeight;
    if(!w||!h||screenRatio===w/h)return;
    screenRatio=w/h;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);
-   if(detail?.scene)detail.resize();else pose(...cfg.start);
+   if(detail?.scene)detail.resize();else if(inside)look();else pose(...cfg.start);
  };
  fit();new ResizeObserver(fit).observe(stage);
  function turn(a){
