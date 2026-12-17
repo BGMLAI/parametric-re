@@ -47,6 +47,8 @@ function readAssembly(buffer,cfg){
     d.scenes[2].nodes.length!==count)throw Error('Niezgodne złożenie');
  const core=overviewCore(read(primitive.attributes.POSITION,'VEC3'),read(primitive.indices,'SCALAR'));
  const scene=new T.Scene(),body=new T.Group(),sheets=new T.Group();
+ const groups=cfg.rooflights?.units.map(()=>new T.Group());
+ if(groups)scene.add(...groups);
  scene.background=new T.Color(0xe4e5d7);
  scene.add(body,sheets,new T.HemisphereLight(0xfffcf6,0xc0caca,1.45));
  const key=new T.DirectionalLight(0xfff0d7,2.1);
@@ -76,6 +78,19 @@ function readAssembly(buffer,cfg){
   const base=points.length/3;
   const x=i<count?core.vertices:read(p.attributes.POSITION,'VEC3');
   const ix=i<count?core.faces:p.indices==null?null:read(p.indices,'SCALAR');
+  const sequence=cfg.rooflights?.labels[node.name];
+  if(sequence){
+   // The panes and their frames are non-indexed triangles in the assembly.
+   // Preserve the GLB coordinates, only regroup them for translation.
+   if(ix||sequence.length*9!==x.length)throw Error('Podział świetlików');
+   const parts=groups.map(parent=>({parent,points:[],indices:[]}));
+   for(let t=0;t<sequence.length;t++){
+    const b=parts[sequence[t]-1],start=b.points.length/3;
+    b.points.push(...x.subarray(t*9,t*9+9));b.indices.push(start,start+1,start+2);
+   }
+   for(const b of parts)flush(k,b);
+   continue;
+  }
   if(i<count)matrix.fromArray(node.matrix);
   for(let j=0;j<x.length;j+=3){
    v.fromArray(x,j);
@@ -87,7 +102,8 @@ function readAssembly(buffer,cfg){
   if(points.length>150000)flush(k,batch);
  }
  for(const [k,batch] of batches)flush(k,batch);
- return {scene,sheets,count,box:new T.Box3().setFromObject(scene)};
+ if(groups?.some(g=>g.children.length!==2))throw Error('Brak szyb lub ramy');
+ return {scene,sheets,groups,count,box:new T.Box3().setFromObject(scene)};
 }
 
 function readDetail(buffer){
@@ -192,7 +208,30 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
    original={near:camera.near,fov:camera.fov,eye:camera.position.clone(),target:orbit.target.clone(),
     controls:{minDistance:orbit.minDistance,maxDistance:orbit.maxDistance,maxPolarAngle:orbit.maxPolarAngle}};
  }
+ let skylight;
+ function fitLight(dir){
+  const k=Number(skylight.select.value),unit=cfg.rooflights.units[k];
+  const box=skylight.bounds[k].clone();
+  box.max.y+=unit.distance/1000;
+  box.expandByScalar(.13);
+  const corners=[];
+  for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])
+   for(const z of [box.min.z,box.max.z])corners.push(new T.Vector3(x,y,z));
+  const center=box.getCenter(new T.Vector3());
+  const w=canvas.clientWidth,h=canvas.clientHeight,bottom=Math.min(h*.35,note.offsetHeight+14);
+  if(w&&h)camera.setViewOffset(w,h,0,bottom/2,w,h);
+  const right=new T.Vector3(dir.z,0,-dir.x).normalize(),up=new T.Vector3().crossVectors(dir,right);
+  let length=0;
+  for(const p of corners){
+   p.sub(center);
+   const r=Math.max(Math.abs(p.dot(right))/camera.aspect,Math.abs(p.dot(up))/(1-bottom/(h||1)));
+   length=Math.max(length,p.dot(dir)+r/Math.tan(camera.fov*Math.PI/360));
+  }
+  camera.position.copy(center).addScaledVector(dir,length);
+  orbit.target.copy(center);camera.lookAt(center);orbit.update();refresh();
+ }
  function fitAssembly(dir){
+  if(skylight&&!skylight.controls.hidden){fitLight(dir);return;}
   const center=assembly.box.getCenter(new T.Vector3());
   const w=canvas.clientWidth,h=canvas.clientHeight;
   const bottom=Math.min(h*.35,note.offsetHeight+14);
@@ -223,6 +262,46 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
   refresh();
  }
  cover.onclick=()=>setCover(!assembly.sheets.visible);
+ function lights(){
+  if(!assembly.groups)return;
+  if(skylight){skylight.toggle.hidden=false;return;}
+  const toggle=document.createElement('button'),controls=document.createElement('div');
+  const select=document.createElement('select'),travel=document.createElement('input');
+  toggle.type='button';toggle.id='glazing';toggle.textContent='Osadź świetliki';
+  toggle.setAttribute('aria-pressed','false');
+  select.setAttribute('aria-label','Świetlik z ramą');
+  cfg.rooflights.units.forEach((g,k)=>select.add(new Option('Świetlik '+(k+1)+' · '+g.panes+' szyb',String(k))));
+  travel.type='range';travel.min=0;travel.step=1;travel.id='glass-travel';
+  travel.setAttribute('aria-label','Opuszczenie świetlika w milimetrach');
+  controls.id='join-controls';controls.hidden=true;controls.append(select,travel);
+  cover.after(toggle,controls);
+  const bounds=assembly.groups.map(g=>new T.Box3().setFromObject(g));
+  skylight={toggle,controls,select,bounds};
+  function lower(){
+   const k=Number(select.value),mm=Number(travel.max)-Number(travel.value);
+   assembly.groups.forEach((g,i)=>g.position.y=i===k?mm/1000:0);
+   travel.setAttribute('aria-valuetext','Opuszczono o '+travel.value+' mm');
+   note.textContent='Świetlik '+(k+1)+' · '+(mm?'Do styku '+mm+' mm':'Styk w modelu')+' · '+cfg.rooflights.units[k].rails+' żeber';
+   canvas.setAttribute('aria-label',note.textContent);refresh();
+  }
+  function focus(){
+   travel.max=cfg.rooflights.units[Number(select.value)].distance;
+   travel.value=0;lower();
+   fitLight(new T.Vector3(.32,.68,-1).normalize());
+  }
+  travel.oninput=lower;select.onchange=focus;
+  toggle.onclick=()=>{
+   const enter=controls.hidden;
+   toggle.textContent=enter?'Cały dach':'Osadź świetliki';
+   toggle.setAttribute('aria-pressed',String(enter));
+   cover.hidden=enter;controls.hidden=!enter;setCover(true);
+   if(enter)focus();
+   else{
+    assembly.groups.forEach(g=>g.position.y=0);
+    fitAssembly(camera.position.clone().sub(orbit.target).normalize());
+   }
+  };
+ }
  full.onclick=async()=>{
   if(whole){close();return;}
   close();prepare();
@@ -242,7 +321,7 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
    note.hidden=cover.hidden=false;
    orbit.minDistance=.12;orbit.maxPolarAngle=Math.PI-.001;
    camera.near=.2;camera.fov=30;camera.updateProjectionMatrix();
-   setCover(true);
+   lights();setCover(true);
    const [az,el]=cfg.start.map(a=>a*Math.PI/180);
    fitAssembly(new T.Vector3(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el)));
   }catch(error){
@@ -490,6 +569,11 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
  function close(){
   pending?.abort();pending=null;button.disabled=full.disabled=false;
   full.textContent='Złożenie P9';full.setAttribute('aria-pressed','false');cover.hidden=true;
+  if(skylight){
+   assembly.groups.forEach(g=>g.position.y=0);
+   skylight.toggle.hidden=skylight.controls.hidden=true;
+   skylight.toggle.textContent='Osadź świetliki';skylight.toggle.setAttribute('aria-pressed','false');
+  }
   button.textContent=title;button.setAttribute('aria-pressed','false');
   endMotion();if(motion)motion.toggle.hidden=true;
   if(next)next.hidden=true;
