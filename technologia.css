@@ -34,6 +34,6 @@
  #re-stage{margin-inline:calc(-1 * clamp(20px,4vw,64px));border-radius:8px}
  #re-stage h3{width:100%}#re-stage .re-stage-top{justify-content:space-between;padding:15px 4%}
  #re-stage .re-stage-top a,#re-stage button{font-size:13px}
- #re-stage .re-stage-options{margin:8px 4% 0;width:auto}
- #re-stage .re-stage-options a{flex:1;padding:6px 4px;font-size:14px}
+ #re-stage .re-stage-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 3% 0;width:auto;gap:2px}
+ #re-stage .re-stage-options a{padding:5px 2px;font-size:clamp(13px,4vw,14px);text-align:center;text-wrap:balance}
 }
