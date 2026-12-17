@@ -7,9 +7,10 @@ const clock=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(Math.round(m)
 const percent=v=>v.toFixed(1).replace('.',',')+'%';
 const data=await fetch(cfg.day).then(r=>r.json());
 let current, scene, camera, renderer, model, light, orbit, target, span, center, factor, raf;
-let screenRatio=0;
+let screenRatio=0,detail;
+function draw(){renderer.render(detail?.scene||scene,camera);}
 function refresh(){
- if(renderer&&!raf)raf=requestAnimationFrame(()=>{raf=null;renderer.render(scene,camera)});
+ if(renderer&&!raf)raf=requestAnimationFrame(()=>{raf=null;draw()});
 }
 function instant(){
  const [minute,az,el,primary,second]=current.rows[+range.value];
@@ -154,7 +155,7 @@ async function boot(){
    const w=stage.clientWidth,h=stage.clientHeight;
    if(!w||!h||screenRatio===w/h)return;
    screenRatio=w/h;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);
-   pose(...cfg.start);
+   if(detail?.scene)detail.resize();else pose(...cfg.start);
  };
  fit();new ResizeObserver(fit).observe(stage);
  function turn(a){
@@ -172,6 +173,7 @@ async function boot(){
   camera.position.copy(orbit.target).add(delta);orbit.update();refresh();
  };
  $('#reset').onclick=()=>{
+  detail?.close();
   if($('#roof').getAttribute('aria-pressed')==='true')$('#roof').click();
   if($('#bath')?.getAttribute('aria-pressed')==='true')$('#bath').click();
   if($('#compare')?.getAttribute('aria-pressed')==='true')$('#compare').click();
@@ -194,6 +196,7 @@ async function boot(){
  }
  if(cfg.eye){
   $('#inside').onclick=()=>{
+   detail?.close();
    if(inside){pose(...cfg.start);return}
    if($('#roof').getAttribute('aria-pressed')==='true')$('#roof').click();
    inside=true;orbit.enabled=false;
@@ -216,9 +219,11 @@ async function boot(){
   let first, revised=model;
   const b=$('#compare');
   b.onclick=async()=>{
+   detail?.close();
    b.disabled=true;
    try {
     if(!first){
+     if(detail)$('#cores').disabled=true;
      first=unpack(await fetch(cfg.original).then(r=>r.arrayBuffer()));
      first.visible=false;scene.add(first);
     }
@@ -229,11 +234,12 @@ async function boot(){
     const link=$('.camera a');
     link.href=old?cfg.original:cfg.file;link.download=old?'pierwotny.glb':cfg.id+'.glb';
     refresh();
-   } finally {b.disabled=false}
+   } finally {b.disabled=false;if(detail)$('#cores').disabled=false}
   };
  }
- $('#plan').onclick=()=>pose(0,89.95);
+ $('#plan').onclick=()=>detail?.scene?detail.plan():pose(0,89.95);
  $('#roof').onclick=()=>{
+  detail?.close();
   const show=$('#roof').getAttribute('aria-pressed')==='true';
   for(const o of model.children) if(o.userData.roof)o.visible=show;
   $('#roof').setAttribute('aria-pressed',String(!show));
@@ -241,12 +247,28 @@ async function boot(){
   $('#note').hidden=show;refresh();
  };
  $('#photo').onclick=()=>{
-  renderer.render(scene,camera);
+  draw();
   const a=document.createElement('a');a.href=canvas.toDataURL();a.download='parametric-'+cfg.id+'-'+current.date+'-'+output.textContent.replace(':','')+'.png';a.click();
  };
- instant();renderer.render(scene,camera);stage.dataset.status='ready';
+ if(!cfg.core&&$('#cores'))$('#cores').hidden=true;
+ if(cfg.core&&$('#cores')){
+  try{
+   const {detailView}=await import('./rdzen.mjs?v=442b29e090');
+   detail=detailView({cfg,camera,orbit,refresh,prepare:()=>{
+    if(inside||$('#compare')?.getAttribute('aria-pressed')==='true'||$('#roof').getAttribute('aria-pressed')==='true')$('#reset').click();
+   }});
+  }catch(error){$('#cores').hidden=true;console.warn(error);}
+ }
+ instant();draw();stage.dataset.status='ready';
  $('#poster').hidden=true;$('#busy').hidden=true;
  for(const b of document.querySelectorAll('.camera :disabled'))b.disabled=false;
+ if(detail){
+  const showCore=()=>{
+   const btn=$('#cores');
+   if(location.hash==='#p9'&&!btn.disabled&&btn.getAttribute('aria-pressed')!=='true')btn.click();
+  };
+  window.addEventListener('hashchange',showCore);showCore();
+ }
  if(cfg.eye){
   function jump(){
    if(location.hash==='#wnetrze'){
