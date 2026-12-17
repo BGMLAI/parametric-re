@@ -31,10 +31,12 @@
   <link rel="stylesheet" href="identyfikacje/odlew-domy.css?v=87010c787d">
 <link rel="canonical" href="https://parametric.re/">
 <style>.block-fit-note{font-size:.875rem;line-height:1.55;padding:.65rem .85rem;margin:.5rem 0;border-inline-start:3px solid currentColor}.block-fit-note p{margin:0}.block-fit-summary{max-width:65ch;padding:1rem 0}.block-fit-summary h3{margin:0 0 .45rem}.block-fit-summary p{margin:0}</style>
-  <link rel="stylesheet" href="pracownia.css?v=4">
+  <link rel="stylesheet" href="pracownia.css?v=5">
   <script defer src="pracownia.js?v=4"></script>
-  <link rel="stylesheet" href="galeria-3d.css?v=1">
-  <script defer src="galeria-3d.js?v=1"></script>
+  <link rel="stylesheet" href="galeria-3d.css?v=2">
+  <script defer src="galeria-3d.js?v=2"></script>
+  <link rel="stylesheet" href="przymiarka-na-stronie.css?v=1">
+  <script defer src="przymiarka-na-stronie.js?v=1"></script>
   <link rel="stylesheet" href="technologia.css?v=7">
   <script defer src="technologia.js?v=3"></script>
 </head>
@@ -63,6 +65,9 @@
         </div>
       </div>
     </section>
+    <div class="wrap re-hero-project">
+      <div hidden id="dwie-bryly" class="house" data-project="Dwie pochylone bryły"><a class="house-model" href="modele/dwie-bryly/">Dwie pochylone bryły</a></div>
+    </div>
     <div class="od-opening wrap">
       <section id="pracownia-3d" aria-labelledby="projektuj">
         <div class="re-kicker">Pracownia 3D</div>
@@ -71,18 +76,31 @@
           <p>Wybierz generator. Gdy ułożysz bryłę, przejdź do spaceru w 3D. Z dwóch zdjęć działki odtworzysz przybliżony teren i zrobisz zdjęcie z wnętrza.</p>
         </div>
         <div class="re-tools">
-          <a class="re-tool" href="generator/">
+          <a class="re-tool" href="generator/" data-editor="bryly">
             <div class="re-tag"><span>01 &nbsp; / &nbsp; Powierzchnia</span><i aria-hidden="true">↗</i></div>
             <svg viewBox="0 0 540 252" aria-hidden="true" data-diagram="surface"></svg>
             <h3>Generator wstęgi</h3><p>Wygnij dach i poprowadź ściany po krzywej.</p>
           </a>
-          <a class="re-tool" href="slomki/">
+          <a class="re-tool" href="slomki/" data-editor="slomki">
             <div class="re-tag"><span>02 &nbsp; / &nbsp; Konstrukcja</span><i aria-hidden="true">↗</i></div>
             <svg viewBox="0 0 540 252" aria-hidden="true" data-diagram="rods"></svg>
             <h3>Generator słomkowy</h3><p>Obróć pierścienie i połącz kolumny z prostych prętów.</p>
           </a>
         </div>
-        <div class="re-compare"><a href="#edytory">Otwórz edytor na tej stronie ↓</a></div>
+        <section class="live-tools" hidden id="edytory" aria-label="Generatory 3D">
+          <div class="live-tools__bar" id="generator">
+            <div class="live-tools__switch" role="group" aria-label="Wybierz generator">
+              <button type="button" aria-pressed="false" aria-controls="bryly-live" data-live="bryly">Generator wstęgi</button>
+              <button type="button" aria-pressed="false" aria-controls="slomki-live" data-live="slomki">Generator słomkowy</button>
+            </div>
+            <div class="re-live-nav">
+              <a target="_blank" rel="noopener" id="open-live" href="generator/" aria-label="Otwórz generator wstęgi na osobnej stronie">Otwórz osobno ↗</a>
+              <button type="button" id="close-live">Zwiń edytor ×</button>
+            </div>
+          </div>
+          <iframe id="bryly-live" loading="lazy" title="Generator brył — edycja modelu 3D" data-src="generator/?osadzenie=1" allowfullscreen hidden></iframe>
+          <iframe id="slomki-live" title="Generator słomkowy — projektowanie ścian" data-src="slomki/?osadzenie=1" allowfullscreen hidden></iframe>
+        </section>
         <a class="re-workshop" href="#modul">
           <img src="bloczek/tektura-model.png" alt="Tekturowy trójkąt z wałkami zwiniętymi na trzech bokach" loading="lazy">
           <div><div class="re-kicker">Prototypy &nbsp; / &nbsp; 01–10</div><h2>Od arkusza <em>do pawilonu.</em></h2>
@@ -152,19 +170,6 @@
         <article class="house" id="dom-r27" data-project="Wstęga R27"><a id="dom-lesny" class="photo-link" href="modele/r27-wstega/widok.webp?v=de13f1b397" data-title="Wstęga R27" aria-label="Powiększ widok R27"><img src="modele/r27-wstega/widok.webp?v=de13f1b397" width="1440" height="870" loading="lazy" decoding="async" alt="Zaokrąglony dach Wstęgi R27 opada do gruntu. Pod jego uniesionymi krawędziami widać trójkątne okna."></a><div class="house-caption"><h2>Wstęga R27</h2><p>Pod uniesionym brzegiem Wstęgi ciągnie się pas okien. Przezroczyste pola PET zachowują trójkątny rytm. <a href="modele/r27-wstega/#moduly-ab">Zobacz układ A/B ↗</a></p></div><a class="house-model" href="modele/r27-wstega/?v=7df1f50a63">Obejrzyj model w 3D <span aria-hidden="true">↗</span></a><aside class="block-fit-note" aria-label="Zgodność z aktualnym bloczkiem"><p><strong>Wymaga zmiany siatki</strong> · Obecny układ A/B ma bok 320 mm i 18 dopasowanych docinek. Bloczek 300 mm nie zastąpi go w tej samej siatce. <a href="bloczek/prototyp.html">Prototypy bloczka 300 mm</a></p></aside></article>
       </div>
     <details class="od-archive"><summary>Jaskinia · model archiwalny</summary><p>Trwa rozpoznanie pierwotnego kształtu Jaskini. Ten wcześniejszy widok służy wyłącznie do porównania.</p><article class="cover" id="dom-jaskinia" data-project="Jaskinia"><a class="photo-link" href="modele/jaskinia/widok.webp?v=5ff531012f" data-title="Jaskinia" aria-label="Powiększ widok — Jaskinia"><img src="modele/jaskinia/widok.webp?v=5ff531012f" width="1350" height="796" loading="lazy" alt="Łuk Jaskini obejmuje miejsce do siedzenia. Nad przejściem widać spód trójkątnej powłoki."></a><div class="cover-caption"><h2>Jaskinia</h2><p>Pod szerokim łukiem stoją sofa i stół. Przez dwa otwory w powłoce widać ogród po obu stronach domu.</p></div><a class="house-model" href="modele/jaskinia/?v=3a78ad7e49">Obejrzyj model w 3D <span aria-hidden="true">↗</span></a><aside class="block-fit-note" aria-label="Zgodność z aktualnym bloczkiem"><p><strong>Do próby złożenia</strong> · Pełne pola mają bok ok. 300 mm, ale obrzeża i otwory mają pola przejściowe. Złożenie nowego bloczka nie jest potwierdzone. <a href="bloczek/prototyp.html">Prototypy bloczka 300 mm</a></p></aside></article></details>
-    </section>
-    <section class="wrap live-tools" id="edytory" aria-label="Generatory 3D">
-      <h2 class="od-editor-title">Projektuj w 3D</h2>
-      <div class="live-tools__bar" id="generator">
-        <div class="live-tools__switch" role="group" aria-label="Wybierz generator">
-          <button type="button" aria-pressed="false" aria-controls="bryly-live" data-live="bryly">Generator wstęgi</button>
-          <button type="button" aria-pressed="false" aria-controls="slomki-live" data-live="slomki">Generator słomkowy</button>
-        </div>
-        <a id="open-live" href="generator/" aria-label="Otwórz generator wstęgi na osobnej stronie">Otwórz osobno ↗</a>
-      </div>
-      <iframe id="bryly-live" loading="lazy" title="Generator brył — edycja modelu 3D" data-src="generator/?osadzenie=1" allowfullscreen hidden></iframe>
-      <iframe id="slomki-live" title="Generator słomkowy — projektowanie ścian" data-src="slomki/?osadzenie=1" allowfullscreen hidden></iframe>
-      <noscript><a href="slomki/">Otwórz generator słomkowy</a></noscript>
     </section>
     <section class="garden-program wrap" id="wczesniejsze-projekty" aria-labelledby="wczesniejsze-tytul"><h2 id="wczesniejsze-tytul">Wspólna przestrzeń</h2><div class="houses">
       <article class="house" id="skrzydlo" data-project="Skrzydło nad stolikami">
@@ -451,22 +456,67 @@
     <img alt="" id="light-image">
   </dialog>
   <script>
-    const standalone = document.querySelector('#open-live');
-    const editors = document.querySelectorAll('[data-live]');
-    for (const button of editors) {
-      button.addEventListener('click', () => {
-        for (const other of editors) {
-          const selected = other === button;
-          const frame = document.getElementById(other.getAttribute('aria-controls'));
-          frame.hidden = !selected;
-          other.setAttribute('aria-pressed', String(selected));
-          if (selected && !frame.hasAttribute('src')) frame.src = frame.dataset.src;
-          if (selected) {
-            standalone.href = other.dataset.live === 'slomki' ? 'slomki/' : 'generator/';
-            standalone.setAttribute('aria-label', 'Otwórz osobno: ' + other.textContent);
-          }
-        }
+    const live = document.getElementById('edytory');
+    const standalone = document.getElementById('open-live');
+    const editors = [...live.querySelectorAll('[data-live]')];
+    const cards = [...document.querySelectorAll('.re-tool[data-editor]')];
+    const hashes = {bryly:'#edytor-wstegi',slomki:'#edytor-slomkowy'};
+    const selectedCard = key => cards.find(a => a.dataset.editor === key);
+    let activeEditor;
+    function foldEditor(restore) {
+      if (!activeEditor) return;
+      const card = selectedCard(activeEditor);
+      live.hidden = true;
+      for (const a of cards) a.setAttribute('aria-expanded','false');
+      activeEditor = undefined;
+      if (restore) {
+        history.replaceState(null,'','#pracownia-3d');
+        card.focus({preventScroll:true});
+        card.scrollIntoView({block:'center'});
+      }
+    }
+    function editHere(key, remember = false) {
+      live.hidden = false;
+      activeEditor = key;
+      for (const a of cards) a.setAttribute('aria-expanded', String(key === a.dataset.editor));
+      for (const button of editors) {
+        const selected = button.dataset.live === key;
+        const frame = document.getElementById(button.getAttribute('aria-controls'));
+        frame.hidden = !selected;
+        button.setAttribute('aria-pressed', String(selected));
+        if (!selected) continue;
+        if (!frame.hasAttribute('src')) frame.src = frame.dataset.src;
+        standalone.href = selectedCard(key).href;
+        standalone.setAttribute('aria-label', button.textContent + ' w nowej karcie');
+        button.focus({preventScroll:true});
+      }
+      if (remember && location.hash !== hashes[key]) history.pushState(null,'',hashes[key]);
+      live.scrollIntoView({block:'start'});
+    }
+    function restoreEditor() {
+      const key = Object.keys(hashes).find(k => hashes[k] === location.hash);
+      if (key || location.hash === '#edytory') editHere(key || activeEditor || 'bryly');
+      else foldEditor(false);
+    }
+    if (/^https?:$/.test(location.protocol)) {
+      for (const a of cards) {
+        a.setAttribute('aria-controls',live.id);
+        a.setAttribute('aria-expanded','false');
+        a.querySelector('i').textContent = '↓';
+        a.addEventListener('click', event => {
+          if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey ||
+              event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          editHere(a.dataset.editor,true);
+        });
+      }
+      for (const button of editors) button.addEventListener('click', () => editHere(button.dataset.live,true));
+      document.getElementById('close-live').addEventListener('click', () => foldEditor(true));
+      live.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && !e.defaultPrevented) foldEditor(true);
       });
+      window.addEventListener('hashchange',restoreEditor);
+      restoreEditor();
     }
     const lightbox = document.querySelector('.lightbox');
     const lightImage = document.getElementById('light-image');

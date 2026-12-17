@@ -14,7 +14,10 @@
 .house-model[data-re-view][aria-expanded=true],
 .re-g3-close:hover { background: var(--navy); color: white; }
 .house-model[data-re-view][aria-expanded=true] span { transform: rotate(180deg); }
+.house-caption [data-re-view][aria-expanded=true],
 .block-fit-note [data-re-view][aria-expanded=true] { font-weight: bold; }
+.re-hero-project > .house[hidden] { display: none; }
+.re-hero-project #re-galeria-3d { margin-block: clamp(24px,4vw,64px) 0; }
 #re-galeria-3d {
   grid-column: 1/-1;
   margin-top: clamp(-68px,-4vw,-20px);
@@ -71,6 +74,41 @@ html.re-g3-inner { background: #f5f4ed; overflow: hidden; }
 .re-g3-inner body { width: 100%; padding: 0; overflow-wrap: anywhere; }
 .re-g3-inner body > header, .re-g3-inner body > footer, .re-g3-inner .top { display: none; }
 .re-g3-inner main { display: flow-root; }
+/* The old GLB projects use a viewport-height model in a standalone document.
+   Inside the expanding gallery base its height only on width. */
+.re-g3-inner body > .skip, .re-g3-inner .model-heading h1 { display: none; }
+.re-g3-inner .model-main {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0 0 8px;
+}
+.re-g3-inner .model-heading {
+  order: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,36ch),1fr));
+  align-items: start;
+  gap: 12px 30px;
+  margin: 18px 0 0;
+  font-size: 15px;
+}
+.re-g3-inner .model-stage model-viewer {
+  height: clamp(248px,55vw,640px);
+  border-radius: 12px;
+}
+.re-g3-inner .model-stage { border-radius: 12px; }
+.re-g3-inner .model-actions { font-size: 15px; }
+.re-g3-inner .model-actions button { border-radius: 22px; color: inherit; }
+.re-g3-inner .model-view-options button[aria-pressed=true] { background: #143f35; color: white; }
+.re-g3-inner .model-actions a { text-underline-offset: 4px; }
+.re-g3-inner .model-measure { margin-top: 12px; }
+@media (max-width:560px) {
+  .re-g3-inner .model-actions { gap: 7px 15px; padding-top: 12px; font-size: 14px; }
+  .re-g3-inner .model-view-options, .re-g3-inner .turntable { width: 100%; }
+  .re-g3-inner .model-view-options button { flex: 1; justify-content: center; padding-inline: 5px; }
+  .re-g3-inner .turntable button { flex: 0 0 44px; justify-content: center; }
+  .re-g3-inner .turntable input { min-width: 0; flex: 1; height: 40px; }
+}
 @media (max-width:820px) {
   /* Do not size the stage in vh, which depends on the viewer's own content height. */
   .re-g3-inner #scene { height: clamp(210px,67vw,365px); }

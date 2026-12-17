@@ -17,7 +17,21 @@
   const link = viewer.querySelector('a');
   const status = viewer.querySelector('[role=status]');
   const views = new Map();
-  let active, frame, observer;
+  const cards = new Map();
+  const hero = document.querySelector('.re-detail');
+  let active, source, frame, observer;
+
+  function expanded(a, open) {
+    a.setAttribute('aria-expanded', String(open));
+    if (open) a.setAttribute('aria-controls', viewer.id);
+    else a.removeAttribute('aria-controls');
+  }
+  function select(trigger) {
+    if (active) expanded(active, false);
+    active = trigger;
+    expanded(trigger, true);
+    link.href = trigger.href;
+  }
 
   function close(restoreFocus = true) {
     if (!active) return;
@@ -25,15 +39,16 @@
     frame.remove();
     viewer.parentElement.classList.remove('re-g3-open');
     viewer.remove();
-    active.setAttribute('aria-expanded', 'false');
-    active.removeAttribute('aria-controls');
+    expanded(active, false);
+    if (source === hero) expanded(hero, false);
     if (restoreFocus) {
       if (location.hash === active.dataset.reView) {
-        history.replaceState(null, '', '#' + active.closest('.house').id);
+        const target = source === hero ? hero.closest('.re-cover') : cards.get(active.pathname);
+        history.replaceState(null, '', '#' + target.id);
       }
-      active.focus();
+      source.focus();
     }
-    active = frame = observer = null;
+    active = source = frame = observer = null;
   }
   function escape(event) {
     if (event.key === 'Escape' && !event.defaultPrevented) close();
@@ -49,9 +64,25 @@
       child.hidden = true;
     }
     if (child !== frame) return;
-    if (!doc?.querySelector('#scene')) return unavailable();
+    const model = doc?.querySelector('model-viewer#model');
+    if (!model && !doc?.querySelector('#scene')) return unavailable();
     doc.documentElement.classList.add('re-g3-inner');
     doc.addEventListener('keydown', escape);
+    if (model) {
+      // The project's own viewer changes geometry and the download link.
+      // Keep the address and full view in sync without recreating that viewer.
+      const base = cards.get(active.pathname).querySelector('a.house-model');
+      for (const button of doc.querySelectorAll('#moduly-ab button[data-model-src]')) {
+        button.addEventListener('click', () => {
+          if (frame !== child || button.getAttribute('aria-pressed') !== 'true') return;
+          const next = button.dataset.modelMode === 'modules'
+            ? views.get(base.dataset.reView + '-moduly-ab') : base;
+          if (!next || next === active) return;
+          select(next);
+          history.replaceState(null, '', next.dataset.reView);
+        });
+      }
+    }
     for (const a of doc.querySelectorAll('a[href]:not([download])')) {
       a.target = '_blank';
       a.rel = 'noopener';
@@ -86,26 +117,28 @@
   function show(event) {
     if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey ||
         event.shiftKey || event.altKey) return;
+    const from = event.currentTarget;
+    const trigger = from === hero ? cards.get(hero.pathname)?.querySelector('a.house-model') : from;
+    if (!trigger || from.origin !== location.origin) return;
     event.preventDefault();
-    const trigger = event.currentTarget;
     if (active === trigger) return close();
     history.pushState(null, '', trigger.dataset.reView);
-    openView(trigger);
+    openView(trigger, from);
   }
-  function openView(trigger) {
+  function openView(trigger, from) {
     close(false);
-    active = trigger;
-    const card = active.closest('.house');
+    const card = cards.get(trigger.pathname);
+    const fallback = card.hidden ? hero : trigger;
+    source = from || (trigger.getClientRects().length ? trigger : fallback);
+    if (source === hero) expanded(hero, true);
+    select(trigger);
     title.textContent = card.dataset.project;
-    link.href = active.href;
     link.setAttribute('aria-label', 'Pełny projekt w nowej karcie · ' + title.textContent);
-    active.setAttribute('aria-expanded', 'true');
-    active.setAttribute('aria-controls', viewer.id);
     status.hidden = false;
     status.textContent = 'Wczytuję widok 3D…';
     const child = document.createElement('iframe');
     child.src = active.href;
-    child.title = title.textContent + ' · model 3D i światło';
+    child.title = title.textContent + ' · model 3D';
     child.addEventListener('load', () => sizeViewer(child), {once:true});
     frame = child;
     viewer.append(child);
@@ -115,12 +148,13 @@
     viewer.scrollIntoView({block:'start'});
   }
 
-  for (const card of document.querySelectorAll('.houses > .house[data-project]')) {
+  for (const card of document.querySelectorAll(':is(.houses,.re-hero-project) > .house[data-project]')) {
     const model = card.querySelector('a.house-model');
-    const photo = card.querySelector('.photo-link img');
-    if (!model || model.origin !== location.origin ||
-        !photo || new URL(photo.src).pathname !== model.pathname + 'ogrod.webp') continue;
-    for (const a of [model, ...card.querySelectorAll('.block-fit-note a')]) {
+    if (!model || model.origin !== location.origin || !model.pathname.startsWith('/modele/')) continue;
+    cards.set(model.pathname, card);
+    const extra = card.hidden ? document.querySelectorAll('.re-about a[href$="#moduly-ab"]')
+      : card.querySelectorAll('.block-fit-note a, .house-caption a[href$="#moduly-ab"]');
+    for (const a of [model, ...extra]) {
       if (a.origin !== model.origin || a.pathname !== model.pathname) continue;
       a.dataset.reView = '#3d-' + card.id + (a.hash ? '-' + a.hash.slice(1) : '');
       views.set(a.dataset.reView, a);
@@ -133,6 +167,11 @@
       }
       a.addEventListener('click', show);
     }
+  }
+  if (hero) {
+    hero.addEventListener('click', show);
+    const arrow = hero.querySelector('span');
+    if (arrow) arrow.textContent = arrow.textContent.replace('↗', '↓');
   }
   function followHash() {
     const view = views.get(location.hash);

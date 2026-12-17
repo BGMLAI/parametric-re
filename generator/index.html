@@ -36,7 +36,28 @@
     .cad-embedded iframe{flex:1;min-height:180px;height:auto}
     .cad-embedded .cad-heading,.cad-embedded #open,.cad-embedded [role=status]{margin:0}
     .cad-embedded form{max-width:100%}
-  #save{flex-wrap:wrap}#save label{flex:1 1 100px}#save #walk{background:#193f36;color:white;border-color:#193f36}</style>
+  #save{flex-wrap:wrap}#save label{flex:1 1 100px}#save #walk{background:#193f36;color:white;border-color:#193f36}
+    .cad-embedded .cad-workshop{height:auto;min-height:100dvh}
+    .cad-embedded .cad-workshop iframe{flex:1 0 510px;min-height:510px}
+    .cad-embedded #save label{flex:1 1 150px}
+    .cad-embedded .cad-workshop :is(input,select){width:100%;min-width:0}
+    .cad-embedded #open{flex-wrap:wrap}
+    @media(max-width:750px){
+      .cad-embedded .cad-workshop iframe{flex-basis:620px;min-height:620px}
+      .cad-embedded #save{display:grid;grid-template-columns:1fr 1.3fr;width:100%;gap:5px}
+      .cad-embedded #save label{grid-column:1/-1;display:flex;align-items:center;gap:8px;white-space:nowrap}
+      .cad-embedded #save input{flex:1}
+      .cad-embedded .cad-workshop button{font-size:14px;white-space:normal;line-height:1.2;padding:5px}
+      .cad-embedded #open label{flex:1 1 130px}
+      .cad-embedded .cad-plans{gap:4px 10px}
+      .cad-embedded .cad-plans span{width:100%}
+    }
+    @media(max-width:400px){
+      .cad-embedded .cad-workshop iframe{flex-basis:720px;min-height:720px}
+      .cad-embedded #open label{flex-basis:100%}
+      .cad-embedded #open button{width:100%}
+    }
+  </style>
 </head>
 <body class="straw-public">
   <header class="straw-mast"><div><a href="/">parametric.re</a><a class="straw-main-editor" href="/slomki/">Generator słomkowy</a></div></header>

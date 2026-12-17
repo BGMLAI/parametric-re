@@ -1,0 +1,69 @@
+.re-pick .re-grid a[aria-expanded]::after { content: '↓'; }
+.re-pick .re-grid a[aria-expanded=true] {
+  background: var(--leaf);
+  box-shadow: inset 0 0 0 2px var(--navy);
+}
+#re-przymiarka {
+  margin-top: clamp(20px, 3vw, 40px);
+  padding-block: 18px 6px;
+  border-block: 1px solid var(--navy);
+  color: var(--ink);
+}
+#re-przymiarka[hidden] { display: none; }
+.re-fit-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  margin-bottom: 16px;
+}
+#re-przymiarka-title {
+  font: 700 clamp(27px, 3vw, 51px)/1.07 var(--display);
+  letter-spacing: -.055em;
+  margin: 0 auto 0 0;
+}
+.re-fit-bar a, .re-fit-bar button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--navy);
+  font: 600 14px/1.25 Arial, sans-serif;
+  text-underline-offset: 4px;
+}
+.re-fit-bar button {
+  gap: 10px;
+  padding: 8px 16px;
+  border: 1px solid var(--navy);
+  border-radius: 30px;
+  background: none;
+  cursor: pointer;
+}
+.re-fit-bar button:hover { color: white; background: var(--navy); }
+.re-fit-bar button span { font: 21px/1 Arial, sans-serif; }
+#re-przymiarka iframe:not([hidden]) {
+  display: block;
+  visibility: hidden;
+  border: 0;
+  width: 100%;
+  height: 610px;
+}
+@media (max-width:640px) {
+  #re-przymiarka-title { width: 100%; }
+  .re-fit-bar { justify-content: space-between; gap: 5px; margin-bottom: 10px; }
+  .re-fit-bar button { padding: 8px 12px; }
+}
+
+/* Inside the existing same-origin studio. No height depends on the frame height. */
+html.re-fit-inner { --paper: #f5f4ed; overflow: hidden; }
+.re-fit-inner body > header, .re-fit-inner .intro { display: none; }
+.re-fit-inner main { width: 100%; display: flow-root; overflow-wrap: anywhere; }
+.re-fit-inner .studio .preview { position: relative; top: 0; }
+.re-fit-inner .studio .stage { height: clamp(320px, 42vw, 710px); }
+.re-fit-inner footer { margin: 16px 0 14px; padding-top: 12px; }
+@media (max-width:850px) {
+  .re-fit-inner .studio .stage { height: clamp(188px, 65vw, 290px); }
+  .re-fit-inner .caption { flex-wrap: wrap; gap: 4px 10px; }
+  .re-fit-inner .toolbar { gap: 5px; inset: 8px 6px auto; }
+  .re-fit-inner .toolbar > * { padding: 7px 8px; }
+  .re-fit-inner #adjust { gap: 8px 14px; }
+}
