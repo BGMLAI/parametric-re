@@ -59,13 +59,14 @@ function readAssembly(buffer,cfg){
    flatShading:true,side:T.DoubleSide,transparent:a<1,opacity:a});
  });
  // Batch by material, keeping bounded temporary arrays on phones.
- const batches=new Map(),v=new T.Vector3(),matrix=new T.Matrix4();
- function flush(k,{points,indices,parent}){
+ const batches=new Map(),v=new T.Vector3(),matrix=new T.Matrix4(),coreBatches=[];
+ function flush(k,{points,indices,parent,ids}){
   if(!points.length)return;
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(points,3));
   g.setIndex(indices);
   parent.add(new T.Mesh(g,materials[k]));
+  if(ids?.length)coreBatches.push({geometry:g,ids:ids.splice(0)});
   points.length=indices.length=0;
  }
  for(const i of d.scenes[0].nodes){
@@ -74,6 +75,10 @@ function readAssembly(buffer,cfg){
   if(!batches.has(k))batches.set(k,{points:[],indices:[],parent});
   const batch=batches.get(k);
   if(batch.parent!==parent)throw Error('Warstwa P9');
+  if(cfg.rowMotion){
+   if(i<count)(batch.ids??=[]).push(i);
+   else if(batch.ids?.length)flush(k,batch);
+  }
   const {points,indices}=batch;
   const base=points.length/3;
   const x=i<count?core.vertices:read(p.attributes.POSITION,'VEC3');
@@ -103,7 +108,230 @@ function readAssembly(buffer,cfg){
  }
  for(const [k,batch] of batches)flush(k,batch);
  if(groups?.some(g=>g.children.length!==2))throw Error('Brak szyb lub ramy');
- return {scene,sheets,groups,count,box:new T.Box3().setFromObject(scene)};
+ const coreBox=cfg.rowMotion?new T.Box3().setFromArray(read(primitive.attributes.POSITION,'VEC3')):null;
+ return {scene,sheets,groups,count,box:new T.Box3().setFromObject(scene),coreBox,coreBatches,nodes:cfg.rowMotion?d.nodes.slice(0,count):null};
+}
+
+// The same P9 placements as the complete GLB. Reorder only triangle indices
+// for the two moving ranges, sharing the existing overview vertex buffers.
+function rowScene(assembly,cfg,spec){
+ const {count,coreBatches,nodes,coreBox}=assembly;
+ const {rows,stroke_mm:stroke}=spec;
+ if(spec.model!==cfg.id||spec.count!==count||!cfg.core.endsWith(spec.source.glb.slice(0,10))||
+    !Number.isFinite(stroke)||stroke<=0||!rows?.length)throw Error('Niezgodne dane ruchu P9');
+ const rank=new Map(),corners=[],matrix=new T.Matrix4();
+ const check=(v,d)=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite)&&Math.abs(Math.hypot(...v)-d)<.001;
+ for(const [k,row] of rows.entries()){
+  if(!row.ids.length||row.ids.length!==row.piece_mm.length||!check(row.row_mm,k?stroke:0))throw Error('Rząd P9');
+  row.first=rank.size;
+  row.ids.forEach((id,j)=>{
+   if(!Number.isInteger(id)||id<0||id>=count||rank.has(id)||!check(row.piece_mm[j],j?stroke:0))throw Error('Rdzeń P9');
+   rank.set(id,rank.size);
+   matrix.fromArray(nodes[id].matrix);
+   const p=[];
+   for(const x of [coreBox.min.x,coreBox.max.x])for(const y of [coreBox.min.y,coreBox.max.y])
+    for(const z of [coreBox.min.z,coreBox.max.z])p.push(new T.Vector3(x,y,z).applyMatrix4(matrix));
+   corners.push(p);
+  });
+ }
+ if(rank.size!==count||spec.piece_steps!==count-rows.length||spec.row_steps!==rows.length-1||
+    coreBatches.reduce((n,b)=>n+b.ids.length,0)!==count)throw Error('Kolejność P9');
+ const scene=new T.Scene(),fixed=new T.Group(),moving=new T.Group();
+ scene.background=assembly.scene.background;scene.add(fixed,moving);
+ for(const light of assembly.scene.children)if(light.isLight)scene.add(light.clone());
+ const mats=[0x398471,0xe68837].map(color=>new T.MeshStandardMaterial({color,roughness:.82,flatShading:true,side:T.DoubleSide}));
+ const ranges=coreBatches.map(({geometry,ids})=>{
+  const order=ids.map((id,i)=>[rank.get(id),i]).sort((a,b)=>a[0]-b[0]);
+  const src=geometry.index,ix=src.clone(),size=src.count/ids.length;
+  if(!Number.isInteger(size))throw Error('Siatka rzędu P9');
+  const offsets=new Uint32Array(count+1);
+  order.forEach(([r,j],i)=>{
+   ix.array.set(src.array.subarray(j*size,(j+1)*size),i*size);
+   offsets[r+1]=size;
+  });
+  for(let i=1;i<=count;i++)offsets[i]+=offsets[i-1];
+  const draws=[fixed,moving].map((group,i)=>{
+   const geom=new T.BufferGeometry();
+   geom.setAttribute('position',geometry.attributes.position);
+   geom.setIndex(ix);
+   const mesh=new T.Mesh(geom,mats[i]);mesh.frustumCulled=false;group.add(mesh);
+   return (start,end)=>{
+    mesh.visible=offsets[end]>offsets[start];
+    geom.setDrawRange(offsets[start],offsets[end]-offsets[start]);
+   };
+  });
+  return (a,b,c)=>{draws[0](a,b);draws[1](b,c);};
+ });
+ return {scene,fixed,moving,ranges,corners,rows,stroke};
+}
+
+function rowControls({assembly,cfg,camera,orbit,canvas,note,cover,refresh,returnToRoof,glazing}){
+ const solar=document.querySelector('.view>aside');
+ const panel=document.createElement('aside'),toggle=document.createElement('button');
+ toggle.id='row-motion';toggle.type='button';toggle.textContent='Składaj rdzenie';
+ toggle.setAttribute('aria-pressed','false');toggle.setAttribute('aria-controls','row-controls');
+ panel.id='row-controls';panel.hidden=true;panel.setAttribute('aria-label','Składanie rdzeni P9');
+ panel.innerHTML=`
+ <small>Próba geometryczna · P9</small>
+ <label for="row-mode">Wybierz etap</label><select id="row-mode"></select>
+ <div class="row-readout"><strong id="row-stage"></strong><span id="row-index"></span></div>
+ <div class="row-actions">
+  <button type="button" id="row-back" aria-label="Poprzedni krok">←</button>
+  <input id="row-step" type="range" min="1" step="1" aria-label="Krok składania">
+  <button type="button" id="row-next" aria-label="Następny krok">→</button>
+ </div>
+ <label for="row-travel">Dosunięcie <output id="row-distance" for="row-travel"></output></label>
+ <input id="row-travel" type="range" min="0" step="1">
+ <div class="row-actions">
+  <button type="button" id="row-play">Odtwórz</button>
+  <button type="button" id="row-start">Od początku</button>
+ </div>
+ <p>Pomarańczowy rdzeń lub rząd jest w ruchu. Widok upraszcza krawędzie. Próba pomija pokrycie, podpory i sposób podtrzymania rzędów.</p>`;
+ solar.after(panel);cover.after(toggle);
+ const el=id=>panel.querySelector('#row-'+id);
+ const mode=el('mode'),step=el('step'),travel=el('travel'),play=el('play');
+ const base=new T.Vector3(),offset=new T.Vector3(),v=new T.Vector3();
+ let model,request,frame=0,phase,firstOpen=true,preview=false;
+ function pause(){
+  cancelAnimationFrame(frame);frame=0;preview=false;play.textContent='Odtwórz';
+ }
+ function fit(dir){
+  if(!phase)return;
+  const {start,split,end}=phase,points=model.corners;
+  const extents=new T.Box3();
+  function each(fn){
+   for(let i=start;i<end;i++)for(const p of points[i]){
+    v.copy(p).add(base);fn(v);
+    if(i>=split)fn(v.add(offset));
+   }
+  }
+  each(p=>extents.expandByPoint(p));
+  const center=extents.getCenter(new T.Vector3());
+  const w=canvas.clientWidth,h=canvas.clientHeight,bottom=Math.min(h*.36,note.offsetHeight+17);
+  if(w&&h)camera.setViewOffset(w,h,0,bottom/2,w,h);
+  const right=new T.Vector3(dir.z,0,-dir.x).normalize(),up=new T.Vector3().crossVectors(dir,right);
+  let length=0;
+  each(p=>{
+   const dx=p.clone().sub(center);
+   const r=Math.max(Math.abs(dx.dot(right))/camera.aspect,Math.abs(dx.dot(up))*h/Math.max(1,h-bottom));
+   length=Math.max(length,dx.dot(dir)+1.08*r/Math.tan(camera.fov*Math.PI/360));
+  });
+  camera.position.copy(center).addScaledVector(dir,length);
+  orbit.target.copy(center);camera.lookAt(center);orbit.update();refresh();
+ }
+ function slide(){
+  const mm=+travel.value;
+  model.moving.position.copy(base).addScaledVector(offset,1-mm/model.stroke);
+  el('distance').textContent=mm+' / '+model.stroke+' mm';
+  travel.setAttribute('aria-valuetext',mm+' mm z '+model.stroke+' mm');
+  note.textContent=phase.title+' · '+(mm===model.stroke?'Po dosunięciu':'Pozostało '+(model.stroke-mm)+' mm');
+  canvas.setAttribute('aria-label',note.textContent+' · Uproszczone krawędzie rdzeni');
+  refresh();
+ }
+ function choose(reset=false){
+  const k=+step.value,group=mode.value==='all';
+  const r=model.rows[group?k:+mode.value];
+  const start=group?0:r.first,split=group?r.first:r.first+k,end=group?r.first+r.ids.length:split+1;
+  base.set(0,0,0);
+  // A single row is prepared separately at its approach position.
+  if(!group)base.fromArray(r.row_mm).multiplyScalar(.001);
+  offset.fromArray(group?r.row_mm:r.piece_mm[k]).multiplyScalar(.001);
+  model.fixed.position.copy(base);
+  for(const draw of model.ranges)draw(start,split,end);
+  phase={start,split,end,title:group?'Rząd '+(k+1)+' z '+model.rows.length:'Rdzeń P9 nr '+(r.ids[k]+1)};
+  el('stage').textContent=phase.title;
+  el('index').textContent=group?r.ids.length+' × P9':(k+1)+' z '+r.ids.length;
+  step.setAttribute('aria-valuetext','Krok '+k+' z '+step.max+' · '+phase.title);
+  el('back').disabled=k===1;el('next').disabled=k===+step.max;
+  travel.value=0;slide();
+  // Grzbiet turns down at both ends. From above its last single core is hidden.
+  let dir=camera.position.clone().sub(orbit.target);
+  if(reset){
+   dir.set(.05,1,.36);
+   if(cfg.id==='grzbiet-basen'){
+    if(group)dir.set(-.9,.45,1);
+    else dir.fromArray(assembly.nodes[r.ids[0]].matrix,8); // Local normal of the row's first P9.
+   }
+  }
+  fit(dir.normalize());
+ }
+ function select(){
+  pause();step.max=(mode.value==='all'?model.rows.length:model.rows[+mode.value].ids.length)-1;
+  step.value=1;choose(true);
+ }
+ function move(k){
+  pause();step.value=k;choose();
+ }
+ mode.onchange=select;
+ step.oninput=()=>move(step.value);
+ travel.oninput=()=>{pause();slide();};
+ el('back').onclick=()=>move(+step.value-1);
+ el('next').onclick=()=>move(+step.value+1);
+ el('start').onclick=()=>move(1);
+ play.onclick=()=>{
+  if(frame){pause();return;}
+  if(preview)move(1);
+  else if(+travel.value===model.stroke)move(+step.value===+step.max?1:+step.value+1);
+  play.textContent='Pauza';
+  const duration=mode.value==='all'?1450:940;
+  let start=performance.now()-duration*(+travel.value/model.stroke);
+  function tick(now){
+   if(document.hidden||panel.hidden){pause();return;}
+   const u=Math.max(0,Math.min(1,(now-start)/duration));
+   travel.value=Math.round(model.stroke*u);slide();
+   if(u===1&&+step.value===+step.max){pause();return;}
+   if(now-start>=duration+240){step.value=+step.value+1;choose();start=now;}
+   frame=requestAnimationFrame(tick);
+  }
+  frame=requestAnimationFrame(tick);
+ };
+ function leave(){
+  request?.abort();request=null;toggle.disabled=false;
+  if(glazing)glazing.disabled=false;
+  if(phase){camera.near=.2;camera.updateProjectionMatrix();}
+  pause();phase=null;panel.hidden=true;solar.hidden=false;
+  toggle.textContent='Składaj rdzenie';toggle.setAttribute('aria-pressed','false');
+ }
+ toggle.onclick=async()=>{
+  if(!panel.hidden){
+   leave();cover.hidden=false;if(glazing)glazing.hidden=false;
+   returnToRoof();return;
+  }
+  const task=request=new AbortController();
+  if(glazing)glazing.disabled=true;
+  toggle.disabled=true;toggle.textContent='Wczytywanie…';
+  try{
+   if(!model){
+    const res=await fetch(cfg.rowMotion,{signal:task.signal});
+    if(!res.ok)throw Error('HTTP '+res.status);
+    const spec=await res.json();
+    if(task.signal.aborted)return;
+    model=rowScene(assembly,cfg,spec);
+    if(model.rows.length>1)mode.add(new Option('Połącz gotowe rzędy','all'));
+    model.rows.forEach((r,i)=>{
+     if(r.ids.length>1)mode.add(new Option('Zbuduj rząd '+(i+1)+' · '+r.ids.length+' × P9',String(i)));
+    });
+    travel.max=model.stroke;
+   }
+   toggle.textContent='Całe złożenie';toggle.setAttribute('aria-pressed','true');
+   cover.hidden=solar.hidden=true;if(glazing)glazing.hidden=true;
+   panel.hidden=false;
+   camera.near=.002;camera.updateProjectionMatrix();
+   if(firstOpen&&mode.value==='all'){
+    step.max=model.rows.length-1;step.value=step.max;
+    firstOpen=false;choose(true);preview=true;play.textContent='Odtwórz rzędy';
+   }else if(firstOpen){firstOpen=false;select();}
+   else choose(true);
+   if(canvas.getBoundingClientRect().top<0)canvas.parentElement.scrollIntoView({block:'start'});
+  }catch(e){
+   if(task.signal.aborted)return;
+   leave();cover.hidden=false;if(glazing)glazing.hidden=false;
+   returnToRoof();note.textContent='Nie udało się otworzyć etapów. Spróbuj ponownie.';console.warn(e);
+  }finally{
+   if(request===task){request=null;toggle.disabled=false;}
+  }
+ };
+ return {toggle,leave,fit,get scene(){return phase?model.scene:null;}};
 }
 
 function readDetail(buffer){
@@ -208,7 +436,7 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
    original={near:camera.near,fov:camera.fov,eye:camera.position.clone(),target:orbit.target.clone(),
     controls:{minDistance:orbit.minDistance,maxDistance:orbit.maxDistance,maxPolarAngle:orbit.maxPolarAngle}};
  }
- let skylight;
+ let skylight,rowUI;
  function fitLight(dir){
   const k=Number(skylight.select.value),unit=cfg.rooflights.units[k];
   const box=skylight.bounds[k].clone();
@@ -231,6 +459,7 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
   orbit.target.copy(center);camera.lookAt(center);orbit.update();refresh();
  }
  function fitAssembly(dir){
+  if(rowUI?.scene){rowUI.fit(dir);return;}
   if(skylight&&!skylight.controls.hidden){fitLight(dir);return;}
   const center=assembly.box.getCenter(new T.Vector3());
   const w=canvas.clientWidth,h=canvas.clientHeight;
@@ -295,6 +524,7 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
    toggle.textContent=enter?'Cały dach':'Osadź świetliki';
    toggle.setAttribute('aria-pressed',String(enter));
    cover.hidden=enter;controls.hidden=!enter;setCover(true);
+   if(rowUI)rowUI.toggle.hidden=enter;
    if(enter)focus();
    else{
     assembly.groups.forEach(g=>g.position.y=0);
@@ -322,6 +552,14 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
    orbit.minDistance=.12;orbit.maxPolarAngle=Math.PI-.001;
    camera.near=.2;camera.fov=30;camera.updateProjectionMatrix();
    lights();setCover(true);
+   if(cfg.rowMotion){
+    rowUI??=rowControls({assembly,cfg,camera,orbit,canvas,note,cover,refresh,glazing:skylight?.toggle,
+     returnToRoof:()=>{
+      setCover(assembly.sheets.visible);
+      fitAssembly(camera.position.clone().sub(orbit.target).normalize());
+     }});
+    rowUI.toggle.hidden=false;
+   }
    const [az,el]=cfg.start.map(a=>a*Math.PI/180);
    fitAssembly(new T.Vector3(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el)));
   }catch(error){
@@ -569,6 +807,7 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
  function close(){
   pending?.abort();pending=null;button.disabled=full.disabled=false;
   full.textContent='Złożenie P9';full.setAttribute('aria-pressed','false');cover.hidden=true;
+  if(rowUI){rowUI.leave();rowUI.toggle.hidden=true;}
   if(skylight){
    assembly.groups.forEach(g=>g.position.y=0);
    skylight.toggle.hidden=skylight.controls.hidden=true;
@@ -625,7 +864,7 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
   }
  };
  return {
-  get scene(){return whole?assembly.scene:stage?motion.scene:active?data.scene:null;},
+  get scene(){return whole?(rowUI?.scene||assembly.scene):stage?motion.scene:active?data.scene:null;},
   close,
   resize(){fit(camera.position.clone().sub(orbit.target).normalize());},
   plan(){fit(new T.Vector3(0,1,.00087).normalize());}

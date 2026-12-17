@@ -253,7 +253,7 @@ async function boot(){
  if(!cfg.core&&$('#cores'))$('#cores').hidden=true;
  if(cfg.core&&$('#cores')){
   try{
-   const {detailView}=await import('./rdzen.mjs?v=bec3f1b009');
+   const {detailView}=await import('./rdzen.mjs?v=4d144f2141');
    detail=detailView({cfg,camera,orbit,refresh,prepare:()=>{
     if(inside||$('#compare')?.getAttribute('aria-pressed')==='true'||$('#roof').getAttribute('aria-pressed')==='true')$('#reset').click();
    }});
