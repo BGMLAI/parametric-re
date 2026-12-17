@@ -19,14 +19,14 @@ function readDetail(buffer){
      (a.byteOffset||0)+length*Type.BYTES_PER_ELEMENT>b.byteLength)throw Error('Dane siatki P9');
   return new Type(buffer,start+(b.byteOffset||0)+(a.byteOffset||0),length);
  }
- const joints=d.extras.joints.map(({nodes,angle})=>{
+ const joints=d.extras.joints.map(({nodes,angle,vertex})=>{
   if(![5,6].includes(nodes.length)||new Set(nodes).size!==nodes.length||!Number.isFinite(angle))throw Error('Węzeł P9');
   const matrices=nodes.map(i=>{
    const node=d.nodes[i];
    if(node.mesh!==0||node.matrix?.length!==16||!node.matrix.every(Number.isFinite))throw Error('Położenie P9');
    return new T.Matrix4().fromArray(node.matrix);
   });
-  return {matrices,angle};
+  return {matrices,angle,vertex,nodes};
  });
  if(!joints.length||(primitive.mode??4)!==4)throw Error('Brak węzłów P9');
  const geometry=new T.BufferGeometry();
@@ -68,6 +68,39 @@ function direction(points){
  return axis.addScaledVector(tilt,.47).normalize();
 }
 
+// A corner insert and one cut pattern, positioned using the exported roof grid.
+// GLB coordinates are metres. Layer geometry is relative to the joint in mm.
+function skinMesh(prisms,color){
+ const vertices=[];
+ const triangle=(a,b,c)=>vertices.push(...a,...b,...c);
+ const sides=new Map();
+ for(const [a,b,c,A,B,C] of prisms){
+  triangle(a,c,b);triangle(A,B,C);
+  for(const [x,y,X,Y] of [[a,b,A,B],[b,c,B,C],[c,a,C,A]]){
+   const key=[x.join(),y.join()].sort().join('/');
+   if(sides.has(key))sides.delete(key);
+   else sides.set(key,[x,y,X,Y]);
+  }
+ }
+ for(const [x,y,X,Y] of sides.values()){
+  triangle(x,y,Y);triangle(x,Y,X);
+ }
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(vertices.map(v=>v*.001),3));
+ g.computeVertexNormals();
+ return new T.Mesh(g,new T.MeshStandardMaterial({color,roughness:.82,side:T.DoubleSide}));
+}
+function localLayers(spec,scene){
+ const colors=[0xd38c46,0x297e6a,0xf1ba65,0x537c92,0xb85c37,0x75a08a];
+ const center=new T.Vector3().fromArray(spec.anchor).multiplyScalar(.001);
+ const inserts=spec.wedge.map((p,i)=>skinMesh([p],i%2?0xf38130:0xffb54a));
+ const sheets=spec.layer.map((l,i)=>skinMesh(l.prisms,colors[i]));
+ for(const part of [...inserts,...sheets]){
+  part.position.copy(center);part.visible=false;scene.add(part);
+ }
+ return {center,inserts,sheets,normal:new T.Vector3().fromArray(spec.normal)};
+}
+
 export function detailView({cfg,camera,orbit,refresh,prepare}){
  const button=document.querySelector('#cores'),note=document.querySelector('#note');
  const link=document.querySelector('.camera a[download]');
@@ -76,7 +109,92 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
  const canvas=document.querySelector('#scene canvas'),label=canvas.getAttribute('aria-label');
  const target=new T.Vector3();
  let data,active=false,pending,original,index=0,next;
+ let layerMode=false,layerStep=0,layerUi,coatRequest;
+ function clearLayers(){
+  if(!data)return;
+  for(const joint of data.joints)if(joint.skin){
+   for(const part of [...joint.skin.inserts,...joint.skin.sheets])part.visible=false;
+  }
+ }
+ function layers(direction,reset){
+  const joint=data.joints[index],skin=joint.skin??=localLayers(joint.spec,data.scene);
+  const n=skin.sheets.length;
+  layerStep=Math.min(layerStep,n);
+  const ui=layerUi;
+  ui.toggle.textContent='Cały węzeł';ui.toggle.setAttribute('aria-pressed','true');
+  ui.take.hidden=ui.lay.hidden=false;
+  ui.take.disabled=layerStep===0;ui.lay.disabled=layerStep===n;
+  ui.lay.textContent=layerStep===n?'Wszystkie płaty':'Nałóż płat '+(layerStep+1)+' z '+n;
+  skin.inserts.forEach(m=>m.visible=true);
+  skin.sheets.forEach((m,k)=>m.visible=k<layerStep);
+  const original=joint.spec.layer[layerStep-1];
+  note.textContent=layerStep===0?n+' klinów pod płatami · grubość od 9 do 1 mm':layerStep+'/'+n+' płatów · ostatni na P9 nr '+original.field+' · grubość płata 0,40 mm';
+  canvas.setAttribute('aria-label','Zbliżenie naroża. '+note.textContent);
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  const bottom=Math.min(h*.36,note.offsetHeight+12);
+  if(w&&h)camera.setViewOffset(w,h,0,bottom/2,w,h);
+  if(reset){
+   target.copy(skin.center);
+   orbit.target.copy(target);
+   const axis=direction||skin.normal.clone().add(new T.Vector3(.08,0,.24)).normalize();
+   const size=Math.max(1,1/camera.aspect,h/Math.max(1,h-bottom));
+   const distance=(layerStep===0 ? .077 : .155)*size;
+   camera.position.copy(target).addScaledVector(axis,distance);
+   camera.lookAt(target);
+  }
+  orbit.update();refresh();
+ }
+ function exitLayers(){
+  coatRequest?.abort();coatRequest=null;
+  layerMode=false;layerStep=0;clearLayers();
+  if(layerUi){
+   layerUi.toggle.textContent='Kliny i płaty';layerUi.toggle.disabled=false;
+   layerUi.toggle.setAttribute('aria-pressed','false');
+   layerUi.take.hidden=layerUi.lay.hidden=true;
+  }
+ }
+ function installLayers(){
+  if(!cfg.coats)return;
+  if(layerUi){layerUi.toggle.hidden=false;return;}
+  const controls=document.createDocumentFragment();
+  function control(id,text,action){
+   const b=document.createElement('button');b.type='button';b.id=id;
+   b.textContent=text;b.onclick=action;controls.appendChild(b);return b;
+  }
+  const toggle=control('layers','Kliny i płaty',async()=>{
+   if(layerMode){exitLayers();show(index);return;}
+   const req=coatRequest=new AbortController();
+   toggle.disabled=true;
+   try{
+    if(!data.joints[0].spec){
+     const result=await fetch(cfg.coats,{signal:req.signal});
+     if(!result.ok)throw Error('HTTP '+result.status);
+     const model=await result.json();
+     if(req.signal.aborted)return;
+     if(model.id!==cfg.id||!cfg.core.endsWith(model.glb.slice(0,10))||
+        model.views.length!==data.joints.length||
+        model.views.some((v,i)=>v.vertex!==data.joints[i].vertex||
+         v.indices.join()!==data.joints[i].nodes.join()||
+         v.wedge.length!==v.indices.length||v.layer.length!==v.indices.length))throw Error('Niezgodne warstwy');
+     model.views.forEach((v,i)=>data.joints[i].spec=v);
+    }
+    layerMode=true;layerStep=0;show(index);
+   }catch(e){
+    if(req.signal.aborted)return;
+    exitLayers();show(index);note.textContent='Nie udało się otworzyć warstw. Spróbuj ponownie.';
+   }finally{
+    if(coatRequest===req){coatRequest=null;toggle.disabled=false;}
+   }
+  });
+  toggle.setAttribute('aria-pressed','false');
+  const lay=control('lay','Nałóż płat',()=>{layerStep++;layers(null,layerStep===1);});
+  const take=control('take','Zdejmij płat',()=>{layerStep--;layers(null,layerStep===0);});
+  lay.hidden=take.hidden=true;
+  (next||button).after(controls);
+  layerUi={toggle,take,lay};
+ }
  function fit(dir){
+  if(layerMode){layers(dir,true);return;}
   // Project the actual P9 vertices. Fitting the untransformed mesh boxes
   // would leave a large empty margin around these short angled segments.
   const up=new T.Vector3(),right=new T.Vector3(dir.z,0,-dir.x).normalize();
@@ -100,7 +218,7 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
   orbit.target.copy(target);camera.lookAt(target);orbit.update();refresh();
  }
  function show(i){
-  index=i;
+  clearLayers();index=i;
   const {matrices,angle}=data.joints[i];
   const points=[],boxCenter=data.geometry.boundingBox.getCenter(new T.Vector3());
   target.set(0,0,0);
@@ -116,12 +234,14 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
   note.textContent=which+points.length+' rdzeni P9 · maks. zgięcie '+angle.toLocaleString('pl-PL',{maximumFractionDigits:2})+'°. Wykres dotyczy pełnego dachu.';
   note.hidden=false;
   canvas.setAttribute('aria-label','Węzeł P9 · '+points.length+' rdzeni · obracaj przeciągając');
-  fit(direction(points));
+  if(layerMode)layers(null,true);
+  else fit(direction(points));
  }
  function close(){
   pending?.abort();pending=null;button.disabled=false;
   button.textContent=title;button.setAttribute('aria-pressed','false');
   if(next)next.hidden=true;
+  exitLayers();if(layerUi)layerUi.toggle.hidden=true;
   note.textContent=text;note.hidden=document.querySelector('#roof').getAttribute('aria-pressed')!=='true';
   if(!active)return;
   active=false;
@@ -148,7 +268,7 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
    original={near:camera.near,fov:camera.fov,eye:camera.position.clone(),target:orbit.target.clone(),
     controls:{minDistance:orbit.minDistance,maxDistance:orbit.maxDistance,maxPolarAngle:orbit.maxPolarAngle}};
    active=true;
-   orbit.minDistance=.09;orbit.maxDistance=30;orbit.maxPolarAngle=Math.PI-.001;
+   orbit.minDistance=.025;orbit.maxDistance=30;orbit.maxPolarAngle=Math.PI-.001;
    camera.near=.002;camera.fov=32;camera.updateProjectionMatrix();
    button.textContent='Powrót do dachu';button.setAttribute('aria-pressed','true');
    link.href=cfg.core;link.download=cfg.id+'-P9.glb';link.textContent='Pobierz rdzenie całego dachu ↓';
@@ -160,7 +280,7 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
     }
     next.hidden=false;
    }
-   show(0);
+   installLayers();show(0);
   }catch(error){
    if(request.signal.aborted)return;
    close();note.hidden=false;note.textContent='Nie udało się otworzyć węzła P9. Spróbuj ponownie.';
