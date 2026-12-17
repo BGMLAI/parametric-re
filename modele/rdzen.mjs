@@ -113,7 +113,8 @@ function readAssembly(buffer,cfg){
  for(const [k,batch] of batches)flush(k,batch);
  if(groups?.some(g=>g.children.length!==2))throw Error('Brak szyb lub ramy');
  const coreBox=cfg.rowMotion?new T.Box3().setFromArray(read(primitive.attributes.POSITION,'VEC3')):null;
- return {scene,sheets,groups,supports,supportCount,count,box:new T.Box3().setFromObject(scene),coreBox,coreBatches,nodes:cfg.rowMotion?d.nodes.slice(0,count):null};
+ const coverSource=cfg.coverMotion?{d,read}:null;
+ return {scene,sheets,groups,supports,supportCount,count,box:new T.Box3().setFromObject(scene),coreBox,coreBatches,coverSource,nodes:cfg.rowMotion?d.nodes.slice(0,count):null};
 }
 
 // The same P9 placements as the complete GLB. Reorder only triangle indices
@@ -279,7 +280,7 @@ function rowScene(assembly,cfg,spec){
  return {scene,fixed,stays,moving:movers[0],movers,ranges,corners,rows,stroke,stages,vector,supports,feet};
 }
 
-function rowControls({assembly,cfg,camera,orbit,canvas,note,cover,refresh,returnToRoof,glazing}){
+function rowControls({assembly,cfg,camera,orbit,canvas,note,cover,refresh,returnToRoof,glazing,laying}){
  const solar=document.querySelector('.view>aside');
  const panel=document.createElement('aside'),toggle=document.createElement('button');
  toggle.id='row-motion';toggle.type='button';toggle.textContent='Składaj rdzenie';
@@ -453,11 +454,12 @@ function rowControls({assembly,cfg,camera,orbit,canvas,note,cover,refresh,return
  }
  toggle.onclick=async()=>{
   if(!panel.hidden){
-   leave();cover.hidden=false;if(glazing)glazing.hidden=false;
+   leave();cover.hidden=false;if(glazing)glazing.hidden=false;if(laying)laying.hidden=false;
    returnToRoof();return;
   }
   const task=request=new AbortController();
   if(glazing)glazing.disabled=true;
+  if(laying)laying.disabled=true;
   toggle.disabled=true;toggle.textContent='Wczytywanie…';
   try{
    if(!model){
@@ -480,6 +482,7 @@ function rowControls({assembly,cfg,camera,orbit,canvas,note,cover,refresh,return
    }
    toggle.textContent='Całe złożenie';toggle.setAttribute('aria-pressed','true');
    cover.hidden=solar.hidden=true;if(glazing)glazing.hidden=true;
+   if(laying)laying.hidden=true;
    panel.hidden=false;
    camera.near=.002;camera.updateProjectionMatrix();
    if(firstOpen&&model.stages.has('trip:bench')){
@@ -499,6 +502,7 @@ function rowControls({assembly,cfg,camera,orbit,canvas,note,cover,refresh,return
    leave();cover.hidden=false;if(glazing)glazing.hidden=false;
    returnToRoof();note.textContent='Nie udało się otworzyć etapów. Spróbuj ponownie.';console.warn(e);
   }finally{
+   if(laying)laying.disabled=false;
    if(request===task){request=null;toggle.disabled=false;}
   }
  };
@@ -613,7 +617,49 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
    original={near:camera.near,fov:camera.fov,eye:camera.position.clone(),target:orbit.target.clone(),
     controls:{minDistance:orbit.minDistance,maxDistance:orbit.maxDistance,maxPolarAngle:orbit.maxPolarAngle}};
  }
- let skylight,rowUI;
+ let skylight,rowUI,layUI,layRequest;
+ const laying=document.createElement('button');
+ laying.type='button';laying.id='laying';laying.hidden=true;
+ laying.textContent='Ułóż pokrycie';laying.setAttribute('aria-pressed','false');
+ if(cfg.coverMotion)cover.after(laying);
+ function setLaying(active){
+  laying.textContent=active?'Całe złożenie':'Ułóż pokrycie';
+  laying.setAttribute('aria-pressed',String(active));
+  cover.hidden=active;
+  if(rowUI)rowUI.toggle.hidden=active;
+  if(skylight)skylight.toggle.hidden=active;
+  if(active)layUI.open();
+  else{
+   layUI?.close();setCover(assembly.sheets.visible);
+   fitAssembly(camera.position.clone().sub(orbit.target).normalize());
+  }
+ }
+ laying.onclick=async()=>{
+  if(layUI?.scene){setLaying(false);return;}
+  const task=layRequest=new AbortController();
+  laying.disabled=true;
+  if(rowUI)rowUI.toggle.disabled=true;
+  if(skylight)skylight.toggle.disabled=true;
+  try{
+   if(!layUI){
+    const [module,data]=await Promise.all([import('./krycie.mjs?v=d75b31ad54'),fetch(cfg.coverMotion,{signal:task.signal})]);
+    if(!data.ok)throw Error('Brak sekwencji pokrycia');
+    const spec=await data.json();
+    if(task.signal.aborted)return;
+    layUI=module.layingControls({assembly,cfg,spec,camera,orbit,canvas,note,refresh});
+   }
+   setLaying(true);
+  }catch(e){
+   if(task.signal.aborted)return;
+   setLaying(false);note.textContent='Nie udało się otworzyć pokrycia. Spróbuj ponownie.';console.warn(e);
+  }finally{
+   if(layRequest===task){
+    laying.disabled=false;layRequest=null;
+    if(rowUI)rowUI.toggle.disabled=false;
+    if(skylight)skylight.toggle.disabled=false;
+   }
+  }
+ };
  function fitLight(dir){
   const k=Number(skylight.select.value),unit=cfg.rooflights.units[k];
   const box=skylight.bounds[k].clone();
@@ -636,6 +682,7 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
   orbit.target.copy(center);camera.lookAt(center);orbit.update();refresh();
  }
  function fitAssembly(dir){
+  if(layUI?.scene){layUI.fit(dir);return;}
   if(rowUI?.scene){rowUI.fit(dir);return;}
   if(skylight&&!skylight.controls.hidden){fitLight(dir);return;}
   const center=assembly.box.getCenter(new T.Vector3());
@@ -702,6 +749,7 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
    toggle.setAttribute('aria-pressed',String(enter));
    cover.hidden=enter;controls.hidden=!enter;setCover(true);
    if(rowUI)rowUI.toggle.hidden=enter;
+   if(cfg.coverMotion)laying.hidden=enter;
    if(enter)focus();
    else{
     assembly.groups.forEach(g=>g.position.y=0);
@@ -729,8 +777,9 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
    orbit.minDistance=.12;orbit.maxPolarAngle=Math.PI-.001;
    camera.near=.2;camera.fov=30;camera.updateProjectionMatrix();
    lights();setCover(true);
+   laying.hidden=!cfg.coverMotion;
    if(cfg.rowMotion){
-    rowUI??=rowControls({assembly,cfg,camera,orbit,canvas,note,cover,refresh,glazing:skylight?.toggle,
+    rowUI??=rowControls({assembly,cfg,camera,orbit,canvas,note,cover,refresh,glazing:skylight?.toggle,laying:cfg.coverMotion?laying:null,
      returnToRoof:()=>{
       setCover(assembly.sheets.visible);
       fitAssembly(camera.position.clone().sub(orbit.target).normalize());
@@ -983,6 +1032,9 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
  }
  function close(){
   pending?.abort();pending=null;button.disabled=full.disabled=false;
+  layRequest?.abort();layRequest=null;layUI?.close();
+  laying.hidden=true;laying.disabled=false;
+  laying.textContent='Ułóż pokrycie';laying.setAttribute('aria-pressed','false');
   full.textContent='Złożenie P9';full.setAttribute('aria-pressed','false');cover.hidden=true;
   if(rowUI){rowUI.leave();rowUI.toggle.hidden=true;}
   if(skylight){
@@ -1041,7 +1093,7 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
   }
  };
  return {
-  get scene(){return whole?(rowUI?.scene||assembly.scene):stage?motion.scene:active?data.scene:null;},
+  get scene(){return whole?(layUI?.scene||rowUI?.scene||assembly.scene):stage?motion.scene:active?data.scene:null;},
   close,
   resize(){fit(camera.position.clone().sub(orbit.target).normalize());},
   plan(){fit(new T.Vector3(0,1,.00087).normalize());}
