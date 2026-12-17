@@ -121,7 +121,7 @@ function readDetail(buffer){
   scene.add(m);
   return m;
  });
- return {scene,joints,pieces,geometry};
+ return {scene,joints,pieces,geometry,nodes:d.nodes};
 }
 
 // Derive a face-on direction from the transformed centres, including at a ridge.
@@ -254,6 +254,110 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
   }
  };
  let layerMode=false,layerStep=0,layerUi,coatRequest;
+ // These arrays are the same P9 placements used by the static joint. Only
+ // the translation varies. Each separate row is built away from the others.
+ const path=cfg.motion;
+ let motion,stage;
+ function installMotion(){
+  if(!path)return;
+  if(motion){motion.toggle.hidden=false;return;}
+  const toggle=document.createElement('button'),controls=document.createElement('div');
+  toggle.type='button';toggle.id='motion';toggle.textContent=path.title;
+  toggle.setAttribute('aria-pressed','false');
+  const menu=document.createElement('select'),progress=document.createElement('input');
+  menu.setAttribute('aria-label','Etap łączenia P9');menu.id='join-step';
+  for(const [i,s] of path.steps.entries())menu.add(new Option((i+1)+' · '+s.title,String(i)));
+  progress.type='range';progress.min=0;progress.max=100;progress.step=1;
+  progress.id='join-travel';progress.setAttribute('aria-label','Dosunięcie rdzeni');
+  controls.id='join-controls';controls.hidden=true;
+  controls.append(menu,progress);
+  (layerUi?.take||next||button).after(toggle,controls);
+  const scene=new T.Scene();
+  scene.background=data.scene.background;
+  for(const light of data.scene.children)if(light.isLight)scene.add(light.clone());
+  const colors=[0xb97949,0x297e6a,0xe3b777,0x537c92,0xb85c37].map(color=>
+    new T.MeshStandardMaterial({color,roughness:.82,side:T.DoubleSide}));
+  const meshes=Array.from({length:Math.max(...path.steps.map(s=>s.ids.length))},()=>{
+   const m=new T.Mesh(data.geometry,colors[0]);m.matrixAutoUpdate=false;scene.add(m);return m;
+  });
+  motion={toggle,controls,menu,progress,meshes,colors,scene};
+  toggle.onclick=()=>{
+   if(stage){endMotion();show(index);return;}
+   exitLayers();
+   layerUi.toggle.hidden=true;
+   if(next)next.hidden=true;
+   menu.value=String(path.start);controls.hidden=false;
+   toggle.textContent='Wróć do węzła';toggle.setAttribute('aria-pressed','true');
+   chooseStep();
+  };
+  menu.onchange=chooseStep;progress.oninput=slide;
+ }
+ function endMotion(){
+  if(!motion)return;
+  stage=null;motion.controls.hidden=true;
+  motion.toggle.textContent=path.title;motion.toggle.setAttribute('aria-pressed','false');
+  if(next)next.hidden=false;
+  if(layerUi)layerUi.toggle.hidden=false;
+ }
+ function setupMotionCamera(dir){
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  const bottom=Math.min(h*.38,note.offsetHeight+16);
+  if(w&&h)camera.setViewOffset(w,h,0,bottom/2,w,h);
+  const right=new T.Vector3(dir.z,0,-dir.x).normalize(),up=new T.Vector3().crossVectors(dir,right);
+  const half=Math.tan(camera.fov*Math.PI/360);
+  const v=new T.Vector3(),p=new T.Vector3();
+  const box=data.geometry.boundingBox;
+  let distance=0;
+  for(const slot of stage.placements){
+   // Each coordinate in camera space is affine throughout a step. Both ends
+   // of the stroke suffice to fit the whole sweep in the view frustum.
+   for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){
+    p.set(x,y,z).applyMatrix4(slot.to).sub(target);
+    for(const f of [0,1]){
+     v.copy(p).addScaledVector(slot.from,f);
+     const r=Math.max(Math.abs(v.dot(right))/camera.aspect,Math.abs(v.dot(up))*h/Math.max(1,h-bottom));
+     distance=Math.max(distance,v.dot(dir)+1.04*r/half);
+    }
+   }
+  }
+  camera.position.copy(target).addScaledVector(dir,distance);
+  orbit.target.copy(target);camera.lookAt(target);orbit.update();refresh();
+ }
+ function slide(){
+  const ratio=Number(motion.progress.value)/100;
+  for(const {mesh,to,from} of stage.placements){
+   mesh.matrix.copy(to);
+   const v=mesh.matrix.elements;
+   v[12]+=from.x*(1-ratio);v[13]+=from.y*(1-ratio);v[14]+=from.z*(1-ratio);
+   mesh.matrixWorldNeedsUpdate=true;
+  }
+  const value=motion.progress.value+'% · '+stage.placements.length+' × P9 · '+stage.travel;
+  note.textContent=value;
+  motion.progress.setAttribute('aria-valuetext',motion.progress.value+'% dosunięcia');
+  canvas.setAttribute('aria-label',stage.title+' · '+value);
+  refresh();
+ }
+ function chooseStep(){
+  const s=path.steps[Number(motion.menu.value)];
+  const boxCenter=data.geometry.boundingBox.getCenter(new T.Vector3());
+  const extents=new T.Box3();
+  const lengths=new Set();
+  motion.meshes.forEach(m=>m.visible=false);
+  const placements=s.ids.map((id,j)=>{
+   const to=new T.Matrix4().fromArray(data.nodes[id].matrix);
+   const from=new T.Vector3().fromArray(s.mm[j]).multiplyScalar(.001);
+   const mesh=motion.meshes[j];mesh.visible=true;mesh.material=motion.colors[s.colors[j]];
+   const center=boxCenter.clone().applyMatrix4(to);
+   extents.expandByPoint(center);extents.expandByPoint(center.clone().add(from));
+   if(from.length()>0)lengths.add((1000*from.length()).toLocaleString('pl-PL',{maximumFractionDigits:2}));
+   return {mesh,to,from};
+  });
+  const dir=placements.length>9?new T.Vector3(.08,1,.25).normalize():
+   new T.Vector3().setFromMatrixColumn(placements[0].to,2).normalize();
+  stage={placements,title:s.title,travel:[...lengths].join(' / ')+' mm'};
+  extents.getCenter(target);
+  motion.progress.value=0;note.hidden=false;slide();setupMotionCamera(dir);
+ }
  function clearLayers(){
   if(!data)return;
   for(const joint of data.joints)if(joint.skin){
@@ -339,6 +443,7 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
  }
  function fit(dir){
   if(whole){fitAssembly(dir);return;}
+  if(stage){setupMotionCamera(dir);return;}
   if(layerMode){layers(dir,true);return;}
   // Project the actual P9 vertices. Fitting the untransformed mesh boxes
   // would leave a large empty margin around these short angled segments.
@@ -386,6 +491,7 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
   pending?.abort();pending=null;button.disabled=full.disabled=false;
   full.textContent='Złożenie P9';full.setAttribute('aria-pressed','false');cover.hidden=true;
   button.textContent=title;button.setAttribute('aria-pressed','false');
+  endMotion();if(motion)motion.toggle.hidden=true;
   if(next)next.hidden=true;
   exitLayers();if(layerUi)layerUi.toggle.hidden=true;
   note.textContent=text;note.hidden=document.querySelector('#roof').getAttribute('aria-pressed')!=='true';
@@ -425,7 +531,7 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
     }
     next.hidden=false;
    }
-   installLayers();show(0);
+   installLayers();installMotion();show(0);
   }catch(error){
    if(request.signal.aborted)return;
    close();note.hidden=false;note.textContent='Nie udało się otworzyć węzła P9. Spróbuj ponownie.';
@@ -435,7 +541,7 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
   }
  };
  return {
-  get scene(){return whole?assembly.scene:active?data.scene:null;},
+  get scene(){return whole?assembly.scene:stage?motion.scene:active?data.scene:null;},
   close,
   resize(){fit(camera.position.clone().sub(orbit.target).normalize());},
   plan(){fit(new T.Vector3(0,1,.00087).normalize());}

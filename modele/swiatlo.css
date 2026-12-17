@@ -57,4 +57,8 @@ footer{padding-top:24px;border-top:1px solid var(--line);color:#445c52}
  header a:last-child{font-size:13px}.daily{margin-top:7px}
  .camera button{padding:8px 11px}.camera a{font-size:14px}
 }
+#join-controls:not([hidden]){display:flex;flex:1 1 100%;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:6px 12px;border-radius:14px;background:#e4e9de;min-width:0}
+#join-controls select{flex:0 1 312px;min-width:0}
+#join-controls input{flex:1 1 180px;max-width:none;min-width:0}
+#join-controls input:focus-visible{outline:2px solid var(--dark);outline-offset:3px}
 @media(max-width:440px){aside{padding:15px}.measure span{max-width:69%}#scene{height:clamp(215px,32svh,310px)}.switch{gap:5px}#clock{font-size:32px}select{font-size:14px;padding:8px 7px;min-height:37px}.camera .zoom{width:39px}}
