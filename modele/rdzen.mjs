@@ -114,6 +114,48 @@ function readAssembly(buffer,cfg){
 
 // The same P9 placements as the complete GLB. Reorder only triangle indices
 // for the two moving ranges, sharing the existing overview vertex buffers.
+// Group contiguous ranks at the same pose. A delivered core stays in the scene
+// when the next one arrives. Positions in the motion file are offsets in mm.
+function pathFrames(trip,rank,vector,locations){
+ const ids=[...rank.keys()],at=[],frames=[];
+ const labels={feed:'Podaj rdzeń',piece:'Dosuń rdzeń',row:'Dosuń rząd',lift:'Unieś połać',
+  carry:'Przenieś połać',lower:'Opuść połać',panels:'Zsuń pięć połaci',extend:'Przesuń część dachu',roof:'Połącz części dachu'};
+ let sections=0;
+ const valid=v=>v?.length===3&&v.every(Number.isFinite);
+ for(const [code,groups] of trip){
+  if(!Object.hasOwn(labels,code)||groups.length!==(code==='panels'?5:1))throw Error('Rodzaj ruchu P9');
+  const pending=[],staticParts=[];
+  const parts=groups.map(([first,end,a,b])=>{
+   if(!Number.isInteger(first)||!Number.isInteger(end)||first<0||end>ids.length||first>=end||
+      !valid(a)||!valid(b))throw Error('Tor elementu P9');
+   const start=vector(a),base=vector(b);
+   for(let i=first;i<end;i++){
+    if(code==='feed'){
+     if(i!==at.length||end!==first+1)throw Error('Kolejność dostawy P9');
+    }else if(!at[i]||at[i].distanceTo(start)>1e-8)throw Error('Przerwa w ruchu P9');
+    at[i]=null;pending.push([i,base]);
+   }
+   return {first,end,base,offset:start.sub(base)};
+  });
+  for(let first=0;first<at.length;){
+   const base=at[first];
+   if(!base){first++;continue;}
+   let end=first+1;
+   while(end<at.length&&at[end]&&at[end].equals(base))end++;
+   staticParts.push({first,end,base});first=end;
+  }
+  if(staticParts.length>7)throw Error('Liczba grup P9');
+  for(const [i,p] of pending)at[i]=p;
+  const title=labels[code]+(['feed','piece'].includes(code)?' '+(ids[parts[0].first]+1):'');
+  const location=locations[parts[0].first];
+  const where=location.roof+(['panels','roof','extend'].includes(code)?'':' · połać '+location.panel);
+  frames.push({code,parts,staticParts,title,where});
+  if(code==='panels')sections++;
+ }
+ if(at.length!==rank.size||at.some(p=>p.lengthSq()>1e-16)||sections!==3)throw Error('Niepełny dach P9');
+ return frames;
+}
+
 function rowScene(assembly,cfg,spec){
  const {count,coreBatches,nodes,coreBox}=assembly;
  const {roofs,stroke_mm:stroke}=spec;
@@ -155,7 +197,14 @@ function rowScene(assembly,cfg,spec){
   if(roofs.length<2||!Number.isFinite(spec.panel_stroke_mm)||spec.panel_stroke_mm<=0||
      steps.piece!==count-rows.length||steps.row!==rows.length-panels.length||
      steps.panel!==roofs.length||steps.roof!==roofs.length-1)throw Error('Etapy P9');
-  add('all','Połącz gotowe części dachu','roof',roofs,origin);
+  add('all',spec.trips?'Ostatnie 420 mm obu części':'Połącz gotowe części dachu','roof',roofs,origin);
+  if(spec.trips){
+   const locations=roofs.flatMap(r=>r.panels.flatMap(p=>p.rows.flatMap(row=>row.ids.map(()=>({roof:r.name,panel:p.panel})))));
+   for(const [id,title] of [['bench','Montaż na stanowisku'],['air','Montaż na wysokości']]){
+    const frames=pathFrames(spec.trips[id],rank,vector,locations);
+    stages.set('trip:'+id,{kind:'trip',parts:frames,length:frames.length,label:title,section:'Cała droga rdzeni'});
+   }
+  }
   let index=0;
   roofs.forEach((roof,i)=>{
    if(roof.panels.length!==5||!check(roof.offset_mm,i?stroke:0))throw Error('Część dachu P9');
@@ -177,9 +226,10 @@ function rowScene(assembly,cfg,spec){
   add('all','Połącz gotowe rzędy','rows',rows,origin);
   rows.forEach((r,i)=>addRow(r,i,origin,''));
  }
- const scene=new T.Scene(),fixed=new T.Group();
+ const scene=new T.Scene();
+ const stays=Array.from({length:spec.trips?7:1},()=>new T.Group()),fixed=stays[0];
  const movers=Array.from({length:roofs?5:1},()=>new T.Group());
- scene.background=assembly.scene.background;scene.add(fixed,...movers);
+ scene.background=assembly.scene.background;scene.add(...stays,...movers);
  for(const light of assembly.scene.children)if(light.isLight)scene.add(light.clone());
  const mats=[0x398471,0xe68837].map(color=>new T.MeshStandardMaterial({color,roughness:.82,flatShading:true,side:T.DoubleSide}));
  const ranges=coreBatches.map(({geometry,ids})=>{
@@ -192,22 +242,22 @@ function rowScene(assembly,cfg,spec){
    offsets[r+1]=size;
   });
   for(let i=1;i<=count;i++)offsets[i]+=offsets[i-1];
-  const draws=[fixed,...movers].map((group,i)=>{
+  const draws=[...stays,...movers].map((group,i)=>{
    const geom=new T.BufferGeometry();
    geom.setAttribute('position',geometry.attributes.position);
    geom.setIndex(ix);
-   const mesh=new T.Mesh(geom,mats[i?1:0]);mesh.frustumCulled=false;group.add(mesh);
+   const mesh=new T.Mesh(geom,mats[i<stays.length?0:1]);mesh.frustumCulled=false;group.add(mesh);
    return (start,end)=>{
     mesh.visible=offsets[end]>offsets[start];
     geom.setDrawRange(offsets[start],offsets[end]-offsets[start]);
    };
   });
-  return (start,split,parts)=>{
-   draws[0](start,split);
-   movers.forEach((_,i)=>draws[i+1](parts[i]?.first??0,parts[i]?.end??0));
+  return (staticParts,parts)=>{
+   stays.forEach((_,i)=>draws[i](staticParts[i]?.first??0,staticParts[i]?.end??0));
+   movers.forEach((_,i)=>draws[i+stays.length](parts[i]?.first??0,parts[i]?.end??0));
   };
  });
- return {scene,fixed,moving:movers[0],movers,ranges,corners,rows,stroke,stages,vector};
+ return {scene,fixed,stays,moving:movers[0],movers,ranges,corners,rows,stroke,stages,vector};
 }
 
 function rowControls({assembly,cfg,camera,orbit,canvas,note,cover,refresh,returnToRoof,glazing}){
@@ -219,13 +269,14 @@ function rowControls({assembly,cfg,camera,orbit,canvas,note,cover,refresh,return
  panel.innerHTML=`
  <small>Próba geometryczna · P9</small>
  <label for="row-mode">Wybierz etap</label><select id="row-mode"></select>
+ <select id="row-jump" aria-label="Przejdź do ruchu" hidden></select>
  <div class="row-readout"><strong id="row-stage"></strong><span id="row-index"></span></div>
  <div class="row-actions">
   <button type="button" id="row-back" aria-label="Poprzedni krok">←</button>
   <input id="row-step" type="range" min="1" step="1" aria-label="Krok składania">
   <button type="button" id="row-next" aria-label="Następny krok">→</button>
  </div>
- <label for="row-travel">Dosunięcie <output id="row-distance" for="row-travel"></output></label>
+ <label for="row-travel"><span id="row-progress">Dosunięcie</span> <output id="row-distance" for="row-travel"></output></label>
  <input id="row-travel" type="range" min="0" step="1">
  <div class="row-actions">
   <button type="button" id="row-play">Odtwórz</button>
@@ -234,7 +285,7 @@ function rowControls({assembly,cfg,camera,orbit,canvas,note,cover,refresh,return
  <p>Pomarańczowe elementy są w ruchu. Widok upraszcza krawędzie. Próba pomija pokrycie, podpory i sposób podtrzymania rzędów.</p>`;
  solar.after(panel);cover.after(toggle);
  const el=id=>panel.querySelector('#row-'+id);
- const mode=el('mode'),step=el('step'),travel=el('travel'),play=el('play');
+ const mode=el('mode'),jump=el('jump'),step=el('step'),travel=el('travel'),play=el('play');
  const v=new T.Vector3();
  let model,request,frame=0,phase,firstOpen=true,preview=false;
  function pause(){
@@ -242,23 +293,27 @@ function rowControls({assembly,cfg,camera,orbit,canvas,note,cover,refresh,return
  }
  function fit(dir){
   if(!phase)return;
-  const {start,split,parts,base}=phase,points=model.corners;
+  const {parts,staticParts}=phase,points=model.corners;
   const extents=new T.Box3();
   function each(fn){
-   for(let i=start;i<split;i++)for(const p of points[i])fn(v.copy(p).add(base));
-   for(const {first,end,offset} of parts)for(let i=first;i<end;i++)for(const p of points[i]){
+   for(const {first,end,base} of staticParts)
+    for(let i=first;i<end;i++)for(const p of points[i])fn(v.copy(p).add(base));
+   for(const {first,end,offset,base=phase.base} of parts)for(let i=first;i<end;i++)for(const p of points[i]){
     fn(v.copy(p).add(base));fn(v.add(offset));
    }
   }
   if(Math.hypot(dir.x,dir.z)<1e-6)dir=dir.clone().setZ(.001).normalize();
-  each(p=>extents.expandByPoint(p));
-  const center=extents.getCenter(new T.Vector3());
   const w=canvas.clientWidth,h=canvas.clientHeight,bottom=Math.min(h*.36,note.offsetHeight+17);
   if(w&&h)camera.setViewOffset(w,h,0,bottom/2,w,h);
   const right=new T.Vector3(dir.z,0,-dir.x).normalize(),up=new T.Vector3().crossVectors(dir,right);
+  // Frame the visible groups in camera space at both ends of this stroke.
+  const projected=new T.Vector3(),center=new T.Vector3();
+  each(p=>extents.expandByPoint(projected.set(p.dot(right),p.dot(up),p.dot(dir))));
+  extents.getCenter(projected);
+  center.addScaledVector(right,projected.x).addScaledVector(up,projected.y).addScaledVector(dir,projected.z);
   let length=0;
   each(p=>{
-   const dx=p.clone().sub(center);
+   const dx=projected.copy(p).sub(center);
    const r=Math.max(Math.abs(dx.dot(right))/camera.aspect,Math.abs(dx.dot(up))*h/Math.max(1,h-bottom));
    length=Math.max(length,dx.dot(dir)+1.08*r/Math.tan(camera.fov*Math.PI/360));
   });
@@ -266,19 +321,24 @@ function rowControls({assembly,cfg,camera,orbit,canvas,note,cover,refresh,return
   orbit.target.copy(center);camera.lookAt(center);orbit.update();refresh();
  }
  function slide(){
-  const value=+travel.value,max=+travel.max,panels=phase.kind==='panels';
-  phase.parts.forEach(({offset},i)=>model.movers[i].position.copy(phase.base).addScaledVector(offset,1-value/max));
-  el('distance').textContent=panels?value+'%':value+' / '+max+' mm';
-  travel.setAttribute('aria-valuetext',panels?value+'%':value+' mm z '+max+' mm');
-  note.textContent=phase.title+' · '+(value===max?'Po dosunięciu':panels?'Dosunięcie '+value+'%':'Pozostało '+(max-value)+' mm');
+  const value=+travel.value,max=+travel.max,percent=phase.kind==='panels'||phase.kind==='trip';
+  phase.parts.forEach(({offset,base=phase.base},i)=>model.movers[i].position.copy(base).addScaledVector(offset,1-value/max));
+  el('distance').textContent=percent?value+'%':value+' / '+max+' mm';
+  travel.setAttribute('aria-valuetext',percent?value+'%':value+' mm z '+max+' mm');
+  note.textContent=phase.where?phase.where+' · '+phase.title:phase.title+' · '+(value===max?'Po dosunięciu':percent?'Dosunięcie '+value+'%':'Pozostało '+(max-value)+' mm');
   canvas.setAttribute('aria-label',note.textContent+' · Uproszczone krawędzie rdzeni');
   refresh();
  }
  function choose(reset=false){
   const k=+step.value,{kind,parts:list,base}=model.stages.get(mode.value);
   const piece=kind==='piece',r=piece?model.rows[+mode.value]:list[k];
-  let title,start,split,parts;
-  if(kind==='panels'){
+  let title,start,split,parts,staticParts,where;
+  if(kind==='trip'){
+   ({title,parts,staticParts,where}=list[k-1]);
+   let current=0;
+   while(current+1<jump.options.length&&+jump.options[current+1].value<=k)current++;
+   jump.selectedIndex=+jump.options[current].value===k?current:0;
+  }else if(kind==='panels'){
    title='Pięć połaci jednocześnie';
    start=split=list[0].first;
    parts=list.map(p=>({first:p.first,end:p.end,offset:model.vector(p.offset_mm)}));
@@ -292,12 +352,16 @@ function rowControls({assembly,cfg,camera,orbit,canvas,note,cover,refresh,return
    start=list[0].first;split=r.first;
    parts=[{first:split,end:roof?r.end:split+r.ids.length,offset:model.vector(roof?r.offset_mm:r.row_mm)}];
   }
-  model.fixed.position.copy(base);
+  staticParts??=[{first:start,end:split,base}];
+  model.stays.forEach((obj,i)=>{
+   obj.visible=i<staticParts.length;
+   if(obj.visible)obj.position.copy(staticParts[i].base);
+  });
   model.movers.forEach((obj,i)=>{obj.visible=i<parts.length;});
-  for(const draw of model.ranges)draw(start,split,parts);
-  phase={start,split,parts,base,kind,title};
+  for(const draw of model.ranges)draw(staticParts,parts);
+  phase={staticParts,parts,base,kind,title,where};
   el('stage').textContent=title;
-  el('index').textContent=piece?(k+1)+' z '+r.ids.length:parts.reduce((s,p)=>s+p.end-p.first,0)+' × P9';
+  el('index').textContent=kind==='trip'?k+' / '+list.length:piece?(k+1)+' z '+r.ids.length:parts.reduce((s,p)=>s+p.end-p.first,0)+' × P9';
   step.setAttribute('aria-valuetext','Krok '+k+' z '+step.max+' · '+phase.title);
   el('back').disabled=k===1;el('next').disabled=k===+step.max;
   travel.value=0;slide();
@@ -306,6 +370,7 @@ function rowControls({assembly,cfg,camera,orbit,canvas,note,cover,refresh,return
   if(reset){
    dir.set(.05,1,.36);
    if(kind==='roof')dir.set(.4,.6,1);
+   if(kind==='trip')dir.set(.49,.54,1);
    if(cfg.id==='grzbiet-basen'){
     if(!piece)dir.set(-.9,.45,1);
     else dir.fromArray(assembly.nodes[r.ids[0]].matrix,8); // Local normal of the row's first P9.
@@ -316,7 +381,17 @@ function rowControls({assembly,cfg,camera,orbit,canvas,note,cover,refresh,return
  function select(){
   pause();
   const stage=model.stages.get(mode.value);
-  step.max=stage.length;travel.max=stage.kind==='panels'?100:model.stroke;
+  const trip=stage.kind==='trip';
+  step.max=stage.length;travel.max=stage.kind==='panels'||trip?100:model.stroke;
+  el('progress').textContent=trip?'Przebieg ruchu':'Dosunięcie';
+  jump.hidden=!trip;jump.replaceChildren();
+  if(trip){
+   jump.add(new Option('Przejdź do kroku…',''));jump.options[0].disabled=true;
+   stage.parts.forEach(({title,code,where},i)=>{
+    if(!i||!['piece','row','feed'].includes(code)||where!==stage.parts[i-1].where)
+     jump.add(new Option((i+1)+' · '+title,String(i+1)));
+   });
+  }
   step.disabled=stage.length===1;
   step.value=1;choose(true);
  }
@@ -324,6 +399,7 @@ function rowControls({assembly,cfg,camera,orbit,canvas,note,cover,refresh,return
   pause();step.value=k;choose();
  }
  mode.onchange=select;
+ jump.onchange=()=>move(jump.value);
  step.oninput=()=>move(step.value);
  travel.oninput=()=>{pause();slide();};
  el('back').onclick=()=>move(+step.value-1);
@@ -334,7 +410,7 @@ function rowControls({assembly,cfg,camera,orbit,canvas,note,cover,refresh,return
   if(preview)move(1);
   else if(+travel.value===+travel.max)move(+step.value===+step.max?1:+step.value+1);
   play.textContent='Pauza';
-  const duration=phase.kind==='piece'?940:1450;
+  const duration=phase.kind==='trip'?710:phase.kind==='piece'?940:1450;
   let start=performance.now()-duration*(+travel.value/+travel.max);
   function tick(now){
    if(document.hidden||panel.hidden){pause();return;}
@@ -384,7 +460,12 @@ function rowControls({assembly,cfg,camera,orbit,canvas,note,cover,refresh,return
    cover.hidden=solar.hidden=true;if(glazing)glazing.hidden=true;
    panel.hidden=false;
    camera.near=.002;camera.updateProjectionMatrix();
-   if(firstOpen&&mode.value==='all'){
+   if(firstOpen&&model.stages.has('trip:bench')){
+    // Open on a panel in transit with the complete centre already visible.
+    firstOpen=false;mode.value='trip:bench';select();
+    const steps=model.stages.get(mode.value).parts;
+    move(steps.findLastIndex(s=>s.code==='carry')+1);
+   }else if(firstOpen&&mode.value==='all'){
     const stage=model.stages.get('all');
     step.max=stage.length;step.value=step.max;step.disabled=stage.length===1;
     firstOpen=false;choose(true);preview=true;play.textContent=stage.kind==='roof'?'Odtwórz':'Odtwórz rzędy';
@@ -455,11 +536,17 @@ function direction(points){
 
 // A corner insert and one cut pattern, positioned using the exported roof grid.
 // GLB coordinates are metres. Layer geometry is relative to the joint in mm.
-function skinMesh(prisms,color){
+function skinMesh(prisms,color,wedge=false){
  const vertices=[];
  const triangle=(a,b,c)=>vertices.push(...a,...b,...c);
  const sides=new Map();
  for(const [a,b,c,A,B,C] of prisms){
+  if(wedge){
+   // Paired edges in the bicycle roof use the same diagonal on both sides.
+   triangle(a,b,c);triangle(C,B,A);triangle(a,A,B);triangle(a,B,b);
+   triangle(b,B,C);triangle(b,C,c);triangle(c,C,a);triangle(a,C,A);
+   continue;
+  }
   triangle(a,c,b);triangle(A,B,C);
   for(const [x,y,X,Y] of [[a,b,A,B],[b,c,B,C],[c,a,C,A]]){
    const key=[x.join(),y.join()].sort().join('/');
@@ -475,10 +562,10 @@ function skinMesh(prisms,color){
  g.computeVertexNormals();
  return new T.Mesh(g,new T.MeshStandardMaterial({color,roughness:.82,side:T.DoubleSide}));
 }
-function localLayers(spec,scene){
+function localLayers(spec,scene,fitted){
  const colors=[0xd38c46,0x297e6a,0xf1ba65,0x537c92,0xb85c37,0x75a08a];
  const center=new T.Vector3().fromArray(spec.anchor).multiplyScalar(.001);
- const inserts=spec.wedge.map((p,i)=>skinMesh([p],i%2?0xf38130:0xffb54a));
+ const inserts=spec.wedge.map((p,i)=>skinMesh([p],i%2?0xf38130:0xffb54a,fitted));
  const sheets=spec.layer.map((l,i)=>skinMesh(l.prisms,colors[i]));
  for(const part of [...inserts,...sheets]){
   part.position.copy(center);part.visible=false;scene.add(part);
@@ -750,7 +837,7 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
   }
  }
  function layers(direction,reset){
-  const joint=data.joints[index],skin=joint.skin??=localLayers(joint.spec,data.scene);
+  const joint=data.joints[index],skin=joint.skin??=localLayers(joint.spec,data.scene,cfg.id==="wstega-dwie-krzywizny");
   const n=skin.sheets.length;
   layerStep=Math.min(layerStep,n);
   const ui=layerUi;
