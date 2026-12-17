@@ -1,23 +1,31 @@
 (() => {
   if (!window.ResizeObserver || !/^https?:$/.test(location.protocol)) return;
-  const tabs = [...document.querySelectorAll('.re-steps a')];
+  const tabs = [...document.querySelectorAll('.re-steps a, .re-lab a[data-step]')];
   const host = document.querySelector('#re-stage');
   const title = host.querySelector('h3');
-  const link = host.querySelector('a');
+  const link = host.querySelector('.re-stage-top a');
   const status = host.querySelector('p');
+  const options = host.querySelector('.re-stage-options');
+  const switches = [...options.querySelectorAll('a')];
+  const hash = tab => '#' + (tab.dataset.step || tab.id);
+  const card = tab => tab.dataset.card ? document.getElementById(tab.dataset.card) : tab;
+  const byHash = value => tabs.find(tab => hash(tab) === value);
   let active, observer, frame;
   function clear() {
     observer?.disconnect();
     frame?.remove();
-    active?.setAttribute('aria-expanded','false');
+    if (active) {
+      active.setAttribute('aria-expanded','false');
+      card(active).setAttribute('aria-expanded','false');
+    }
     active = frame = observer = null;
   }
   function close() {
     if (!active) return;
-    const previous = active;
+    const previous = card(active);
+    if (location.hash === hash(active)) history.replaceState(null,'','#modul');
     clear();
     host.hidden = true;
-    if (location.hash === '#'+previous.id) history.replaceState(null,'','#modul');
     previous.focus({preventScroll:true});
     previous.scrollIntoView({block:'center'});
   }
@@ -28,6 +36,9 @@
     clear();
     active = tab;
     tab.setAttribute('aria-expanded','true');
+    card(tab).setAttribute('aria-expanded','true');
+    options.hidden = card(tab).id !== 'rzad';
+    for (const a of switches) a.setAttribute('aria-current',String(a.hash === hash(tab)));
     const child = document.createElement('iframe');
     frame = child;
     title.textContent = tab.dataset.title;
@@ -93,12 +104,23 @@
       if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
       if (tab === active) return close();
-      history.pushState(null,'','#'+tab.id);
+      history.pushState(null,'',hash(tab));
       open(tab,true);
     });
   }
+  for (const a of switches) {
+    a.addEventListener('click', e => {
+      if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      const tab = byHash(a.hash);
+      if (!tab) return;
+      e.preventDefault();
+      if (tab === active) return;
+      history.pushState(null,'',hash(tab));
+      open(tab,false);
+    });
+  }
   function followHash() {
-    const target = tabs.find(a => '#'+a.id === location.hash);
+    const target = byHash(location.hash);
     if (target) open(target,false);
     else if (active) {clear();host.hidden = true;}
   }

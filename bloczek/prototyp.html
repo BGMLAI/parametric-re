@@ -11,6 +11,8 @@ h1,h2,h3{font:700 clamp(38px,6.6vw,104px)/.99 Chivo,sans-serif;letter-spacing:-.
 h2{font-size:clamp(28px,3vw,48px);letter-spacing:-.05em}h3{font-size:26px;letter-spacing:-.04em;margin-top:30px}
 em{font:italic 1.07em/1 Georgia,serif}small{font:600 12px monospace;letter-spacing:1.6px}
 .intro{max-width:66ch;font-size:19px}
+.prowadzenie{grid-column:1/-1;max-width:none;padding:clamp(18px,3vw,36px);border-radius:17px;background:#e6eadf;margin:0}
+.prowadzenie h3{margin:12px 0}.prowadzenie p{max-width:79ch;margin:0 0 18px}
 section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 22px;align-items:stretch;margin:43px 0 65px}
 article{display:flex;flex-direction:column;align-items:flex-start}article>a{width:100%;text-decoration:none}
 figure{position:relative;overflow:hidden;border-radius:17px;margin:0 0 18px;background:#e6eadf}
@@ -29,7 +31,7 @@ aside{max-width:850px;margin:40px 0}
 <body><header><a href="../"><img src="../identyfikacje/brand/odlew/znak/podpis.svg" alt="parametric.re"></a><a href="../#pracownia-3d">← Generatory 3D</a></header>
 <main><small>OFFGRIT &nbsp; / &nbsp; PRACOWNIA PROTOTYPÓW</small>
 <h1>Od arkusza<br><em>do pawilonu.</em></h1>
-<p class="intro">W dziesięciu modelach możesz prześledzić drogę od tekturowej makiety do pawilonu z 3222 trójkątów. Porównaj złącza i zobacz, jak z jednej pary powstaje rząd bloczków. Makieta T1 i precyzyjny model P9 mają ten sam rozstaw osi, ale różne końcówki.</p>
+<p class="intro">W dziesięciu etapach możesz prześledzić drogę od tekturowej makiety do pawilonu z 3222 trójkątów. Porównaj złącza i zobacz, jak z jednej pary powstaje rząd bloczków. Makieta T1 i precyzyjny model P9 mają ten sam rozstaw osi, ale różne końcówki.</p>
 <section>
 <article><a href="Tektura.html"><figure><span>↗</span><img src="tektura-model.png" alt="Rozłożony bloczek z trzema tekturowymi wałkami"></figure><small>01 &nbsp; / &nbsp; MAKIETA T1</small><h2>Złóż pierwszy bloczek</h2></a><p>Z arkusza 1 × 2 m o grubości 1,5 mm wytniesz sześć kompletów. Zobacz, jak zagiąć ścianki i zwinąć rurkę. Pierwszą parę trzeba przytrzymać.</p><div class="row"><a href="Tektura.html">Złóż w 3D</a><a href="Instrukcja.pdf">Instrukcja</a><a href="T1.zip">Wykroje i CAD ↓</a></div></article>
 <article><a href="Widok.html"><figure><span>↗</span><img src="klin-model.png" alt="Płat odsłania rdzenie pięciu trójkątów"></figure><small>02 &nbsp; / &nbsp; WĘZEŁ P9</small><h2>Zajrzyj pod pokrycie</h2></a><p>Wybierz szczyt lub falę i zdejmuj kolejne warstwy. Pod nimi leżą kliny grube na 9 mm przy osi węzła i 1 mm na brzegu. Każdy bloczek ma jeden rodzaj płata.</p><div class="row"><a href="Widok.html">Odsłoń kliny</a><a href="P9.zip">STEP, STL i wyniki ↓</a></div></article>
@@ -47,8 +49,14 @@ aside{max-width:850px;margin:40px 0}
 <article class="rzad">
   <a href="Rzad.html"><figure><span aria-hidden="true">↗</span><img src="rzad-model.png" alt="Dwa pełne bloczki na dyskach z prowadzeniem w ukośnych rowkach stołu"></figure><small>10 &nbsp; / &nbsp; RZĄD P9-S</small><h2>Złóż rząd</h2></a>
   <p>Pod każdym bloczkiem jest taki sam dysk. Dwa kołki prowadzą go w rowku, a trzeci od spodu ustala położenie. Połącz na płasko dwa pełne bloczki. Obejrzyj rząd 35 sztuk w dachu i dwa odcinki przy wejściu do pawilonu. Pasowanie wymaga próby w warsztacie.</p>
-  <div class="row"><a href="Rzad.html">Zobacz ruch</a><a href="Rzad-A4.pdf">Karta A4</a><a href="Rzedy.csv" download>Układ bloczków ↓</a><a href="Rzad-P9.zip" download>Modele i wyniki ↓</a></div>
+  <div class="row"><a href="Rzad.html">Zobacz ruch</a><a href="Rzad-A4.pdf">Karta A4</a><a href="Rzedy.csv" download>Układ bloczków ↓</a><a href="Rzad-P9.zip" download>Modele i wyniki ↓</a><a href="#prowadzenie">Połącz rzędy ↓</a></div>
 </article>
+<aside class="prowadzenie" id="prowadzenie" aria-labelledby="prowadzenie-title">
+  <small>10 &nbsp; / &nbsp; DRUGI WIDOK P9-S</small>
+  <h3 id="prowadzenie-title">Połącz rzędy</h3>
+  <p>Zobacz, jak docisk kołków do jednej ścianki rowka ustala kierunek ruchu. Dosuń kolejny rząd i obejrzyj wejście do pawilonu. Przed zdjęciem podpory oba odcinki przy otworze wymagają niezależnego podtrzymania. To symulacja bez prób obciążeniowych.</p>
+  <div class="row"><a href="Prowadzenie.html">Połącz rzędy w 3D</a><a href="Prowadzenie-A4.pdf">Karta A4</a><a href="Podparcie.csv" download>Podparcie ↓</a><a href="Prowadzenie-P9.zip" download>Modele i wyniki ↓</a></div>
+</aside>
 </section>
 <div class="data"><small>GEOMETRIA &nbsp; / &nbsp; BOK 300 MM</small><h2>Trzy układy z tego samego rdzenia</h2>
 <table><thead><tr><th>Powłoka</th><th>Rdzenie</th><th>Piątki</th><th>Szóstki</th></tr></thead>

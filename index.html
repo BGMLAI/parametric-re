@@ -35,8 +35,8 @@
   <script defer src="pracownia.js?v=4"></script>
   <link rel="stylesheet" href="galeria-3d.css?v=1">
   <script defer src="galeria-3d.js?v=1"></script>
-  <link rel="stylesheet" href="technologia.css?v=5">
-  <script defer src="technologia.js?v=2"></script>
+  <link rel="stylesheet" href="technologia.css?v=6">
+  <script defer src="technologia.js?v=3"></script>
 </head>
 <body id="gora">
   <a class="skip" href="#tresc">Przejdź do treści</a>
@@ -87,7 +87,7 @@
           <img src="bloczek/tektura-model.png" alt="Tekturowy trójkąt z wałkami zwiniętymi na trzech bokach" loading="lazy">
           <div><div class="re-kicker">Prototypy &nbsp; / &nbsp; 01–10</div><h2>Od arkusza <em>do pawilonu.</em></h2>
           <p>Pobierz wykrój, zwiń wałki z tektury i połącz dwa trójkąty. Zobacz też, jak z tysięcy precyzyjnie wymodelowanych bloczków powstaje pawilon.</p>
-          <strong>Zobacz dziesięć modeli <span aria-hidden="true">↓</span></strong></div>
+          <strong>Zobacz dziesięć etapów <span aria-hidden="true">↓</span></strong></div>
         </a>
       </section>
       <section class="re-pick"  aria-labelledby="wybor">
@@ -223,7 +223,7 @@
       <div class="wrap re-lab">
         <div class="re-kicker">Prototyp &nbsp; / &nbsp; 150 + 150 mm</div>
         <h2 id="system-title">Jak łączą się trójkąty?</h2>
-        <p>Zwiń wałek z tektury, zajrzyj pod naroże i zsuń połacie. Porównaj pętlę ze sworzniem i przymierz dwa wycinki pod trzema kątami. Potem zobacz, jak ukośne rowki w stole prowadzą 35 bloczków do pierwszego rzędu dachu. Szczelność, izolacyjność i nośność wymagają prób fizycznych.</p>
+        <p>Zwiń wałek z tektury, zajrzyj pod naroże i zsuń połacie. Porównaj pętlę ze sworzniem i przymierz dwa wycinki pod trzema kątami. W etapie 10 możesz złożyć rząd 35 bloczków lub wybrać <a class="re-step-link" data-step="prowadzenie" data-card="rzad" href="bloczek/Prowadzenie.html" data-title="Łączenie rzędów i podparcie przy wejściu">„Połącz rzędy”</a> i zobaczyć, gdzie podeprzeć bloczki przy wejściu. Szczelność, izolacyjność i nośność wymagają prób fizycznych.</p>
         <a class="re-btn" href="bloczek/prototyp.html">Wykroje i pliki 3D <span>↗</span></a>
         <nav class="re-steps" aria-label="Modele technologii">
           <a id="tektura" href="bloczek/Tektura.html" data-title="Od arkusza do pary trójkątów"><img loading="lazy" src="bloczek/tektura-model.png" alt=""><span>01 &nbsp; / &nbsp; T1</span><b>Zwiń wałek</b></a>
@@ -237,7 +237,14 @@
           <a id="podpora" href="bloczek/Podpora.html" data-title="Przymiarka na sankach"><img loading="lazy" src="bloczek/podpora-model.png" alt=""><span>09 &nbsp; / &nbsp; P9-S</span><b>Dosuń wycinki</b></a>
           <a id="rzad" href="bloczek/Rzad.html" data-title="Od pary bloczków do pełnego rzędu"><img loading="lazy" src="bloczek/rzad-model.png" alt=""><span>10 &nbsp; / &nbsp; P9-S</span><b>Złóż rząd</b></a>
         </nav>
-        <div id="re-stage" hidden><div class="re-stage-top"><h3 tabindex="-1"></h3><a target="_blank" rel="noopener">Pełny model ↗</a><button type="button">Zamknij ×</button></div><p role="status"></p></div>
+        <div id="re-stage" hidden>
+          <div class="re-stage-top"><h3 tabindex="-1"></h3><a target="_blank" rel="noopener">Pełny model ↗</a><button type="button">Zamknij ×</button></div>
+          <div class="re-stage-options" role="group" aria-label="Etap 10 · wybierz model" hidden>
+            <a href="#rzad">Złóż rząd</a>
+            <a href="#prowadzenie">Połącz rzędy</a>
+          </div>
+          <p role="status"></p>
+        </div>
       </div>
       <div class="wrap module-size" id="modul-300">
         <div>
