@@ -8,7 +8,9 @@
     <link rel="stylesheet" href="architektura.css">
     <link rel="stylesheet" href="materialy.css?v=7e66ecb4eb">
   <link rel="canonical" href="https://parametric.re/plyta.html">
-</head>
+  <link rel="stylesheet" href="projekty/okna/widok.css?v=1">
+    <script type="module" src="projekty/okna/widok.mjs?v=1"></script>
+  </head>
   <body class="study">
     <a class="skip" href="#tresc">Przejdź do treści</a>
     <header class="mast wrap">
@@ -76,9 +78,33 @@
         <p>Na szkicu zaokrąglony panel przechodzi przez kilka pól. Niżej widać trzy obrysy z atlasu pracowni. Sposób mocowania tych okładzin do bloczków P9 pozostaje do sprawdzenia.</p>
         <figure><a href="projekty/wymienne-lica-na-szkielecie.svg"><img src="projekty/wymienne-lica-na-szkielecie.svg" width="760" height="538" loading="lazy" alt="Trójkątny szkielet pod panelem o zaokrąglonym brzegu. Poniżej kwadrat, pięciokąt i sześciokąt z atlasu pracowni."></a><figcaption>Obrys okładziny nałożony na siatkę trójkątnych pól.</figcaption></figure>
       </section>
-      <section id="okna">
-        <h2>Jak wyglądają okna?</h2>
-        <p>W Dwóch pochylonych bryłach niskie pasy okien otwierają widok na wodę. We Wstędze przezroczyste pola biegną wzdłuż łuków. Te dwa studia pokazują rozmieszczenie przeszkleń. Dopasowanie ram do bloczka P9 wymaga osobnego sprawdzenia. <a href="modele/dwie-bryly/">Dwie pochylone bryły ↗</a> · <a href="modele/r27-wstega/">Wstęga ↗</a></p>
+      <section id="okna" aria-labelledby="tytul-okien">
+        <h2 id="tytul-okien">Co widać przez <em>trójkątne okno?</em></h2>
+        <p>Ten sam trójkąt, dwa materiały. Spójrz z domu na ogród, a potem zajrzyj z zewnątrz do środka. Zmień materiał, żeby porównać ten sam kadr.</p>
+        <form class="okna-wybor" aria-label="Porównaj okna" hidden>
+          <fieldset><legend>Materiał</legend><div><label><input type="radio" name="material" value="pet" checked><span>Cały z PET</span></label><label><input type="radio" name="material" value="tektura"><span>Tektura i PET</span></label></div></fieldset>
+          <fieldset><legend>Widok</legend><div><label><input type="radio" name="direction" value="ogrod" checked><span>Na ogród</span></label><label><input type="radio" name="direction" value="dom"><span>Do środka</span></label></div></fieldset>
+          <fieldset><legend>Kąt</legend><div><label><input type="radio" name="angle" value="prosto" checked><span>Na wprost</span></label><label><input type="radio" name="angle" value="skos"><span>Pod kątem</span></label></div></fieldset>
+        </form>
+        <figure class="okna-widok">
+          <img id="widok-okna" src="projekty/okna/ogrod-pet.webp" width="1520" height="900" loading="lazy" decoding="async" alt="Widok na ogród przez przezroczyste trójkątne bloczki. Drzewa są widoczne również na łączeniach.">
+          <figcaption id="okna-podpis" aria-live="polite">Z domu na ogród. Światło przechodzi także przez krawędzie bloczków. Przy ich połączeniach obraz się załamuje.</figcaption>
+        </figure>
+        <noscript><div class="window-samples">
+          <figure><img src="projekty/okna/ogrod-tektura.webp" alt="Widok z domu na ogród przez tekturowe ramy."><figcaption>Ogród przez okna w tekturze.</figcaption></figure>
+          <figure><img src="projekty/okna/dom-pet.webp" alt="Widok do środka przez przezroczyste bloczki."><figcaption>Wnętrze przez przezroczyste bloczki.</figcaption></figure>
+          <figure><img src="projekty/okna/dom-tektura.webp" alt="Widok do środka przez tekturowe ramy."><figcaption>Wnętrze przez okna w tekturze.</figcaption></figure>
+        </div></noscript>
+        <p class="okna-uwaga">Wizualizacja koncepcyjna. Odbicia i przejrzystość są poglądowe. W gotowym oknie zależą m.in. od jakości tworzywa i oświetlenia po obu stronach.</p>
+        <h3>Jak zbudowane są oba okna?</h3>
+        <div class="window-samples">
+          <figure><img src="projekty/okna/blok.webp" width="800" height="593" loading="lazy" alt="Przezroczysty trójkąt z zaokrąglonymi połączeniami z tego samego tworzywa.">
+            <figcaption><strong>Cały bloczek z PET z odzysku</strong>Środek i brzegi tworzą jeden przezroczysty element. Wzdłuż krawędzi widać obłe połączenia z sąsiednimi trójkątami.</figcaption></figure>
+          <figure><img src="projekty/okna/rama.webp" width="800" height="593" loading="lazy" alt="Po dwóch stronach tekturowego bloczka widać odsunięte od ramy trójkątne arkusze PET.">
+            <figcaption><strong>Tekturowa rama z arkuszami PET</strong>W otwór wklejamy przezroczyste arkusze. Tu widać dwie warstwy przed wklejeniem, po jednej z każdej strony. Głęboka rama ogranicza widok pod kątem.</figcaption></figure>
+        </div>
+        <p class="okna-uwaga">Oba modele mają bok 30 cm i grubość 7,5 cm. W przykładzie z tekturą każdy arkusz ma 0,4 mm grubości. Zdjęcia otoczenia pochodzą z Poly Haven · <a href="https://polyhaven.com/a/suburban_garden">ogród</a> i <a href="https://polyhaven.com/a/lythwood_room">wnętrze</a>.</p>
+        <div class="okna-linki"><a href="modele/dwie-bryly/">Przeszklenia nad wodą ↗</a><a href="modele/r27-wstega/">Okna wzdłuż łuków Wstęgi ↗</a></div>
       </section>
       <section id="szklo-z-odzysku">
         <h2>Drugie życie szyb i ram</h2>

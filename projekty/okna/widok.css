@@ -1,0 +1,29 @@
+#okna{scroll-margin-block-start:12px}
+#okna h2 em{color:var(--rust)}
+#okna .okna-wybor:not([hidden]){display:flex;align-items:end;flex-wrap:wrap;gap:14px 28px;margin:1.55rem 0 1rem}
+.okna-wybor fieldset{flex:1 0 auto;padding:0;border:0;margin:0;min-width:0}
+.okna-wybor legend{padding:0 0 .45rem;font-weight:600;font-size:.88rem;color:#364b42}
+.okna-wybor div{display:flex;padding:3px;background:#e4e6dc;border-radius:30px}
+.okna-wybor label{flex:1 0 auto;position:relative;cursor:pointer}
+.okna-wybor input{position:absolute;width:1px;height:1px;opacity:0}
+.okna-wybor span{display:flex;justify-content:center;align-items:center;font-size:.94rem;color:#193e35;min-height:44px;padding:.45rem 1rem;border-radius:24px;text-align:center;line-height:1.22}
+.okna-wybor label:hover span{background:#d6dbcd}
+.okna-wybor input:checked+span{background:#143f36;color:#fff;font-weight:600}
+.okna-wybor input:focus-visible+span{outline:3px solid #aa502d;outline-offset:3px}
+#okna .okna-widok{margin:.5rem 0 1.25rem}
+#okna .okna-widok img{width:100%;height:auto;max-height:none;aspect-ratio:1520/900;border-radius:12px;object-fit:cover;object-position:center}
+#okna .okna-widok figcaption{color:#23443c;min-height:3em;font-size:1.04rem}
+#okna .window-samples img{border-radius:8px;aspect-ratio:800/593;object-fit:cover}
+#okna .okna-uwaga{font-size:.92rem;color:#4d5149;margin-top:1.3rem}
+#okna .okna-linki{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:1.3rem}
+@media(max-width:680px){
+ #okna .okna-wybor:not([hidden]){gap:9px;margin:.9rem 0}
+ .okna-wybor fieldset{display:flex;flex:1 1 100%;position:relative;padding-left:4rem}
+ .okna-wybor legend{position:absolute;left:0;top:50%;transform:translateY(-50%);padding:0;font-size:.79rem}
+ .okna-wybor div{width:100%}
+ .okna-wybor label{flex:1 1 50%;min-width:0}
+ .okna-wybor span{font-size:.85rem;padding:3px}
+ #okna .okna-widok img{aspect-ratio:1.15}
+ #okna .okna-widok figcaption{font-size:.94rem;min-height:4.5em}
+}
+@media(forced-colors:active){.okna-wybor input:checked+span{outline:2px solid Highlight}}

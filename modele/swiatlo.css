@@ -13,14 +13,16 @@ h2{font-size:clamp(28px,2.4vw,48px)}
 p{margin:.5em 0;max-width:65ch}
 small,.edge,#position,.key{font:600 12px/1.4 'Courier New',monospace;text-transform:uppercase;letter-spacing:1px}
 .top{align-items:flex-end;margin-bottom:26px}.top p{max-width:46ch;margin-top:0;color:#465c52}
-.view{display:grid;grid-template-columns: minmax(0,1fr) clamp(326px,28vw,440px);gap:14px}
+.view{display:grid;grid-template-columns:minmax(0,1fr);grid-auto-flow:column;grid-auto-columns:clamp(326px,28vw,440px);gap:14px}
+/* P9 inserts its controls next to the original panel and can unhide it again. */
+.view>aside:empty{display:none}
 #scene{border-radius:16px;position:relative;overflow:hidden;background:#d9d8c6;min-height:clamp(446px,39vw,698px);isolation:isolate}
 #scene canvas,#poster{position:absolute;width:100%;height:100%;inset:0;object-fit:contain;display:block}#poster[hidden],[hidden]{display:none!important}
 #scene canvas{cursor:grab}#scene canvas:active{cursor:grabbing}
 #busy,#note{position:absolute;z-index:2;bottom:15px;left:15px;right:15px;width:fit-content;background:#fff;padding:6px 12px;border-radius:8px;font-size:14px}
 aside{background:var(--dark);color:white;padding:clamp(21px,2.1vw,36px);border-radius:16px;display:flex;flex-direction:column;justify-content:center;min-width:0}
 aside small{color:var(--accent)}
-select,button{background:none;color:inherit;padding:9px 13px;border-radius:99px;border:1px solid #93a599;font:600 14px/1.3 Arial;cursor:pointer;min-height:42px}
+select,button{background:none;color:inherit;padding:9px 13px;border-radius:99px;border:1px solid #93a599;font:600 14px/1.3 Arial;cursor:pointer;min-height:44px}
 select{max-width:100%;font-size:16px}select option{color:#132d26;background:#f6f5ee}button:hover,button[aria-pressed=true]{background:var(--dark);color:white}
 .switch{margin:14px 0 2px}
 #clock{font:700 clamp(34px,3vw,54px)/1 Chivo,Arial;letter-spacing:-.06em;font-variant-numeric:tabular-nums}
@@ -38,7 +40,7 @@ input{display:block;width:100%;margin:0;height:34px;cursor:pointer;accent-color:
 .measure+.measure span:before{border-color:#f6b579;border-top-style:dashed}
 .daily{font-size:14px;margin:12px 0 0;color:#dfeae1}
 .camera{justify-content:flex-start;padding:15px 0 24px;gap:7px}
-.camera input{max-width:132px}.camera a{margin-left:auto;font-size:15px;padding:8px}.zoom{font-size:18px;width:42px;height:42px;padding:0}
+.camera input{max-width:132px}.camera a{margin-left:auto;font-size:15px;padding:11px 8px}.zoom{font-size:18px;width:44px;height:44px;padding:0}
 .intro{display:grid;grid-template-columns:1fr 1fr;gap:6%;border-top:1px solid var(--line);padding:29px 0 23px}
 .intro strong{font-family:Chivo,Arial}.intro a{font-size:15px}.intro p{color:#344d44}
 details{border-block-start:1px solid var(--line);padding:16px 0}details p{max-width:96ch}summary{cursor:pointer;font-weight:bold}
@@ -47,8 +49,11 @@ footer{padding-top:24px;border-top:1px solid var(--line);color:#445c52}
 :focus-visible{outline:3px solid #e08c41;outline-offset:3px}
 @media(max-width:980px){.top{display:block}.top p{max-width:80ch}.camera a{margin:0}}
 @media(max-width:820px){
- .view,.intro{grid-template-columns:1fr;gap:14px}
+ .view{grid-auto-flow:row}
+ .intro{grid-template-columns:1fr;gap:14px}
  #scene{min-height:0;height:clamp(230px,40svh,480px)}
+ #scene:has(+aside:empty){height:clamp(230px,45svh,480px)}
+ input{height:44px}
  aside{padding:18px 20px}.switch{margin:6px 0 0}.chart{height:55px;margin-top:7px}
  .measure{margin-top:7px;padding-top:7px}.measure b{font-size:20px}
  .camera{gap:6px}.camera input{flex:1;min-width:66px;max-width:24%}
@@ -73,8 +78,8 @@ footer{padding-top:24px;border-top:1px solid var(--line);color:#445c52}
 .row-actions button{flex:none}
 .row-actions button:hover{border-color:var(--accent)}
 .row-actions button:disabled{opacity:.4;cursor:default}
-#row-back,#row-next,#lay-prev,#lay-next{width:42px;padding:0;font-size:21px}
+#row-back,#row-next,#lay-prev,#lay-next{width:44px;padding:0;font-size:21px}
 #row-play,#row-start,#lay-play,#lay-wide{flex:1;padding-inline:5px}
 #row-play,#lay-play{background:var(--accent);color:var(--dark);border-color:transparent}
 @media(max-width:820px){:is(#row-controls,#lay-controls){gap:5px}:is(#row-controls,#lay-controls) p{line-height:1.35}.row-readout{padding-top:3px}}
-@media(max-width:440px){aside{padding:15px}.measure span{max-width:69%}#scene{height:clamp(215px,32svh,310px)}.switch{gap:5px}#clock{font-size:32px}select{font-size:14px;padding:8px 7px;min-height:37px}.camera .zoom{width:39px}}
+@media(max-width:440px){aside{padding:15px}.measure span{max-width:69%}#scene{height:clamp(215px,32svh,310px)}.switch{gap:5px}#clock{font-size:32px}select{font-size:14px;padding:8px 7px}}

@@ -5,7 +5,7 @@ const deg=Math.PI/180;
 const stage=$('#scene'), range=$('#time'), output=$('#clock'), sunLabel=$('#position');
 const clock=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(Math.round(m)%60).padStart(2,'0');
 const percent=v=>v.toFixed(1).replace('.',',')+'%';
-const data=await fetch(cfg.day).then(r=>r.json());
+const data=range ? await fetch(cfg.day).then(r=>r.json()) : null;
 let current, scene, camera, renderer, model, light, orbit, target, span, center, factor, raf;
 let screenRatio=0,detail;
 function draw(){renderer.render(detail?.scene||scene,camera);}
@@ -23,7 +23,9 @@ function instant(){
   $('#direct').textContent=percent(primary);
   $('#second').textContent=percent(second);
  }
- if(!light)return;
+ if(light)illuminate(az,el);
+}
+function illuminate(az,el){
  const height=el*deg,angle=az*deg;
  const dir=new T.Vector3(Math.sin(angle)*Math.cos(height),Math.sin(height),-Math.cos(angle)*Math.cos(height));
  light.position.copy(center).addScaledVector(dir,span*2.7);
@@ -51,9 +53,11 @@ function choose(day){
  $('#sun-day').value=day;
  instant();
 }
-$('#sun-day').onchange=e=>choose(+e.target.value);
-range.oninput=instant;
-choose(0);
+if(range){
+ $('#sun-day').onchange=e=>choose(+e.target.value);
+ range.oninput=instant;
+ choose(0);
+}
 
 // Only the flat, locally exported GLB triangle meshes in the six studies are accepted.
 function unpack(buf){
@@ -248,18 +252,21 @@ async function boot(){
  };
  $('#photo').onclick=()=>{
   draw();
-  const a=document.createElement('a');a.href=canvas.toDataURL();a.download='parametric-'+cfg.id+'-'+current.date+'-'+output.textContent.replace(':','')+'.png';a.click();
+  const stamp=current ? '-'+current.date+'-'+output.textContent.replace(':','') : '';
+  const a=document.createElement('a');a.href=canvas.toDataURL();a.download='parametric-'+cfg.id+stamp+'.png';a.click();
  };
  if(!cfg.core&&$('#cores'))$('#cores').hidden=true;
  if(cfg.core&&$('#cores')){
   try{
-   const {detailView}=await import('./rdzen.mjs?v=737071dac9');
+   const {detailView}=await import('./rdzen.mjs?v=23d73a63d2');
    detail=detailView({cfg,camera,orbit,refresh,prepare:()=>{
     if(inside||$('#compare')?.getAttribute('aria-pressed')==='true'||$('#roof').getAttribute('aria-pressed')==='true')$('#reset').click();
    }});
   }catch(error){$('#cores').hidden=true;console.warn(error);}
  }
- instant();draw();stage.dataset.status='ready';
+ if(range)instant();
+ else illuminate(205,55);
+ draw();stage.dataset.status='ready';
  $('#poster').hidden=true;$('#busy').hidden=true;
  for(const b of document.querySelectorAll('.camera :disabled'))b.disabled=false;
  if(detail){
@@ -281,4 +288,7 @@ async function boot(){
   window.addEventListener('hashchange',jump);jump();
  }
 }
-boot().catch(e=>{console.error(e);$('#busy').textContent='Widok 3D wymaga WebGL. Możesz pobrać model lub skorzystać z wykresu.'});
+boot().catch(e=>{
+ console.error(e);
+ $('#busy').textContent='Widok 3D wymaga WebGL. Możesz pobrać model'+(range?' lub skorzystać z wykresu.':'.');
+});

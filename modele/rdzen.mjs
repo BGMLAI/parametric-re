@@ -1024,7 +1024,7 @@ export function detailView({cfg,camera,orbit,refresh,prepare}){
   });
   target.multiplyScalar(1/points.length);
   const which=data.joints.length>1?(i+1)+'/'+data.joints.length+' · ':'';
-  note.textContent=which+points.length+' rdzeni P9 · maks. zgięcie '+angle.toLocaleString('pl-PL',{maximumFractionDigits:2})+'°. Wykres dotyczy pełnego dachu.';
+  note.textContent=which+points.length+' rdzeni P9 · maks. zgięcie '+angle.toLocaleString('pl-PL',{maximumFractionDigits:2})+'°.'+(document.querySelector('#time')?' Wykres dotyczy pełnego dachu.':'');
   note.hidden=false;
   canvas.setAttribute('aria-label','Węzeł P9 · '+points.length+' rdzeni · obracaj przeciągając');
   if(layerMode)layers(null,true);

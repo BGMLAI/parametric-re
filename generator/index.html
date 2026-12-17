@@ -57,6 +57,16 @@
       .cad-embedded #open label{flex-basis:100%}
       .cad-embedded #open button{width:100%}
     }
+    #przewodnik:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:4px 0;padding:5px 8px 5px 12px;background:#edf3e6;border-radius:8px;color:#153832}
+    .cad-caption{font-size:.87rem;margin:.5rem 0;color:var(--st-muted)}
+    #przewodnik p{flex:1 1 270px;margin:0;font-size:.94rem;line-height:1.42;text-wrap:pretty}
+    #przewodnik strong{display:inline-block;font-size:.88rem;margin-right:6px;color:#1a5949}
+    #przewodnik div{display:flex;gap:4px;margin-left:auto}
+    #przewodnik button{font-weight:600;font-size:.88rem;padding:.4rem .8rem;border:1px solid transparent;color:#163e35;background:transparent}
+    #przewodnik button[data-forward]{background:#194e42;color:white}
+    #przewodnik button:hover{border-color:currentColor}
+    #przewodnik button:focus-visible,#save #walk.cad-highlight{outline:3px solid #ba572a;outline-offset:2px}
+    #przewodnik:has([aria-expanded=false]){padding-block:0;background:transparent}
   </style>
 </head>
 <body class="straw-public">
@@ -66,15 +76,24 @@
       <h1>Generator brył</h1>
       <form id="save"><label>Nazwa projektu<input name="name" maxlength="80" value="Moja bryła" required></label><button type="submit" disabled>Zapisz projekt</button><button type="submit" id="walk" disabled>Zapisz i wejdź w 3D</button></form>
     </div>
-    <p style="font-size:.9rem;line-height:1.45;margin:4px 0 10px">Generator i eksport pokazują koncepcję bryły. Siatka opisuje powierzchnię. Nie sprawdzamy tu montażu z bloczków o boku 300 mm i grubości 75 mm, z wałkiem i gniazdem po 150 mm.</p>
+    <section id="przewodnik" aria-label="Samouczek wstęgi" hidden>
+      <p id="wskazowka" aria-live="polite" aria-atomic="true"><strong data-count></strong> <span data-tip></span></p>
+      <div>
+        <button type="button" data-back hidden>Wstecz</button>
+        <button type="button" data-forward>Dalej</button>
+        <button type="button" data-toggle aria-expanded="true" aria-controls="wskazowka">Zwiń</button>
+      </div>
+    </section>
     <a class="cad-latest" id="resume" hidden></a>
     <p role="status" aria-live="polite"></p>
     <a id="fresh" class="cad-latest" hidden>Otwórz nowy projekt</a>
     <iframe title="Edycja brył i ścian" allowfullscreen></iframe>
+    <p class="cad-caption">W 3D obejrzysz swój pomysł z każdej strony. Przygotowanie projektu do budowy to osobny etap.</p>
     <nav class="cad-plans" aria-label="Przykłady siatek o boku pola 30 cm"><span>Przykładowe siatki · bok pola 30 cm</span><a href="?przyklad=hala-kolebkowa" target="_blank" rel="noopener">Hala z bramą</a><a href="?przyklad=pawilon-z-dziedzincem" target="_blank" rel="noopener">Pawilon z dziedzińcem</a></nav>
     <form id="open"><label>Wersje zapisane na tym urządzeniu<select name="revision"></select></label><button type="submit" disabled>Otwórz wersję</button></form>
     <footer><a href="./licencje/THIRD_PARTY_NOTICES.md">Licencje komponentów edytora</a></footer>
   </main>
   <script type="module" src="./pracownia.mjs?v=p9-20261217-2"></script>
+  <script type="module" src="./samouczek.mjs?v=1"></script>
 </body>
 </html>
