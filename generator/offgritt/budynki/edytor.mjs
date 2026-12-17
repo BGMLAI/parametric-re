@@ -1,6 +1,6 @@
 import {buildingGeometry as originalGeometry,presets as originalPresets} from './budynki.mjs?v=poszycie-1';
 import {buildingGeometry as additionalGeometry,presets as additionalPresets} from './Kolejne/budynki-kolejne.mjs';
-import {buildingSurface} from './Kolejne/trzy-czesci.mjs?v=poszycie-1';
+import {buildingSurface} from './Kolejne/trzy-czesci.mjs?v=p9-20261217-2';
 import {shapePicker,createBuildingPreview} from './wybor-bryly.mjs';
 import './chwyt-linii.mjs?v=rada-20261210';
 import './poza-bryly.mjs';

@@ -49,6 +49,7 @@ open.elements.revision.addEventListener('change',()=>{
 function load() {
   const url = new URL('./edytor/', location.href);
   url.searchParams.set('surface','generator');
+  url.searchParams.set('v','p9-20261217-2');
   const id = params.get('revision');
   if (id && recordId.test(id)) {
     url.searchParams.set('revision',id);

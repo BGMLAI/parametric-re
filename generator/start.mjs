@@ -1,5 +1,4 @@
 import {openRevision} from './zapis-dabblecad.mjs?v=powloki-3';
-import {surfaceDocument} from './offgritt/budynki/Kolejne/trzy-czesci.mjs?v=poszycie-1';
 
 async function start() {
   const until = performance.now() + 60000;
@@ -12,10 +11,8 @@ async function start() {
   if (id && !/^[a-f0-9]{32}$/.test(id)) throw Error('Nieznany numer wersji projektu.');
   const data = id ? await (await openRevision(id)).json() :
     {app:'DabbleCAD',version:1,name:'Moja bryła',nodes:[],meshes:{}};
-  // Clean legacy geometry before the editor builds its scene. Project previews,
-  // later saves and the 3D walk all read that same document.
-  const load=app._loadDoc.bind(app);
-  app._loadDoc=(doc,...args)=>load(surfaceDocument(doc,lib),...args);
+  // The native editor normalizes both loaded and imported documents before
+  // building meshes. The preview, revision saver and walk share that scene.
   await app._loadDoc(lib.deserializeDoc(data),lib.uid('parametric'));
   app.dashboard.hide();
   const welcome = [...document.querySelectorAll('h1,h2,h3')].find(el => el.textContent === 'Welcome to DabbleCAD');

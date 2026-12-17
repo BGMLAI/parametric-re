@@ -26,9 +26,9 @@
       document.querySelector('.straw-mast').hidden = true;
       document.documentElement.classList.add('straw-embedded');
     }
-    if (location.port !== '8828') document.querySelector('.straw-main-editor').href = '/generator/';
+    if (location.port !== '8828') document.querySelector('.straw-main-editor').href = '/generator/?v=p9-20261217-2';
     if (location.pathname === '/' && /^#generator(?:\/|$)/.test(location.hash)) {
-      const dest = new URL('/generator/', location.origin);
+      const dest = new URL('/generator/?v=p9-20261217-2', location.origin);
       const shape = location.hash.slice(11);
       if (shape) dest.searchParams.set('shape', shape);
       location.replace(dest);

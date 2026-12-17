@@ -61,6 +61,23 @@ function skinFromV2(mesh){
   return {...mesh,positions:positions.slice(0,end),colors:colors.slice(0,end)};
 }
 
+// The published Wstega-R27-z-oknami.dabble once contained two untagged
+// meshes. Import assigns new node IDs, but retains the content-based mesh
+// IDs. Check the actual geometry too, so edited or unrelated parts survive.
+const retiredWindowMeshes=new Map([
+  ['wstega-0fad3664badccf29427b',[3792384,0x61caa0c9]],
+  ['wstega-ea64e813dd055845280e',[1729728,0x4a0d9a4d]]
+]);
+function retiredWindowMesh(mesh){
+  const expected=retiredWindowMeshes.get(mesh?.id);
+  if(!expected || mesh.positions?.length!==expected[0])return false;
+  const p=mesh.positions;
+  const bits=new Uint32Array(p.buffer,p.byteOffset,p.length);
+  let hash=2166136261;
+  for(let i=0;i<bits.length;i++)hash=Math.imul(hash^bits[i],16777619);
+  return (hash>>>0)===expected[1];
+}
+
 // Operate on a deserialized working copy only. The original revision in
 // IndexedDB and its source coordinates are retained for re-opening.
 export function surfaceDocument(doc,lib){
@@ -69,7 +86,7 @@ export function surfaceDocument(doc,lib){
   function surface(node){
     const p=node.params;
     if(p?.tubeWall)return node;
-    if(['tube','ring'].includes(p?.r27?.kind))return null;
+    if(['tube','ring'].includes(p?.r27?.kind)||retiredWindowMesh(p?.mesh))return null;
     if(p?.offgrittBuilding?.version===2 && p.mesh){
       if(!meshes.has(p.mesh)){
         const skin=skinFromV2(p.mesh);
@@ -82,7 +99,10 @@ export function surfaceDocument(doc,lib){
     if(!node.children)return node;
     let children=node.children.map(surface).filter(Boolean);
     const rigid=p?.offgrittRigid;
-    if(!rigid)return children.length?{...node,children}:null;
+    if(!rigid){
+      if(children.length===node.children.length&&children.every((child,i)=>child===node.children[i]))return node;
+      return children.length?{...node,children}:null;
+    }
     const source=byId.get(rigid.sourceId);
     // Old R27 bundles could contain panels, a continuous skin, or only
     // hardware with a hidden smooth source next to the bundle.
@@ -100,6 +120,7 @@ export function surfaceDocument(doc,lib){
     return {...node,name,params,children};
   }
   const visible=doc.nodes.map(surface).filter(Boolean);
+  if(visible.length===doc.nodes.length&&visible.every((node,i)=>node===doc.nodes[i]))return doc;
   return {...doc,nodes:visible.map(n=>reveal.has(n.id)?{...n,...reveal.get(n.id)}:n)};
 }
 
