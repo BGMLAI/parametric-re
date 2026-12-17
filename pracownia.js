@@ -1,10 +1,10 @@
 (() => {
   const cover = document.querySelector('.re-cover');
   const projects = [
-    ['dwie-bryly', 'Dwie pochylone bryły', cover.querySelector('img').alt],
+    ['dwie-bryly', 'Dwie pochylone bryły', cover.querySelector('img').alt, cover.querySelector('img').getAttribute('src')],
     ['dom-muszla', 'Dom Muszla', 'Niska spirala otwiera się od strony ścieżki. Między zawiniętymi brzegami powłoki widać otwarte wejście z przeszkleniami po bokach.', 'modele/dom-muszla/ogrod.webp?v=08124c90a0'],
-    ['r27-kasety', 'Owal dla dwojga', 'Namiot glampingowy dla dwóch osób. Wypukły front wypełniają trójkątne pola PET. Za łóżkiem 160 × 200 cm znajduje się ściana z pionowych tub i osobna łazienka.', 'modele/r27-kasety/ogrod.webp?v=a435cf02bf'],
-    ['between-waves', 'Between Waves', 'Wysoka bryła z ażurowymi, skręconymi ścianami.'],
+    ['r27-kasety', 'Owal dla dwojga', 'Namiot glampingowy dla dwóch osób. Wypukły front wypełniają trójkątne pola PET. Za łóżkiem 160 × 200 cm znajduje się ściana z pionowych tub i osobna łazienka.', 'modele/r27-kasety/ogrod.webp?v=c5e02706e8'],
+    ['between-waves', 'Between Waves', 'Wysoka bryła z ażurowymi, skręconymi ścianami.', 'modele/between-waves/widok.webp?v=5e1a86f25f'],
     ['grzbiet-basen', 'Grzbiet nad tarasem', 'Dwa szczyty na północnym tarasie. Wyższy jest nad barem, niższy nad leżakami. Porównaj, ile słońca dociera do tej samej niecki przed zmianą i po niej.', 'modele/grzbiet-basen/ogrod.webp?v=bd045954f8'],
   ];
   const pager = cover.querySelector('.re-pager');
@@ -18,7 +18,7 @@
     index = (index + direction + projects.length) % projects.length;
     const [slug, title, alt, photo] = projects[index];
     const img = new Image();
-    img.src = photo || 'modele/' + slug + '/widok.webp';
+    img.src = photo;
     img.alt = alt;
     try {
       await img.decode();
@@ -29,7 +29,7 @@
     if (ticket !== pending) return;
     const old = cover.querySelector('img');
     old.replaceWith(img);
-    detail.href = 'modele/' + slug + '/';
+    detail.href = document.querySelector('.house-model[href^="modele/' + slug + '/"]').href;
     detail.querySelector('b').textContent = title;
     meter.querySelector('span').textContent = '0' + (index + 1);
     meter.style.setProperty('--pos', index);

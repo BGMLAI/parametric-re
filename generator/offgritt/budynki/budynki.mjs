@@ -56,7 +56,7 @@ export function buildingGeometry(id, overrides={}) {
       if(r<doorRows&&j<doorSpan)continue;
       field('powłoka',r,j,[get(r,j),get(r,j+1),get(r+1,j+1),get(r+1,j)]);
     }
-    entry='Wejście od południa sięga podłoża. Korona kończy się otwartym pierścieniem o podanej średnicy.';
+    entry='Wejście od południa sięga podłoża. Świetlik pozostaje otwarty i ma podaną średnicę.';
   }else{
     const cols=2*Math.max(4,Math.round(w/1200)),strips=Math.max(3,Math.round(l/1200));
     const get=(side,r,j)=>{

@@ -67,7 +67,7 @@ async function render(){
  $('link').href='../modele/'+key+'/'
  Array.from($('models').children).forEach((el,i)=>el.setAttribute('aria-pressed',String(selected===i)))
  const img=new Image()
- img.src='widoki/'+key+'-'+a+'.webp'
+ img.src='widoki/'+key+'-'+a+'.webp?v=a5133af22f'
  try{await img.decode()}catch{if(id===frame)notice('Nie udało się otworzyć widoku. Wybierz inny projekt lub kąt.',true);return}
  if(id!==frame)return
  image=img;visible(true)
@@ -103,7 +103,7 @@ async function photo(file){
 for(const [i,[key,name]]of models.entries()){
  const b=document.createElement('button'),pic=new Image()
  b.type='button';b.title=name;b.setAttribute('aria-label',name)
- pic.alt='';pic.src='../modele/'+key+'/widok.webp';b.append(pic)
+ pic.alt='';pic.src='../modele/'+key+'/widok.webp?v=a5133af22f';b.append(pic)
  b.onclick=()=>{selected=i;$('angle').value=0;render()}
  $('models').append(b)
 }

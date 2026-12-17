@@ -1,6 +1,6 @@
-import {buildingGeometry as originalGeometry,presets as originalPresets} from './budynki.mjs';
+import {buildingGeometry as originalGeometry,presets as originalPresets} from './budynki.mjs?v=poszycie-1';
 import {buildingGeometry as additionalGeometry,presets as additionalPresets} from './Kolejne/budynki-kolejne.mjs';
-import {buildingSurface} from './Kolejne/trzy-czesci.mjs';
+import {buildingSurface} from './Kolejne/trzy-czesci.mjs?v=poszycie-1';
 import {shapePicker,createBuildingPreview} from './wybor-bryly.mjs';
 import './chwyt-linii.mjs?v=rada-20261210';
 import './poza-bryly.mjs';
@@ -202,7 +202,7 @@ function editBuilding(app,id,source=null){
   }
   if(!source||generatorSurface)form.append(shapePicker(choices,id,next=>switchShape(app,dialog,next)));
   form.append(element('h2',{},p.title),
-    element('p',{},'Wariant z panelami pokazuje starszą koncepcję z wypełnieniem 40 mm i tubami Ø80 mm. Wariant dopasowany do siatki zapisuje samą powierzchnię. Oba służą do porównania kształtów.'),
+    element('p',{},'Podgląd pokazuje kształt. Zapis zachowuje panele PET lub wybraną siatkę. To koncepcja powierzchni bez sprawdzenia montażu z bloczków P9.'),
     preview.canvas,historyButtons,rotationHost,addCut,planeOptions,surfaceHost,grid,error,buttons);
   grid.addEventListener('input',event=>change(event.target));update();
   form.onsubmit=e=>{
@@ -213,7 +213,7 @@ function editBuilding(app,id,source=null){
       const full=fit ? {positions:fit.faces.flatMap(face=>face.flatMap(i=>fit.vertices[i]))} : buildingSurface(edited);
       const lib=window.dabbleLib.doc;
       const surface=cropPositions(full.positions,full.colors,state.planeCuts,{matrix:modelMatrix,scale:sceneScale,center,rotation:state.rotation});
-      const params={offgrittBuilding:{version:2,id,state:{...dimensions(),rotation:state.rotation.slice(),planeCuts:structuredClone(state.planeCuts),surfaceEdits:structuredClone(state.surfaceEdits),meshMoves:structuredClone(state.meshMoves??[])}},mesh:{id:lib.uid('m'),positions:Float32Array.from(surface.positions,x=>x/sceneScale),...(surface.colors ? {colors:Float32Array.from(surface.colors)} : {})}};
+      const params={offgrittBuilding:{version:3,id,state:{...dimensions(),rotation:state.rotation.slice(),planeCuts:structuredClone(state.planeCuts),surfaceEdits:structuredClone(state.surfaceEdits),meshMoves:structuredClone(state.meshMoves??[])}},mesh:{id:lib.uid('m'),positions:Float32Array.from(surface.positions,x=>x/sceneScale),...(surface.colors ? {colors:Float32Array.from(surface.colors)} : {})}};
       if(source){
         const current=app.editor.node(source.id);
         if(!current||current.locked)throw Error('Odblokuj model, aby zapisać wymiary');
@@ -247,7 +247,7 @@ function install(app){
     const nodes=this.editor.selectedNodes(),source=nodes.length===1?nodes[0]:null,id=source?.params?.offgrittBuilding?.id;
     const folded=source?.params?.formaZwijana?.kind;
     if((source?.params?.offgrittRigid||source?.params?.r27)&&!this.host.querySelector('.r27-note')){
-      this.host.querySelector('.insp-head')?.after(element('p',{className:'r27-note'},'R27 · Eksport starszej koncepcji zachowuje wymiary tego modelu.'));
+      this.host.querySelector('.insp-head')?.after(element('p',{className:'r27-note'},'R27 · Powierzchnia starszej koncepcji. Model nie potwierdza montażu z bloczków P9.'));
     }
     if(Object.hasOwn(rolledNames,folded)&&!source.locked&&!this.host.querySelector('[data-rolled-edit]')){
       const btn=element('button',{type:'button',className:'btn btn-outline'},'Edytuj formę');
@@ -269,7 +269,7 @@ function install(app){
       dialog.querySelector('h2')?.after(element('p',{className:'r27-note'},
         dialog.hasAttribute('data-panel-editor')
           ? 'Panel okładzinowy · Rozstaw, grubość ścianki i wypiętrzenie dotyczą tylko tego panelu.'
-          : 'R27 to archiwalna koncepcja. Rozstaw 600 mm, elementy 40 mm i tuby Ø100 mm dotyczą tylko tego wariantu. Montaż pozostaje niesprawdzony.'));
+          : 'R27 to archiwalna koncepcja powierzchni. Jej wymiary nie dotyczą bloczka P9.'));
     }
     if(dialog.matches?.('dialog[data-ribbon-mode]'))dialog.parametricSurfaceMM=()=>generatorSurfaceMM(dialog);
     if(dialog.open && dialog.matches?.('dialog[data-ribbon-mode]'))attachTubeWalls(app,dialog);
