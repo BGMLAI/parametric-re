@@ -43,6 +43,12 @@
   <script defer src="przymiarka-na-stronie.js?v=1"></script>
   <link rel="stylesheet" href="technologia.css?v=8">
   <script defer src="technologia.js?v=4"></script>
+<style id="muszla-sen">
+#dom-muszla .muszla-sen-link{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;margin:13px 0 0 6px;padding:10px 17px;border-radius:30px;background:#113b30;color:white;text-decoration:none;font:600 14px/1.35 Arial,sans-serif}
+#dom-muszla .muszla-sen-link:hover,#dom-muszla .muszla-sen-link:focus-visible{background:#215d47}
+#dom-muszla .muszla-sen-link:focus-visible{outline:3px solid #783e19;outline-offset:3px}
+@media(max-width:480px){#dom-muszla .muszla-sen-link{display:flex;margin:9px 0 0;width:fit-content}}
+</style>
 </head>
 <body id="gora">
   <a class="skip" href="#tresc">Przejdź do treści</a>
@@ -160,8 +166,9 @@
         <article class="house" id="dom-muszla" data-project="Dom Muszla">
         <a class="photo-link" href="modele/dom-muszla/ogrod.webp?v=602d8345b0" data-title="Dom Muszla" aria-label="Powiększ widok — Dom Muszla"><img src="modele/dom-muszla/ogrod.webp?v=602d8345b0" width="1440" height="900" loading="lazy" decoding="async" alt="Dziewięć pasów trójkątów tworzy spiralę. Jej brzegi rozchodzą się przy przeszklonym wejściu od strony ścieżki."></a>
         <div class="house-caption"><h2>Dom Muszla</h2><p>Dziewięć pasów trójkątów tworzy spiralę wokół okrągłej wyspy. Przy łączeniach pasów i przeszklonym wejściu trójkąty mają różne wymiary.</p></div>
-        <a class="house-model" href="modele/dom-muszla/?v=415d1c61de">Obróć model 3D <span aria-hidden="true">↗</span></a>
-        <aside class="block-fit-note"><p><a href="modele/dom-muszla/?v=415d1c61de#wnetrze">Wejdź do środka ↗</a></p></aside>
+        <a class="house-model" href="modele/dom-muszla/?v=862e975479">Wariant ogrodowy 3D <span aria-hidden="true">↗</span></a>
+        <a class="muszla-sen-link" href="modele/dom-muszla/wnetrze.html">Zobacz sypialnię w 3D <span aria-hidden="true">→</span></a>
+        <aside class="block-fit-note"><p><a href="modele/dom-muszla/?v=862e975479#wnetrze">Widok na wyspę ↗</a></p></aside>
       </article>
       <article class="house" id="owal-r27" data-project="Owal dla dwojga">
         <a class="photo-link" href="modele/r27-kasety/ogrod.webp?v=c5e02706e8" data-title="Owal dla dwojga" aria-label="Powiększ widok — Owal dla dwojga"><img src="modele/r27-kasety/ogrod.webp?v=c5e02706e8" width="1440" height="900" loading="lazy" decoding="async" alt="Namiot glampingowy dla dwóch osób. Wypukły front wypełniają trójkątne pola PET. Za łóżkiem 160 × 200 cm znajduje się ściana z pionowych tub i osobna łazienka."></a>
@@ -235,7 +242,7 @@
         <p>Na każdym boku wałek zajmuje 150 mm, a gniazdo pozostałe 150 mm. Obróć drugi bloczek o pół obrotu w płaszczyźnie i dosuń go z boku. Wałki obu trójkątów trafią w sąsiednie gniazda.</p><p>Tekturowa makieta T1 pokazuje zasadę łączenia. W czterech kolejnych modelach sprawdzisz geometrię prototypu P9 o grubości 75 mm. Szczelność, izolacyjność i nośność wymagają prób fizycznych.</p>
         <a class="re-btn" href="bloczek/prototyp.html">Wykroje i pliki 3D <span>↗</span></a>
         <nav class="re-steps" aria-label="Modele technologii">
-          <a id="tektura" href="bloczek/Tektura.html" data-title="Od arkusza do pary trójkątów"><img loading="lazy" src="bloczek/tektura-model.png" alt=""><span>01 &nbsp; / &nbsp; T1</span><b>Zwiń wałek</b></a>
+          <a id="tektura" href="bloczek/Tektura.html?v=2c9f5c4e68" data-title="Makieta T1 · od arkusza do pary"><img loading="lazy" src="bloczek/tektura-model.png" alt=""><span>01 &nbsp; / &nbsp; T1</span><b>Zwiń wałek</b></a>
           <a id="naroza" href="bloczek/Widok.html" data-title="Co kryje naroże?"><img loading="lazy" src="bloczek/klin-model.png" alt=""><span>02 &nbsp; / &nbsp; P9</span><b>Zegnij naroże</b></a>
           <a id="budowle" href="bloczek/Budowle.html?v=pawilon-t4" data-title="Pawilon T4 · wiatr, śnieg i utrata połączenia"><img loading="lazy" src="bloczek/budowle-model.png?v=pawilon-t4" alt=""><span>03 &nbsp; / &nbsp; P9</span><b>Pawilon pod obciążeniem</b></a>
           <a id="poszycie" href="bloczek/Poszycie.html?v=pawilon-t4" data-title="Jeden wykrój na całą połać"><img loading="lazy" src="bloczek/polacie-model.png" alt=""><span>04 &nbsp; / &nbsp; P9</span><b>Ułóż pokrycie</b></a>
@@ -264,10 +271,10 @@
       <div class="wrap surface-types" id="warianty">
         <div><h3>Studia poszycia i okien</h3>
           <dl><dt>Pole z płytą</dt><dd>We wcześniejszym studium jeden panel okładzinowy o boku 60 cm pokrywa cztery pola o boku 30 cm. Wymienne poszycie może też mieć inny obrys.</dd>
-            <dt>Okno trójkątne</dt><dd>Spójrz na ogród przez bloczek w całości z PET z odzysku albo przez okno z tekturową ramą.</dd>
+            <dt>Okno trójkątne</dt><dd>Porównaj bloczek w całości z PET z odzysku z tekturową ramą, w którą wklejono cztery przezroczyste arkusze PET.</dd>
             <dt>Szkło z odzysku</dt><dd>Rozważamy też ponowne osadzanie całych szyb z demontażu w przerobionych ramach.</dd></dl>
-          <a class="house-model" style="display:block" href="plyta.html?v=5aa14e3dd6#okna"><img src="projekty/okna/porownanie.webp" loading="lazy" width="880" height="290" style="margin-bottom:.65em;border-radius:8px;height:auto" alt="Ten sam ogród przez przezroczyste bloczki i przez okna w tekturze.">Porównaj widok przez oba okna <span aria-hidden="true">↗</span></a>
-          <a class="house-model" href="plyta.html?v=5aa14e3dd6#duze-panele">Zobacz panel 60 cm, zakład i podwieszenie <span aria-hidden="true">↗</span></a>
+          <a class="house-model" style="display:block" href="plyta.html?v=b00d30ae74#okna"><img src="projekty/okna/porownanie.webp?v=2047581c80" loading="lazy" width="880" height="290" style="margin-bottom:.65em;border-radius:8px;height:auto" alt="Ten sam ogród przez bloczek z PET i przez cztery arkusze PET w tekturowej ramie.">Porównaj widok przez oba okna <span aria-hidden="true">↗</span></a>
+          <a class="house-model" href="plyta.html?v=b00d30ae74#duze-panele">Zobacz panel 60 cm, zakład i podwieszenie <span aria-hidden="true">↗</span></a>
         </div>
         <div><h3>Osłona dopasowana do budynku</h3>
           <dl><dt>Pełna połać</dt><dd>Sąsiednie trójkąty spotykają się na obłych krawędziach. Osobne obrzeże porządkuje styk przy oknach i zakończeniach połaci.</dd>
@@ -317,7 +324,7 @@
             <div>
               <h4>Wykończenie powierzchni płyty</h4>
               <p>Przed wyborem nadruku trzeba sprawdzić przyczepność i trwałość grafiki na próbce wybranego tworzywa. Na koszt płyty wpływa także przygotowanie materiału.</p>
-              <a class="house-model" href="plyta.html?v=5aa14e3dd6#zadruk-paneli">Wykończenie panelu <span aria-hidden="true">↗</span></a>
+              <a class="house-model" href="plyta.html?v=b00d30ae74#zadruk-paneli">Wykończenie panelu <span aria-hidden="true">↗</span></a>
             </div>
           </div>
         </div>
@@ -408,7 +415,7 @@
       </section>
       <div><h3>Płyta przekładkowa</h3><p>Rozważamy rdzeń ze sklejonych arkuszy tektury falistej i okładziny z tworzywa z odzysku.</p></div>
       <div id="tuba"><h3>Wałek i gniazdo</h3><p>Na każdym boku bloczka powtarza się podział 150 + 150 mm. Jeden wykrój elastycznego pokrycia służy do osłonięcia krawędzi i naroży. <a href="#naroza">Zobacz warstwy naroża ↑</a></p></div>
-      <nav class="material-pages" aria-label="Więcej o budowie"><a href="plyta.html?v=5aa14e3dd6">Budowa płyty <span aria-hidden="true">↗</span></a><a href="wytrzymalosc.html">Wytrzymałość <span aria-hidden="true">↗</span></a><a href="izolacja.html">Izolacja cieplna <span aria-hidden="true">↗</span></a></nav>
+      <nav class="material-pages" aria-label="Więcej o budowie"><a href="plyta.html?v=b00d30ae74">Budowa płyty <span aria-hidden="true">↗</span></a><a href="wytrzymalosc.html">Wytrzymałość <span aria-hidden="true">↗</span></a><a href="izolacja.html">Izolacja cieplna <span aria-hidden="true">↗</span></a></nav>
     </section>
     <section class="workshop" id="pracownia" aria-labelledby="lab-title">
       <div class="wrap workshop-inner">

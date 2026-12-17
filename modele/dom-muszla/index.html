@@ -2,16 +2,29 @@
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dom Muszla · parametric.re</title><link rel="icon" href="../../identyfikacje/brand/odlew/znak/favicon.svg">
 <link rel="canonical" href="https://parametric.re/modele/dom-muszla/"><link rel="stylesheet" href="../swiatlo.css?v=27e82495f1">
-<script type="module" src="../swiatlo.mjs?v=9a3cea10a7"></script></head>
+<script type="module" src="../swiatlo.mjs?v=9a3cea10a7"></script>
+<style id="muszla-sen">
+.muszla-sen{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;padding:14px 18px;margin:0 0 16px;border-radius:16px;background:#e4ecdc}
+.muszla-sen p{margin:0;max-width:76ch;color:var(--dark);line-height:1.45}
+.muszla-sen a{display:inline-flex;align-items:center;justify-content:center;gap:10px;flex-shrink:0;min-height:44px;padding:10px 18px;border-radius:32px;background:var(--dark);color:white;text-decoration:none;font:700 15px/1.35 Arial,sans-serif}
+.muszla-sen a:hover,.muszla-sen a:focus-visible{background:#215d47}
+.muszla-sen a:focus-visible{outline:3px solid #783e19;outline-offset:3px}
+@media(max-width:760px){.muszla-sen{display:grid;gap:10px;padding:13px 15px;font-size:15px}.muszla-sen a{width:100%;padding-inline:10px}}
+</style>
+</head>
 <body><header><a href="../../"><img src="../../identyfikacje/brand/odlew/znak/podpis.svg" alt="parametric.re"></a><a href="../../#dom-muszla">← Projekty</a></header>
-<main id="tresc"><div class="top"><div><small>Koncepcja architektoniczna</small><h1>Dom Muszla</h1></div><p>Dziewięć pasów trójkątów tworzy spiralę. Jej brzegi rozchodzą się przy przeszklonym wejściu od strony ścieżki.</p></div>
+<main id="tresc"><div class="top"><div><small>Wariant ogrodowy</small><h1>Dom Muszla</h1></div><p>Dziewięć pasów trójkątów tworzy spiralę. Jej brzegi rozchodzą się przy przeszklonym wejściu od strony ścieżki.</p></div>
+<section class="muszla-sen" aria-label="Wariant z sypialnią">
+<p>To wariant ogrodowy. W drugim wariancie za łukiem ściany mieści się sypialnia dla dwojga.</p>
+<a href="wnetrze.html" target="_top">Zobacz sypialnię w 3D <span aria-hidden="true">→</span></a>
+</section>
 <div class="view"><div id="scene"><img id="poster" src="ogrod.webp?v=602d8345b0" alt="Dziewięć pasów trójkątów tworzy spiralę. Jej brzegi rozchodzą się przy przeszklonym wejściu od strony ścieżki."><span id="busy" role="status">Ładowanie widoku 3D…</span><span id="note" hidden>Zdjęto dach.</span></div>
 <aside hidden></aside></div>
 <div class="camera"><button disabled data-rotate="-15" class="zoom" aria-label="Obrót w lewo">←</button><input id="azymut" disabled type="range" min="0" max="359" aria-label="Obrót modelu"><button disabled data-rotate="15" class="zoom" aria-label="Obrót w prawo">→</button>
 <button disabled class="zoom" data-zoom="0.8" aria-label="Przybliż">+</button><button disabled class="zoom" data-zoom="1.25" aria-label="Oddal">−</button>
 <button disabled id="plan">Z góry</button><button disabled id="roof" aria-pressed="false">Ukryj dach</button><button id="inside" aria-pressed="false" disabled>Wejdź do środka</button><button disabled id="reset">Widok początkowy</button><button disabled id="photo">Zrób zdjęcie</button><a href="ogrod.glb?v=5e2dfeca01" download="dom-muszla.glb">Pobierz model 3D ↓</a></div>
 <div class="intro"><section><small>Układ</small><h2>Wnętrze pod spiralą</h2><p>Wejście między zawiniętymi brzegami powłoki prowadzi w stronę okrągłej wyspy. Za nią łuk kanapy powtarza linię ściany.</p></section><section><small>Perspektywa</small><h2>Pod sklepieniem</h2><p>Spójrz w górę, żeby zobaczyć, jak trójkąty zbiegają się nad wyspą. Pas przeszkleń zwęża się od wejścia ku szczytowi.</p></section></div>
-<details id="podzial-powloki"><summary>Jak powstaje spirala z trójkątów?</summary><p>Dziewięć pasów oplata wnętrze domu. W modelu 3238 trójkątów ma boki po 30 cm. Pozostałe 591 pól ma inne wymiary, głównie na styku pasów i przy przeszkleniu. W tym kształcie Muszla wymaga więc także elementów o innych wymiarach niż bloczek P9.</p></details>
+<details id="podzial-powloki"><summary>Jak powstaje spirala z trójkątów?</summary><p>Dziewięć pasów oplata wnętrze domu. Większość trójkątów ma boki po 30 cm. Na styku pasów i przy przeszkleniach ich wymiary zmieniają się wraz z kształtem spirali.</p></details>
 
 
 </main><footer><a href="../przeglad.html">Wspólna plansza ↗</a><a href="ogrod.webp?v=602d8345b0">Otwórz wizualizację ↗</a><a href="../../#pracownia-3d">Otwórz generatory ↗</a></footer>
